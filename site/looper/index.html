@@ -88,29 +88,14 @@ p{font-size:clamp(16px,1.43vw,25px)}
   #dots{gap:5px}
   footer{gap:9px}
 }
-[data-scene="2"] article{top:43%;width:32%}
+[data-scene="9"] #copy{margin:12px auto;font-style:italic}
+[data-scene="2"] article{top:43%}
+[data-scene="2"] h1,[data-scene="3"] h1,[data-scene="7"] h1{font-size:clamp(34px,4vw,82px)}
 [data-scene="4"] #copy{max-width:28em}
-:is([data-scene="2"],[data-scene="3"],[data-scene="7"]) h1{font-size:clamp(28px,3.2vw,64px)}
-:is([data-scene="6"],[data-scene="8"]) h1{font-size:clamp(22px,2.2vw,42px)}
-:is([data-scene="6"],[data-scene="8"]) :is(p,#hint){max-width:60em;line-height:1.32}
 @media(max-aspect-ratio:1/1){
+  [data-scene="2"] article{top:11%}
+  [data-scene="2"] h1,[data-scene="3"] h1,[data-scene="7"] h1{font-size:min(8.7vw,4.7vh)}
   [data-scene="0"] br{display:none}
-  [data-scene="2"] article{width:82%;left:5%;top:8%}
-  :is([data-scene="1"],[data-scene="2"],[data-scene="3"],[data-scene="5"],[data-scene="7"]) h1{font-size:min(7vw,3.8vh)}
-  :is([data-scene="6"],[data-scene="8"]) article{top:56%;width:90%;left:5%}
-  :is([data-scene="6"],[data-scene="8"]) h1{font-size:min(6vw,3.2vh)}
-  :is([data-scene="1"],[data-scene="5"]) article{width:90%;left:5%;top:56%}
-  [data-scene="5"].question h1{font-size:min(6vw,3.4vh)}
-  :is([data-scene="1"],[data-scene="5"]) :is(p,#hint){max-width:none;font-size:clamp(13px,3.75vw,20px);line-height:1.25;margin-top:.5em}
-}
-@media(max-aspect-ratio:1/1) and (max-height:600px){
-  :is([data-scene="1"],[data-scene="5"],[data-scene="6"],[data-scene="7"]) :is(p,#hint){font-size:12.5px;line-height:1.2}
-}
-@media(orientation:landscape) and (max-height:740px){
-  :is([data-scene="1"],[data-scene="5"]) :is(p,#hint){font-size:min(3.3vh,1.9vw,16px);line-height:1.28}
-  :is([data-scene="6"],[data-scene="8"]) article{width:92%;left:4%;top:69%}
-  :is([data-scene="6"],[data-scene="8"]) h1{font-size:min(4vh,2.5vw)}
-  :is([data-scene="6"],[data-scene="8"]) :is(p,#hint){font-size:min(3.2vh,1.85vw,16px);line-height:1.15;max-width:none;margin:3px auto;white-space:normal}
 }
 </style>
 <main>
@@ -128,14 +113,14 @@ p{font-size:clamp(16px,1.43vw,25px)}
 <script type="module">
 const scenes=[
   ['How simple a person looks<br> from a distance.','',''],
-  ['Come a little <em>closer.</em>','There are things you do every morning without thinking. Things you look forward to. Things you spend much of your life trying to avoid.\nThere are familiar ways you respond to being hurt, to being praised, to being alone.\nThere are thoughts you have entertained so often that you have come to accept them as truths about yourself.\nSome of these patterns you have spent years cultivating. Others you would give almost anything to be free of.','Choose a thread to follow.'],
-  ['Think of something you have tried to change about yourself.','Something you have promised yourself, perhaps many times, that you would do differently.\nYou wake up in the morning quite certain of your decision.',''],
-  ['And then, sometime during the day, something changes.','Perhaps you are tired. Perhaps something didn’t go your way. Perhaps there is simply an uneasiness you would like to get away from.\nAnd suddenly, the very thing you had decided against begins to make sense again.',''],
-  ['You know how this ends.','You remember how you felt the last time. You remember making that promise to yourself.\nYou can even hear yourself coming up with the same excuses.\n\nAnd you do it anyway.\n\nFor a little while, there is relief.\nThen comes the disappointment. The guilt. Sometimes an almost unbearable disgust with yourself.\nYou make another promise.','How many times have you been here?'],
-  ['And you really do try.','You read about it. You change your surroundings. You take up new practices. You become more disciplined.\nSometimes you make remarkable progress.\nThen, after weeks or months of doing well, you find yourself back in a place you thought you had left behind.','Touch the ink to thin it, or press Space.'],
-  ['What happens in those few moments before you give in?','What is it that feels so difficult to live with, even for another minute? Can you stay with it long enough to find out?\nPerhaps there is restlessness. A tightness somewhere in the body. A longing for things to be different from how they are.\nLet the next breath come and go.','Did the feeling remain exactly the same?'],
-  ['There will be times when you notice the pull early enough to choose differently.','There will be times when you notice it halfway through.\nAnd there will be times when you only realize what happened long after it is over.\nThere are patterns you will outgrow. Others you will spend years learning to live with. New ones will form as you go.',''],
-  ['And all the while, there are so many other things happening within you.','Your curiosity. Your affection for others. Your capacity to learn. Your delight in ordinary things. Your willingness to begin again.','How much of your life have you spent waiting to become a different person before allowing yourself to be at peace?'],
+  ['A sea of <em>loops.</em>','Things you reach for without thinking. Things you avoid. The way you respond to being hurt, to being praised, to being alone. Some patterns you’ve spent years cultivating. Others you’d give anything to be free of.','Choose a thread to follow.'],
+  ['Think of a promise you keep making to yourself.','You wake up in the morning quite certain that today you’ll do things differently.',''],
+  ['Then something changes.','Perhaps you’re tired. Perhaps you just want a little relief. And the very thing you decided against this morning begins to make sense again.',''],
+  ['You know how this ends.','You can hear yourself making the same excuses. And you do it anyway. For a little while, there’s relief. Then the guilt returns, and you make another promise.','How many times have you been here?'],
+  ['And you really do try.','Sometimes you go weeks, even months, before you find yourself back in a place you thought you’d left behind.','Touch the ink to thin it, or press Space.'],
+  ['What happens just before you give in?','Where do you feel the urge? Let one breath come and go. Did the feeling stay exactly the same?',''],
+  ['Sometimes you catch it early.','You feel the pull and choose differently. Sometimes you notice halfway through. And sometimes you only realize what happened long after it’s over.',''],
+  ['And all the while, there’s so much else in you.','Your curiosity. Your affection for others. Your delight in ordinary things. Your willingness to begin again.',''],
   ['Can you be at peace with a life still in motion?','','']
 ]
 const lastScene=scenes.length-1
@@ -154,7 +139,7 @@ let attempts=0,guidance=0,target=0,paths=[],camera=null
 let unfolding=null, anchor=1, returning=false
 const folded=i=>i===0||i===lastScene
 const duration=4.2
-const undertowSeconds=24
+const undertowSeconds=13
 const glide=x=>x*x*x*(10+x*(6*x-15))
 const pageHeight=()=>$('main').offsetHeight
 document.body.style.height=scenes.length*100+'dvh'
@@ -163,11 +148,12 @@ function text(){
   const [title,copy,hint]=scenes[scene]
   const inside=scene===4&&since>=undertowSeconds
   const struggling=scene===5&&attempts>=4
-  $('h1').innerHTML=inside?hint:struggling?'It is exhausting to keep starting over.':title
-  $('#copy').textContent=inside?'':struggling?'To have to negotiate with yourself about something you have already decided a hundred times.\nTo slowly lose faith in the promises you make to yourself.\nAnd somewhere along the way, another pattern begins to take shape.\n\nWhat is wrong with me?':copy
+  $('h1').innerHTML=inside?hint:struggling?'It’s exhausting to keep starting over.':title
+  $('#copy').textContent=inside?'':struggling?'You begin to lose faith in the promises you make to yourself. And soon you’re asking, “What is wrong with me?”':copy
   $('#hint').textContent=inside?'':scene===5&&night?'Touch the thread to let the ink seep in, or press Space.':hint
   $('main').classList.toggle('question',struggling)
-  if(struggling)$('#hint').textContent=effort>=22?'You can rest here.':'What happens if you try again a little more gently?'
+  if(scene===5&&attempts>0&&!struggling)$('#hint').textContent='Let it spread. Touch again, or press Space.'
+  if(struggling)$('#hint').textContent=effort>=restAfter?'You can rest here.':'Try another dark stretch, or return here.'
   $('#count').textContent='0'+movement[scene]+' / 07'
   Array.from($('#dots').children).forEach((el,i)=>el.classList.toggle('on',i===scene))
   $('#up').disabled=scene===0
@@ -208,34 +194,34 @@ $('#theme').onclick=()=>{night=!night;controls()}
 
 // The pigment lives in a periodic coordinate along the path. Folding the
 // thread across itself never teleports a stain onto a distant section.
-const count=280
-const residue=new Float32Array(count)
+const count=280,restAfter=12
+const residue=new Float32Array(count),settled=new Float32Array(count)
 let thread=[],blooms=[],effort=0,previousTap=-1
 function resetLight(){
   attempts=0;effort=0;previousTap=-1
-  residue.fill(0)
+  residue.fill(0);settled.fill(0)
   blooms=[]
 }
 function practice(origin){
   if(!thread.length)return
   if(origin===undefined)origin=(attempts*37+48)%count
   attempts++
-  const dose=paused?1:clamp((time-previousTap)/.88)
+  const dose=paused?1:clamp((time-previousTap)/.8)
   previousTap=time
   effort+=dose
-  const patience=1-Math.exp(-effort/28)
+  const patience=1-Math.exp(-effort/9)
   const mark={origin,start:time,dose,patience,phase:attempts*2.39}
-  // A small fraction settles. Resting never removes this layer.
-  const reach=4+38*patience
+  // Diluted stretches carry a new touch farther along this same strand.
+  const reach=8+62*patience**1.5+32*(1-Math.exp(-settled[origin]))
   for(let j=0;j<count;j++){
     const delta=Math.abs(j-origin)
     const v=Math.min(delta,count-delta)/reach
-    residue[j]+=dose*(.046+.31*patience)*Math.exp(-v*v)
+    residue[j]+=dose*(.15+.52*patience)*Math.exp(-v*v)
   }
   blooms.push(mark)
   if(blooms.length>24)blooms.shift()
   dirty=true
-  if(attempts===1||attempts===4||effort>=22)text()
+  if(attempts===1||attempts===4||effort>=restAfter)text()
 }
 // Reuse a feathered brush. The curve of its opacity gives a watery edge
 // without a bright center, a direction of travel, or a hard boundary.
@@ -253,7 +239,7 @@ function pigment(color){
   return tile
 }
 const milk=pigment('#fff9ec'),soot=pigment('#211f20')
-function soak(line,size){
+function soak(line,size,dt){
   thread=line
   const n=line.length
   const brush=night?soot:milk
@@ -262,13 +248,15 @@ function soak(line,size){
     c.drawImage(brush,x-r,y-r,2*r,2*r)
   }
   c.save()
-  // Earlier attempts remain as soft, irregular areas of diluted ink.
-  // The ink rolls back across them at different times along the loop.
+  // The wet bloom recedes first. Its lasting wash sinks in over several
+  // breaths, even after the reader lifts their hand.
+  const absorptionRate=paused?1:1-Math.exp(-dt/2.2)
   for(let j=0;j<n;j++){
     if(residue[j]<.001)continue
     const a=j*tau/n
-    const ebb=.68+.24*sin(.85*time-3*a)+.08*cos(1.24*time+7*a)
-    const density=(1-Math.exp(-residue[j]))*ebb
+    settled[j]+=(residue[j]-settled[j])*absorptionRate
+    const ebb=.84+.12*sin(.85*time-3*a)+.04*cos(1.24*time+7*a)
+    const density=(1-Math.exp(-settled[j]))*ebb
     const [x,y]=line[j],[u,v]=line[(j+1)%n]
     const len=Math.hypot(u-x,v-y)
     const steps=Math.max(1,Math.ceil(len/(size*.29)))
@@ -322,7 +310,7 @@ onscroll=update
 const ratio=()=>canvas.width/canvas.clientWidth
 canvas.onclick=e=>{
   const d=ratio(),x=e.offsetX*d,y=e.offsetY*d
-  c.lineWidth=34*d
+  c.lineWidth=(scene===5?44:34)*d
   if(scene===5&&paths[selected]&&c.isPointInStroke(paths[selected],x,y)){
     document.activeElement?.blur()
     let nearest=0,best=Infinity
@@ -650,7 +638,7 @@ function draw(dt){
     }
   }
   if(colorLife>.01&&tint)memories(lines,unit,tint*colorLife*(1-.65*practiceFocus),takeover,answer)
-  if(scene===5)soak(lines[selected],c.lineWidth)
+  if(scene===5)soak(lines[selected],c.lineWidth,dt)
 }
 function frame(now){
   const dt=Math.min(.09,(now-previous)/1000)

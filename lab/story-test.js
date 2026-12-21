@@ -117,11 +117,13 @@ try{
   assert(first.lit>0&&first.dark>before.dark*.82,'First tap should be local')
   await page.clock.runFor(3300)
   assert((await metrics()).lit<first.lit,'First bloom recedes')
-  for(let i=0;i<28;i++){
+  // Eleven spaced returns after the first touch should leave a visible wash.
+  for(let i=0;i<11;i++){
     await jump('Space')
     await page.clock.runFor(860)
   }
   await page.clock.runFor(10500)
+  await page.screenshot({path:'captures/check/settled-ink.png'})
   assert.match(await page.textContent('#hint'),/rest here/)
   assert((await metrics()).dark<before.dark*.75,'Repeated practice leaves a trace')
   await jump('ArrowDown')
