@@ -183,7 +183,7 @@ Run `/remember` to curate updates at the end of a session.
 ## Known Preferences
 
 - Preserve the approved Threads artwork when revising the story. When asked to work on wording together, stay with the text until implementation is requested.
-- Stay with what the reader feels as they try to loosen a persistent belief about themselves. Leave romance out of the central scene. Use clear, flowing, Buddhist-inspired reflections on ordinary experience. Avoid invented family drama, cryptic aphorisms and lectures.
+- Show the many forms patterns take in ordinary life, including habits, desires, feelings, reactions and beliefs. Describe the struggle to change in concrete terms. Leave romance out of the central scene. Keep the Buddhist-inspired voice clear and avoid invented family drama, cryptic aphorisms and lectures.
 - Let the camera follow attention. Vary the framing from a single drop to a screen full of currents and back. Express coexistence through the moving threads without a literal yin-yang symbol.
 - Keep the threads soft, organic and individually colored. Practice should feel like ink diffusing in water, with local changes that partly recede and gradually linger. Avoid electrical streaks and instant whole-loop changes.
 - Keep `/story` minimal, with a sun/moon toggle, side arrows, scrolling, keyboard navigation and a centered bottom stepper. Leave the wordmark, visible pause label and bottom-right prompts off the page.
