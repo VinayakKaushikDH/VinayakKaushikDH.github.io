@@ -34,7 +34,7 @@ Keep the chosen hue and the surrounding colors visible. A pale wash on paper and
 ## Walk through the whole piece
 
 - Start from a fresh page. Reverse direction halfway through the opening, then try the closing in reverse. Watch for a blank frame, a jump in scale, an early text change or a camera that outruns the threads.
-- Select a less prominent thread. Follow it through the two readings of silence, takeover, practice and release. A non-default choice exposes assumptions about which color should dominate.
+- Select a less prominent thread. Follow it through the morning promise, the returning urge, takeover, practice and release. A non-default choice exposes assumptions about which color should dominate.
 - Check the undertow both while the text is present and after it changes. The sphere may exceed the viewport here. A flat cut through the selected stroke at the sphere’s own rim is a defect.
 - Let the page stand still for a breath. Can the reader notice a feeling changing without being instructed to overcome it? Move a finger or pointer in the last movements. Release it and watch what persists.
 - Check both themes on desktop and a short phone screen. Read the actual line breaks. Watch for copy colliding with the sphere, side controls or centered stepper, especially when the practice prompt changes.

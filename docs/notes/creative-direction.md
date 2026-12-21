@@ -19,15 +19,15 @@ Breaking a habit or nurturing a different one may matter to a reader. The ending
 
 **The camera represents awareness.** The thread that fills the world during the undertow is still one of many when the camera withdraws. Protect this continuity above any individual visual flourish.
 
-| Movement        | What the reader should feel                      | What earns that feeling                                                                                                                                                               |
-| --------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A person        | Stillness and curiosity                          | Let the eye find a single small mark in a great deal of empty space. Give it time to look ordinary.                                                                                   |
-| A sea of loops  | Wonder, then recognition                         | The ink unfurls into many colored paths. One can follow a strand and still see the body it belongs to. Individual rhythms suggest lives within a life.                                |
-| A way of seeing | Intimacy and attraction                          | Give the reader an ordinary silence. Let attention settle on one interpretation before the color begins spreading. The pull should initially be beautiful enough to follow willingly. |
-| The undertow    | Claustrophobia, a temporary loss of perspective  | Move inside the currents until the horizon disappears. The reader should remember the sphere but be unable to see its edges. Allow a little silence after the words recede.           |
-| The struggle    | Frustration, then recognition of the frustration | Let the reader feel how quickly a sincere effort can seem undone. Only then invite them to notice the judgment that has grown around the first feeling.                               |
-| The space       | Relief and a little uncertainty                  | Give the next breath room. Ask the reader to observe the smallest change in the sensation. Let the rest of the world come back into view.                                             |
-| The dance       | Tenderness and equanimity                        | Let the reader move with the threads. Return to the same silence with another response available. Gather the whole living body back into the opening mark.                            |
+| Movement       | What the reader should feel                      | What earns that feeling                                                                                                                                                      |
+| -------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A person       | Stillness and curiosity                          | Let the eye find a single small mark in a great deal of empty space. Give it time to look ordinary.                                                                          |
+| A sea of loops | Wonder, then recognition                         | The ink unfurls into many colored paths. One can follow a strand and still see the body it belongs to. Individual rhythms suggest lives within a life.                       |
+| The pull       | Recognition and attraction                       | Recall a promise made that morning. Let the familiar urge start to make sense again as its color spreads. The pull should initially be beautiful enough to follow willingly. |
+| The undertow   | Claustrophobia, a temporary loss of perspective  | Move inside the currents until the horizon disappears. The reader should remember the sphere but be unable to see its edges. Allow a little silence after the words recede.  |
+| The struggle   | Frustration, then recognition of the frustration | Let the reader feel how quickly a sincere effort can seem undone. Only then invite them to notice the judgment that has grown around the first feeling.                      |
+| The space      | Relief and a little uncertainty                  | Give the next breath room. Ask the reader to observe the smallest change in the sensation. Let the rest of the world come back into view.                                    |
+| The dance      | Tenderness and equanimity                        | Let the reader move with the threads. Bring curiosity, affection and the willingness to begin again into view. Gather the whole living body back into the opening mark.      |
 
 The decisive contrast is between being **inside** a loop and being **aware of** a loop. The opening and closing marks can look almost identical. What has changed is what the reader knows they contain.
 
@@ -37,13 +37,13 @@ Write to one person who may already be tired of trying to change. Speak as someo
 
 The user named the _Tao Te Ching_ for the depth and economy they want, and Pema Chödrön for the willingness to remain with discomfort. These are creative touchstones. Use original language. Let impermanence, attachment, aversion, compassion and non-identification become experiences before naming them. A reader should need no knowledge of Buddhism.
 
-### The silence is the teaching example
+### Let readers bring their own pattern
 
-- **Stay with what actually happened.** Someone you love is silent. On one day this feels restful. On another you wonder what you did wrong. Leave the other person’s intention unknown.
-- **Show the return path.** You withdraw for protection. They sense it and grow quieter. Their silence now seems to confirm what you feared. This is how the reader learns what makes a pattern a loop.
-- **Notice the second loop.** After struggling, “I should be past this by now” can become a fresh source of suffering. Give the reader room to recognize that voice without scolding them for having it.
-- **Change one small gesture.** The wish to pull away still arises. Your hand can stay beside theirs. This is a possibility, never an instruction to remain in a harmful situation.
-- **Trust the ending.** “Can you be at peace with a life still in motion?” Leave the question open. A tidy answer would take the discovery away from the reader.
+- Begin with routines, desires, reactions and beliefs. Include patterns the reader wants to keep.
+- Follow one promise through resolve, temptation, relief, guilt and another promise. Let the reader supply the details.
+- Give repeated effort its due. Losing trust in your own promises can lead to a second loop of self-judgment.
+- Allow for noticing before, during or long after an action. As the view widens, name what else the reader holds.
+- Leave the final question open. “Can you be at peace with a life still in motion?”
 
 Keep the reader’s own experience in the foreground. An invented family history, bereavement plot or dramatic reveal gives the reader someone else to watch. A sequence focused only on phone use, addiction or productivity narrows the idea to habits. Addiction and recovery informed the felt difficulty of the exercise. They do not define its audience or establish a clinical model.
 

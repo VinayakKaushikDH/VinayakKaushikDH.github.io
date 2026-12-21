@@ -88,14 +88,29 @@ p{font-size:clamp(16px,1.43vw,25px)}
   #dots{gap:5px}
   footer{gap:9px}
 }
-[data-scene="9"] #copy{margin:12px auto;font-style:italic}
-[data-scene="2"] article{top:43%}
-[data-scene="2"] h1,[data-scene="3"] h1,[data-scene="7"] h1{font-size:clamp(34px,4vw,82px)}
+[data-scene="2"] article{top:43%;width:32%}
 [data-scene="4"] #copy{max-width:28em}
+:is([data-scene="2"],[data-scene="3"],[data-scene="7"]) h1{font-size:clamp(28px,3.2vw,64px)}
+:is([data-scene="6"],[data-scene="8"]) h1{font-size:clamp(22px,2.2vw,42px)}
+:is([data-scene="6"],[data-scene="8"]) :is(p,#hint){max-width:60em;line-height:1.32}
 @media(max-aspect-ratio:1/1){
-  [data-scene="2"] article{top:11%}
-  [data-scene="2"] h1,[data-scene="3"] h1,[data-scene="7"] h1{font-size:min(8.7vw,4.7vh)}
   [data-scene="0"] br{display:none}
+  [data-scene="2"] article{width:82%;left:5%;top:8%}
+  :is([data-scene="1"],[data-scene="2"],[data-scene="3"],[data-scene="5"],[data-scene="7"]) h1{font-size:min(7vw,3.8vh)}
+  :is([data-scene="6"],[data-scene="8"]) article{top:56%;width:90%;left:5%}
+  :is([data-scene="6"],[data-scene="8"]) h1{font-size:min(6vw,3.2vh)}
+  :is([data-scene="1"],[data-scene="5"]) article{width:90%;left:5%;top:56%}
+  [data-scene="5"].question h1{font-size:min(6vw,3.4vh)}
+  :is([data-scene="1"],[data-scene="5"]) :is(p,#hint){max-width:none;font-size:clamp(13px,3.75vw,20px);line-height:1.25;margin-top:.5em}
+}
+@media(max-aspect-ratio:1/1) and (max-height:600px){
+  :is([data-scene="1"],[data-scene="5"],[data-scene="6"],[data-scene="7"]) :is(p,#hint){font-size:12.5px;line-height:1.2}
+}
+@media(orientation:landscape) and (max-height:740px){
+  :is([data-scene="1"],[data-scene="5"]) :is(p,#hint){font-size:min(3.3vh,1.9vw,16px);line-height:1.28}
+  :is([data-scene="6"],[data-scene="8"]) article{width:92%;left:4%;top:69%}
+  :is([data-scene="6"],[data-scene="8"]) h1{font-size:min(4vh,2.5vw)}
+  :is([data-scene="6"],[data-scene="8"]) :is(p,#hint){font-size:min(3.2vh,1.85vw,16px);line-height:1.15;max-width:none;margin:3px auto;white-space:normal}
 }
 </style>
 <main>
@@ -113,15 +128,15 @@ p{font-size:clamp(16px,1.43vw,25px)}
 <script type="module">
 const scenes=[
   ['How simple a person looks<br> from a distance.','',''],
-  ['A sea of <em>loops.</em>','There are places your feet know the way to, thoughts you return to in the night, and ways of seeing you’ve carried for so long that you hardly notice them.','Choose a thread to follow.'],
-  ['Someone you love is <em>silent.</em>','Some days you can sit together for hours without a word. On other days, a minute passes and you begin to wonder what you’ve done wrong.',''],
-  ['The same silence.','You draw back a little to protect yourself. They feel you withdraw and grow quiet in turn. Now you can hear, in their silence, the very thing you feared.','Can you see how the loop closes?'],
-  ['Have you ever felt so alone that even love seemed far away?','You try to remember a time when you felt otherwise. Even your memories seem to agree with you.',''],
-  ['Try to change it.','You can see the loop now. You can even see how it began.','Touch the ink to thin it, or press Space.'],
-  ['Let the next breath come and go.','While you were breathing, did the feeling stay exactly the same?',''],
-  ['The silence is still here.','So is the wish to pull away. This time you feel it as it begins, while your hand is still resting beside theirs.','You can leave your hand there.'],
-  ['Can you be at peace with a life still in motion?','Some fears pass so quietly you never notice them leave. Others may return for years. Each time, there is a moment when you can feel the pull and choose whether to follow.',''],
-  ['How simple a person looks<br> from a distance.','','']
+  ['Come a little <em>closer.</em>','There are things you do every morning without thinking. Things you look forward to. Things you spend much of your life trying to avoid.\nThere are familiar ways you respond to being hurt, to being praised, to being alone.\nThere are thoughts you have entertained so often that you have come to accept them as truths about yourself.\nSome of these patterns you have spent years cultivating. Others you would give almost anything to be free of.','Choose a thread to follow.'],
+  ['Think of something you have tried to change about yourself.','Something you have promised yourself, perhaps many times, that you would do differently.\nYou wake up in the morning quite certain of your decision.',''],
+  ['And then, sometime during the day, something changes.','Perhaps you are tired. Perhaps something didn’t go your way. Perhaps there is simply an uneasiness you would like to get away from.\nAnd suddenly, the very thing you had decided against begins to make sense again.',''],
+  ['You know how this ends.','You remember how you felt the last time. You remember making that promise to yourself.\nYou can even hear yourself coming up with the same excuses.\n\nAnd you do it anyway.\n\nFor a little while, there is relief.\nThen comes the disappointment. The guilt. Sometimes an almost unbearable disgust with yourself.\nYou make another promise.','How many times have you been here?'],
+  ['And you really do try.','You read about it. You change your surroundings. You take up new practices. You become more disciplined.\nSometimes you make remarkable progress.\nThen, after weeks or months of doing well, you find yourself back in a place you thought you had left behind.','Touch the ink to thin it, or press Space.'],
+  ['What happens in those few moments before you give in?','What is it that feels so difficult to live with, even for another minute? Can you stay with it long enough to find out?\nPerhaps there is restlessness. A tightness somewhere in the body. A longing for things to be different from how they are.\nLet the next breath come and go.','Did the feeling remain exactly the same?'],
+  ['There will be times when you notice the pull early enough to choose differently.','There will be times when you notice it halfway through.\nAnd there will be times when you only realize what happened long after it is over.\nThere are patterns you will outgrow. Others you will spend years learning to live with. New ones will form as you go.',''],
+  ['And all the while, there are so many other things happening within you.','Your curiosity. Your affection for others. Your capacity to learn. Your delight in ordinary things. Your willingness to begin again.','How much of your life have you spent waiting to become a different person before allowing yourself to be at peace?'],
+  ['Can you be at peace with a life still in motion?','','']
 ]
 const lastScene=scenes.length-1
 const movement=[1,2,3,3,4,5,6,7,7,7]
@@ -139,26 +154,25 @@ let attempts=0,guidance=0,target=0,paths=[],camera=null
 let unfolding=null, anchor=1, returning=false
 const folded=i=>i===0||i===lastScene
 const duration=4.2
+const undertowSeconds=24
 const glide=x=>x*x*x*(10+x*(6*x-15))
 const pageHeight=()=>$('main').offsetHeight
 document.body.style.height=scenes.length*100+'dvh'
 $('#dots').innerHTML='<i></i>'.repeat(scenes.length)
 function text(){
   const [title,copy,hint]=scenes[scene]
-  const inside=scene===4&&since>=7
+  const inside=scene===4&&since>=undertowSeconds
   const struggling=scene===5&&attempts>=4
-  const whole='From inside a loop, it can look like the whole world.'
-  $('h1').innerHTML=inside?whole:struggling?'“I should be past this by now.”':title
-  $('#copy').textContent=inside?'':struggling?'Notice how easily the struggle to change becomes a judgment about yourself. Another loop has formed around the first.':copy
-  $('#hint').textContent=scene===5&&night?'Touch the thread to let the ink seep in, or press Space.':hint
+  $('h1').innerHTML=inside?hint:struggling?'It is exhausting to keep starting over.':title
+  $('#copy').textContent=inside?'':struggling?'To have to negotiate with yourself about something you have already decided a hundred times.\nTo slowly lose faith in the promises you make to yourself.\nAnd somewhere along the way, another pattern begins to take shape.\n\nWhat is wrong with me?':copy
+  $('#hint').textContent=inside?'':scene===5&&night?'Touch the thread to let the ink seep in, or press Space.':hint
   $('main').classList.toggle('question',struggling)
-  if(scene===4&&paused&&!inside)$('#hint').textContent=whole
   if(struggling)$('#hint').textContent=effort>=22?'You can rest here.':'What happens if you try again a little more gently?'
   $('#count').textContent='0'+movement[scene]+' / 07'
   Array.from($('#dots').children).forEach((el,i)=>el.classList.toggle('on',i===scene))
   $('#up').disabled=scene===0
   $('#down').disabled=scene===lastScene
-  canvas.setAttribute('aria-label',scene===8?'Seven threads exchange colors at their crossings.':scene===7?'Move your hand to turn the threads.':scene===1?'Choose a thread.':hint||'A moving collection of loops')
+  canvas.setAttribute('aria-label',scene===8?'Seven threads exchange colors at their crossings.':scene===7?'Move your hand to turn the threads.':scene===1?'Choose a thread.':scene===5?hint:'A moving collection of loops')
 }
 function update(){
   const next=Math.max(0,Math.min(lastScene,Math.round(scrollY/pageHeight())))
@@ -644,8 +658,8 @@ function frame(now){
   if(!paused||dirty){
     if(!paused){
       time+=dt;since+=dt
-      if(scene===4&&since>=5&&since-dt<5)$('article').animate([{opacity:1},{opacity:0}],{duration:2000})
-      if(scene===4&&since>=7&&since-dt<7){
+      if(scene===4&&since>=undertowSeconds-2&&since-dt<undertowSeconds-2)$('article').animate([{opacity:1},{opacity:0}],{duration:2000})
+      if(scene===4&&since>=undertowSeconds&&since-dt<undertowSeconds){
         text();$('article').animate([{opacity:0},{opacity:1}],{duration:1200})
       }
     }
