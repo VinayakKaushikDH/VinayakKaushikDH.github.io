@@ -153,7 +153,7 @@ function text(){
   $('#hint').textContent=inside?'':scene===5&&night?'Touch the thread to let the ink seep in, or press Space.':hint
   $('main').classList.toggle('question',struggling)
   if(scene===5&&attempts>0&&!struggling)$('#hint').textContent='Let it spread. Touch again, or press Space.'
-  if(struggling)$('#hint').textContent=effort>=restAfter?'You can rest here.':'Try another dark stretch, or return here.'
+  if(struggling)$('#hint').textContent=effort>=restAfter?'Look at the thread. Are you starting from the same place?':'Try another dark stretch, or return here.'
   $('#count').textContent='0'+movement[scene]+' / 07'
   Array.from($('#dots').children).forEach((el,i)=>el.classList.toggle('on',i===scene))
   $('#up').disabled=scene===0

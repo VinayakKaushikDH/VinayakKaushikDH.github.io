@@ -124,7 +124,7 @@ try{
   }
   await page.clock.runFor(10500)
   await page.screenshot({path:'captures/check/settled-ink.png'})
-  assert.match(await page.textContent('#hint'),/rest here/)
+  assert.equal(await page.textContent('#hint'),'Look at the thread. Are you starting from the same place?')
   assert((await metrics()).dark<before.dark*.75,'Repeated practice leaves a trace')
   await jump('ArrowDown')
   await page.clock.runFor(1800)
