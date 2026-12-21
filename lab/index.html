@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Looped · Motion lab</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css">
+<header><strong>◎ &nbsp;Looped</strong> <span>Motion lab</span><button id="save">＋ Save frame & note</button></header>
+<main>
+<section>
+<div id="stage"><canvas id="art" aria-label="Interlocking loops, selectable by touch or mouse"></canvas>
+<small id="phase"></small><small id="fps"></small></div>
+<div class="transport"><button id="replay" aria-label="Replay from dot">↺</button><button id="play">Play</button>
+<input id="time" type="range" min="0" max="41800" aria-label="Time in milliseconds"><output id="clock"></output></div>
+</section>
+<aside>
+<small>Study 01 / Emergence</small>
+<h1>Inside a dot</h1>
+<p>Many desires, one changing form.</p>
+<div id="choices"></div>
+<p id="description"></p>
+<label>Loops <output></output><input id="count" type="range" min="12" max="144" step="6" value="60"></label>
+<label>Overlap <output></output><input id="size" type="range" min="40" max="160" value="100"></label>
+<label>Trace loop <output></output><input id="trace" type="range" min="0" value="0"></label>
+<p>Tap a strand to follow it. Tap empty space to clear.</p>
+<button id="reset">Reset study</button>
+<details><summary>Earlier studies</summary><div id="archive"></div></details>
+</aside></main>
+<dialog><form><h2>Save this moment</h2><textarea maxlength="3000" placeholder="What stands out? What should change?" aria-label="Feedback"></textarea>
+<p>Stores a PNG, settings and note locally in lab/captures/feedback.</p>
+<button type="button" id="cancel">Cancel</button> <button id="submit">Save locally</button></form></dialog>
+<div role="status"></div><script type="module" src="/lab.js"></script></html>

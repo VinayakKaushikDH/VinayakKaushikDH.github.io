@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Looped — A practice of attention</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#24221e;background:#f7f5ef;font-family:Georgia,serif}
+main{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;padding:5.5vh 6vw}
+header,footer{display:flex;align-items:center;justify-content:space-between}
+button{color:inherit;background:none;border:0;padding:10px 0;font:inherit;cursor:pointer}
+button:hover{text-decoration:underline;text-underline-offset:5px}
+header strong{font:italic 32px Georgia;letter-spacing:-.06em}
+button,small{font:13px Arial,sans-serif;letter-spacing:.045em}
+small{font-size:11px;letter-spacing:.19em;text-transform:uppercase}
+section{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:40% 60%;align-items:center;min-height:0}
+article{z-index:1;pointer-events:none}
+h1{font:normal min(6.65vw,11vh)/.99 Georgia;letter-spacing:-.066em;margin:.32em 0;white-space:nowrap}
+em{font-weight:normal}
+p{font:normal clamp(17px,1.48vw,25px)/1.48 Georgia;color:#524e46;max-width:23em;text-wrap:pretty;margin:0}
+canvas{width:100%;height:100%;min-height:0;min-width:0;cursor:crosshair;touch-action:pan-y}
+footer button:last-child{font:italic 19px Georgia;letter-spacing:0}
+#back:disabled{visibility:hidden}
+@media(max-aspect-ratio: 1/1){
+main{padding:3vh 7vw}
+section{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;padding-bottom:3vh}
+canvas{grid-row:1}
+h1{white-space:normal;text-wrap:balance;font-size:min(10vw,6.6vh);margin:.21em 0 .35em}
+h1 br{display:none}
+p{font-size:min(4.6vw,2.4vh)}
+header strong{font-size:27px}
+}
+@media(max-height:500px) and (orientation:landscape){
+main{padding:1vh 5vw}h1{font-size:8vh}p{font-size:3.6vh}header strong{font-size:22px}
+}
+
+nav{display:flex;gap:clamp(12px,2.4vw,40px)}
+nav button{opacity:.63}
+nav button[aria-pressed=true]{opacity:1;text-decoration:underline;text-underline-offset:6px}
+nav[hidden]{display:none}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background-image:var(--grain);opacity:.041;mix-blend-mode:multiply}
+body.dark::after{mix-blend-mode:screen;opacity:.07}
+.dark p{color:#c6c1b6}
+@media(max-width:800px){
+header{flex-wrap:wrap}
+nav{order:3;flex-basis:100%;justify-content:space-between;gap:4px}
+nav button{font-size:12px}
+}
+#steps{position:absolute;right:1.6vw;top:50%;transform:translateY(-50%);display:grid;gap:14px}
+#steps button{font:24px Georgia;min-width:42px}
+#steps button:disabled{opacity:.22;cursor:default;visibility:visible}
+#steps span{display:block;font:10px Arial;margin-top:3px}
+#pattern{pointer-events:auto;font:13px Arial;max-width:330px;margin-top:3vh}
+#pattern label{display:grid;grid-template-columns:98px 1fr 40px;align-items:center;margin:10px 0}
+#pattern input{grid-column:2;grid-row:1;width:100%;margin:0;accent-color:var(--selected)}
+#pattern output{grid-column:3;text-align:right;font-variant-numeric:tabular-nums;color:#cac7be}
+#swatches,.selectLoop,.actions{display:flex;align-items:center;justify-content:space-between}
+#swatches{gap:4px}
+#swatches button{width:26px;height:30px;display:grid;place-items:center;padding:0}
+#swatches button:before{content:'';border-radius:100%;width:13px;height:13px;background:var(--ink)}
+#swatches [aria-pressed=true]:before{outline:1px solid currentColor;outline-offset:3px}
+.actions button{font-size:12px;letter-spacing:0}
+#take{color:var(--selected)}
+.dark h1{font-size:min(5.5vw,9vh)}
+.dark p{font-size:clamp(16px,1.35vw,22px)}
+@media(max-aspect-ratio:1/1){
+  #steps{top:29%;right:1vw;gap:4px}
+  .dark h1{font-size:min(9vw,5vh)}
+  .dark p{font-size:min(4vw,2.1vh)}
+  #pattern{margin-top:1.5vh}
+  #pattern label{margin:6px 0}
+  canvas{width:94%}
+}
+@media(min-aspect-ratio:1/1) and (max-height:680px){
+  .dark main{padding-block:1vh}
+  .dark h1{font-size:5.7vh;margin:.12em 0}
+  .dark h1 br{display:none}
+  .dark h1{white-space:normal}
+  .dark p{font-size:14px}
+  #pattern{margin-top:5px}
+  #pattern label{margin:4px 0}
+}
+</style>
+<main>
+<header><strong>looped</strong><nav aria-label="Drawing studies"></nav><button id="motion">Pause motion</button></header>
+<section>
+<article aria-live="polite"><small></small><h1></h1><p></p><div id="pattern" hidden>
+  <div class="selectLoop"><span>Choose a loop</span><div id="swatches"></div></div>
+  <label>Thickness <output></output><input type="range" id="weight" value="10"></label>
+  <label>Color spread <output></output><input type="range" id="spread" value="0"></label>
+  <label>Area <output></output><input type="range" id="area" value="0"></label>
+  <div class="actions"><button id="take">Watch takeover</button><button id="reset">Reset</button><button id="palette">Monochrome</button></div>
+</div>
+</article>
+<canvas aria-label="Seven currents of ink. Tap a strand to follow it, or use the arrow keys to advance."></canvas>
+</section>
+<div id="steps"><button id="back" aria-label="Previous chapter">↑<span>Back</span></button><button id="forward" aria-label="Next chapter">↓<span>Next</span></button></div>
+<footer><small id="position"></small><button id="next"></button></footer>
+</main>
+<script type="module">
+const chapters=[
+  ['Wholeness','You are <br>more than <br><em>one loop.</em>','Each current is a pattern in your life. Choose one to follow.','Begin'],
+  ['Desire','Something <br><em>draws you in.</em>','A taste. A message. A moment of relief. Your attention finds a place to land.','Follow it'],
+  ['Repetition','Once more. <br><em>And again.</em>','You reach for your phone before you even notice the quiet.','Return to it'],
+  ['Identification','Is this <br><em>all I am?</em>','One familiar path fills your view. Can you remember what else was here?','Look closer'],
+  ['Resistance','The pull <br><em>persists.</em>','You want the urge to go away. For a moment, even that wish holds your attention.','Take a breath'],
+  ['Awareness','What else <br><em>is here?</em>','Feel the weight of your hands. Listen for the farthest sound you can hear.','Widen the view'],
+  ['Integration','Still here. <br><em>Still whole.</em>','The familiar loop is here. So are all the others. Which one will you follow now?','Begin again']
+]
+const $=s=>document.querySelector(s)
+const canvas=$('canvas'), c=canvas.getContext('2d')
+const query=new URLSearchParams(location.search)
+const backgrounds=new Map([['white','#fff'],['mist','#eff3f2'],['paper','#f7f5ef']])
+document.body.style.background=backgrounds.get(query.get('paper'))||backgrounds.get('paper')
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+const {cos,sin,PI}=Math,tau=2*PI
+let paused=reduced||query.has('still'), clock=Number(query.get('still'))||0
+let previous=performance.now(), index=-1, choice=1, paths=[], dirty=true
+let focus=0, tension=0, isolation=0, entered=0
+document.body.style.height=chapters.length*100+'dvh'
+const height=()=>$('main').offsetHeight
+function go(i){
+  scrollTo({top:i*height(),behavior:reduced?'instant':'smooth'})
+}
+function update(){
+  const page=Math.min(6,Math.max(0,Math.round(scrollY/height())))
+  if(page===index)return
+  index=page
+  const [name,title,copy,action]=chapters[index]
+  $('small').textContent='0'+(index+1)+'   /   '+name
+  $('h1').innerHTML=title
+  $('p').textContent=study==='threads'&&index===0?'Select a thread. Let its color and weight take over.':copy
+  $('#next').textContent=action+(index===6?' ↑':' ↓')
+  $('#back').disabled=index===0
+  $('#forward').disabled=index===6
+  $('#position').textContent=(index+1)+' / 7'
+  dirty=true
+}
+function toggle(){
+  $('#motion').textContent=paused?'Play motion':'Pause motion'
+}
+$('#motion').onclick=()=>{paused=!paused;toggle()}
+$('#next').onclick=()=>go((index+1)%7)
+$('#forward').onclick=()=>go(Math.min(6,index+1))
+$('#back').onclick=()=>go(index-1)
+onkeydown=e=>{
+  if(e.target.matches('input,textarea,select')||e.metaKey||e.altKey||e.ctrlKey)return
+  if(e.key==='Home'||e.key==='End'){e.preventDefault();go(e.key==='Home'?0:6);return}
+  if(['PageUp','PageDown','ArrowRight','ArrowDown','ArrowUp','ArrowLeft'].includes(e.key)){
+    e.preventDefault()
+    go(index+(['PageDown','ArrowRight','ArrowDown'].includes(e.key)?1:-1))
+  }
+}
+onscroll=update
+new ResizeObserver(()=>{
+  const ratio=Math.min(devicePixelRatio,2)
+  canvas.width=canvas.clientWidth*ratio
+  canvas.height=canvas.clientHeight*ratio
+  update()
+  dirty=true
+}).observe(canvas)
+canvas.onclick=e=>{
+  const scale=canvas.width/canvas.clientWidth
+  let hit=network?weave.findIndex(s=>s.parents.length===2&&s.boundary&&c.isPointInPath(s.boundary,e.offsetX*scale,e.offsetY*scale)):-1
+  for(const width of [2,6,15]){
+    if(hit>=0)break
+    c.lineWidth=width*scale
+    hit=paths.findIndex((p,i)=>(network||study||isolation<.9||i%7===choice)&&c.isPointInStroke(p,e.offsetX*scale,e.offsetY*scale))
+    if(hit>=0)break
+  }
+  if(hit<0&&study==='threads'){
+    hit=paths.findIndex((p,i)=>{
+      c.lineWidth=(.7+values[i]*.04+(values[i]/100)**3*29)*Math.min(canvas.width,canvas.height)/600
+      return c.isPointInStroke(p,e.offsetX*scale,e.offsetY*scale)
+    })
+  }
+  if(hit<0)return
+  if(study==='threads'){pick(hit);return}
+  if(network){
+    const side=weave[hit]
+    chosen=side.parents.length===2?side:side.parents[0].arcs.find(a=>a.side.parents.length===2).side
+  }else choice=hit%7
+  dirty=true
+  if(index===0||index===6)go(1)
+}
+function flow(t,s){
+  const eddies=Array.from({length:7},(_,i)=>{
+    const a=2.4*i+t, d=.29+.42*(i%3)/2
+    return [d*cos(a),d*sin(a),s*(1.9*sin(2*t+i*3)+.8*cos(3*t-i))]
+  })
+  return (x,y,inverse=false)=>{
+    for(let j=0;j<eddies.length;j++){
+      const [cx,cy,p]=eddies[inverse?6-j:j]
+      const u=x-cx,v=y-cy
+      const angle=(inverse?-1:1)*p*Math.exp(-10*(u*u+v*v))
+      const a=cos(angle),b=sin(angle)
+      x=cx+a*u-b*v
+      y=cy+b*u+a*v
+    }
+    return [x,y]
+  }
+}
+function paint(t,zoom){
+  const w=canvas.width,h=canvas.height,unit=Math.min(w,h)/600
+  const warp=flow(t,.94+.21*tension)
+  const lines=[]
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+  const center=[0,0]
+  for(let i=0;i<91;i++){
+    const g=i%7,u=Math.floor(i/7)/12
+    const a=2.4*g+t+.3*sin(2*t+g)
+    const d=.31+.23*sin(g*3+2*t)
+    const radius=.26+.19*u+.04*cos(3*t+g)
+    const line=[]
+    for(let j=0;j<288;j++){
+      const b=tau*j/288
+      const q=radius*(1+.12*sin(3*b+g-3*t)+tension*.055*sin(13*b+11*t))
+      const [x,y]=warp(d*cos(a)+q*cos(b),d*sin(a)+q*sin(b))
+      left=Math.min(left,x);right=Math.max(right,x)
+      top=Math.min(top,y);bottom=Math.max(bottom,y)
+      if(g===choice){center[0]+=x;center[1]+=y}
+      line.push([x,y])
+    }
+    lines.push(line)
+  }
+  const mid=(a,b,k)=>(a+b)*.5*(1-isolation)+center[k]/(13*288)*isolation
+  const cx=mid(left,right,0),cy=mid(top,bottom,1)
+  const size=Math.max(right-left,bottom-top)
+  const scale=unit*(9+528*zoom)/size*(1+.18*isolation)
+  c.clearRect(0,0,w,h)
+  paths=[]
+  if(zoom<.15){
+    c.globalAlpha=1-zoom/.15
+    c.fillStyle='#24221e'
+    c.beginPath();c.arc(w/2,h/2,scale*.79,0,tau);c.fill()
+  }
+  c.strokeStyle='#181815'
+  c.lineJoin='round'
+  lines.forEach((line,i)=>{
+    const p=new Path2D()
+    for(const [x,y] of line)p.lineTo(w/2+scale*(x-cx),h/2+scale*(y-cy))
+    p.closePath()
+    paths.push(p)
+    const active=i%7===choice
+    const pulse=.5+.5*cos(i*.37-4*t)
+    const base=.27+.51*pulse
+    c.globalAlpha=Math.min(1,zoom*6)*(active?base+(.98-base)*focus:base*(1-.98*focus))
+    c.lineWidth=unit*(.62+.54*pulse+(active?focus*.95:0))
+    c.stroke(p)
+  })
+}
+// Each current has a long outer fold and a smaller counter-rotating
+// reflection. Both inherit the same phase and selection.
+// A loop has two banks. Pinch them together at the fork before
+// moving the outer lobe independently, then reverse to rejoin.
+function tributary(p,t,g,u,layer,twist,ox,oy,xx,yy,stress){
+  const direction=layer===1?-1:1
+  const beat=6*t+g*2.69+layer*1.7
+  const phase=beat+u*3.1+.14*sin(u*16+beat)
+  const cycle=.5+.5*cos(phase)
+  const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
+  const pinch=ease((cycle-.56)/.20)
+  const free=ease((cycle-.76)/.24)
+  const fork=92, end=152
+  const neck=.54+.055*sin(beat+u*5)
+  const curl=.67+.09*sin(beat-2*u)
+  const axis=direction*(.72*twist+.14*cos(beat+u))
+  const ex=curl*cos(axis),ey=curl*sin(axis)
+  const vortex=direction*(1.9+.74*cos(4*t+g*.6)+.52*sin(phase))
+  const width=.46+.08*sin(t*5-u*4+layer)
+  const drift=.16*sin(beat+3*u)+.065*cos(2*phase)
+  function bank(j,side,tip){
+    const l=j<=fork?j/fork:(j-fork)/(end-fork)
+    const v=j<=fork?neck*(1-cos(l*PI/2)):neck+(1-neck)*sin(l*PI/2)
+    const r=.115+.1*u+v*(.85-.33*u)
+    const z=(v-neck)/.145
+    const spread=2*Math.sqrt(v*(1-v))*width*(1-.53*u)*(1-pinch*Math.exp(-z*z))
+    const meander=.072*sin(7*r+phase)+.031*cos(13*r-2*phase)
+    const angle=direction*(twist*r+side*spread+.18*sin(6*r-3*t)+meander+drift*v)
+    const dx=r*cos(angle)-ex,dy=r*sin(angle)-ey
+    const whirl=vortex*Math.exp(-16*(dx*dx+dy*dy))
+    let x=ex+dx*cos(whirl)-dy*sin(whirl)
+    let y=ey+dy*cos(whirl)+dx*sin(whirl)
+    if(tip&&free){
+      const orbit=direction*free*(.47+.22*sin(beat))
+      const scale=1-.13*free
+      const x0=x
+      x=scale*(x*cos(orbit)-y*sin(orbit))
+      y=scale*(y*cos(orbit)+x0*sin(orbit))
+    }
+    const ripple=stress?1+.054*stress*sin(11*t+v*13*PI):1
+    return [ox+(x*xx-y*yy)*ripple,oy+(x*yy+y*xx)*ripple]
+  }
+  function lobe(start,stop,tip){
+    p.moveTo(...bank(start,1,tip))
+    for(let j=start+1;j<=stop;j++)p.lineTo(...bank(j,1,tip))
+    for(let j=stop-1;j>start;j--)p.lineTo(...bank(j,-1,tip))
+    p.closePath()
+  }
+  if(free){
+    lobe(0,fork,false)
+    lobe(fork,end,true)
+  }else lobe(0,end,false)
+}
+
+function iris(t,zoom){
+  const flowing=query.get("form")!=="iris"
+  const w=canvas.width,h=canvas.height,unit=Math.min(w,h)/600
+  const breath=sin(t*6)
+  const radius=unit*(5+zoom*(268+6*breath))
+  const rotation=.42*t
+  const twist=1.5+.47*sin(3*t)
+  const axis=rotation+choice*tau/7+.72*twist
+  const magnify=1+.26*isolation
+  const ox=w/2-radius*.4*isolation*cos(axis)*magnify
+  const oy=h/2-radius*.4*isolation*sin(axis)*magnify
+  c.clearRect(0,0,w,h)
+  paths=[]
+  c.lineJoin='round'
+  c.strokeStyle=c.fillStyle='#171611'
+  const reveal=Math.min(1,zoom*5)
+  function seed(r,opacity){
+    c.globalAlpha=opacity
+    c.beginPath()
+    c.arc(ox,oy,r,0,tau)
+    c.fill()
+  }
+  seed(radius,1-reveal)
+  if(!zoom)return
+  const steps=192
+  for(let layer=0;layer<3;layer++){
+    const scale=[1,.52,.245][layer]*magnify*radius
+    const direction=layer===1?-1:1
+    const bands=(flowing?[17,11,7]:[20,13,8])[layer]
+    const spin=layer===0?rotation:layer===1?-t:2*t
+    const ex=.68*cos(.72*twist),ey=direction*.68*sin(.72*twist)
+    for(let i=0;i<bands;i++){
+      const u=i/(bands-1)
+      const phase=t*5-u*4+layer
+      const pulse=.5+.5*cos(phase)
+      const branch=flowing&&layer===0&&(i<4||i>=10&&i<14)
+      const points=[]
+      for(let j=0;!branch&&j<steps;j++){
+        const b=tau*j/steps
+        const v=(1-cos(b))*.5
+        const r=.115+.1*u+v*(.86-.33*u)
+        const width=.46+.09*sin(phase+2*v)
+        const angle=direction*(twist*r+sin(b)*width*(1-.53*u)+.18*sin(6*r-3*t))
+        let x=r*cos(angle),y=r*sin(angle)
+        // Roll the outer lip of each fold into a small whirlpool.
+        const dx=x-ex,dy=y-ey
+        const whorl=direction*(1.9+.66*cos(4*t))*Math.exp(-14*(dx*dx+dy*dy))
+        x=ex+dx*cos(whorl)-dy*sin(whorl)
+        y=ey+dy*cos(whorl)+dx*sin(whorl)
+        points.push([x,y])
+      }
+      for(let g=0;g<7;g++){
+        const active=g===choice
+        const a=spin+g*tau/7
+        const turn=a+.045*sin(3*t+g*2.4)+(flowing?.08*sin(4*t+g+u*4):0)
+        const size=scale*(1+.035*sin(a*3+4*t))
+        const xx=size*cos(turn),yy=size*sin(turn)
+        const p=new Path2D()
+        if(branch){
+          tributary(p,t,g,u,layer,twist,ox,oy,xx,yy,active?tension:0)
+        }else for(let j=0;j<steps;j++){
+          const [x,y]=points[j]
+          const ripple=active&&tension?1+.054*tension*sin(11*t+j*13*tau/steps):1
+          p.lineTo(ox+(x*xx-y*yy)*ripple,oy+(x*yy+y*xx)*ripple)
+        }
+        p.closePath()
+        paths.push(p)
+        const base=(branch?.30+.28*pulse:.29+.48*pulse)*(layer===0?1:.8)
+        c.globalAlpha=reveal*(layer?1-isolation:1)*(active?base+(.95-base)*focus:base*(1-.985*focus))
+        c.lineWidth=unit*(.52+.48*pulse+(i===0?.52:0)+(active?focus*.54:0))
+        c.stroke(p)
+      }
+    }
+  }
+  seed(radius*(.021+.005*breath),reveal*(1-isolation))
+}
+
+// Each side of a hexagon has two possible routes between its vertices.
+// A lens uses both. Its two parent circles each use one of those routes.
+// The outside of a pair of parents uses all the arcs except the lens.
+function buildWeave(){
+  const nodes=new Map(),edges=[],flowers=[]
+  const vertex=(x,y)=>{
+    const key=Math.round(x*100)+','+Math.round(y*100)
+    if(!nodes.has(key))nodes.set(key,{x,y,id:nodes.size})
+    return nodes.get(key)
+  }
+  const sides=new Map()
+  for(let q=-3;q<=3;q++)for(let r=-3;r<=3;r++){
+    const x=1.5*q,y=Math.sqrt(3)*(r+q/2)
+    if(Math.hypot(x,y)>4.6)continue
+    const flower={x,y,arcs:[]}
+    flowers.push(flower)
+    const corners=Array.from({length:6},(_,i)=>vertex(x+cos(i*PI/3),y+sin(i*PI/3)))
+    for(let i=0;i<6;i++){
+      const a=corners[i],b=corners[(i+1)%6]
+      const key=[a.id,b.id].sort().join(':')
+      if(!sides.has(key)){
+        const side={a,b,arcs:[],parents:[]}
+        sides.set(key,side)
+        edges.push(side)
+      }
+      const side=sides.get(key)
+      const arc={side,flower,angle:i*PI/3}
+      side.parents.push(flower)
+      side.arcs.push(arc)
+      flower.arcs.push(arc)
+    }
+  }
+  for(const side of edges){
+    side.outline=side.parents.flatMap(f=>f.arcs.filter(a=>a.side!==side))
+  }
+  return edges
+}
+window.buildWeave=buildWeave
+const weave=buildWeave()
+let chosen=weave.find(s=>s.parents.length===2&&s.parents.some(p=>p.x===0&&p.y===0))
+const form=query.get('form')
+const network=form==='weave'
+if(network){
+  canvas.setAttribute('aria-label','Tap a small loop to see the two circles that share its sides.')
+  chapters[0][2]='Choose a small loop. See which larger circles it belongs to.'
+  chapters[1][2]='Trace either side of the dark loop. Each leads you around a different circle.'
+}
+function woven(t,zoom){
+  const unit=Math.min(canvas.width,canvas.height)/600
+  const scale=unit*(5+zoom*264)/5.65
+  const turn=.32*t,breath=sin(5*t)
+  const drift=flow(t,.42+.19*breath+.22*tension)
+  // Warp the entire embedded graph, including every junction, together.
+  function map(x,y){
+    const r=Math.hypot(x,y)/5.65
+    const theta=turn+.99*r*r+.21*sin(7*r-3*t)
+    const u=(x*cos(theta)-y*sin(theta))/5.65,v=(x*sin(theta)+y*cos(theta))/5.65
+    const [a,b]=drift(u,v)
+    const weight=Math.sin(PI*Math.min(1,r))
+    return [(u+(a-u)*weight)*5.65,(v+(b-v)*weight)*5.65]
+  }
+  const [cx,cy]=map((chosen.a.x+chosen.b.x)/2,(chosen.a.y+chosen.b.y)/2)
+  const mag=scale*(1+isolation*1.6)
+  const ox=canvas.width/2-mag*cx*isolation,oy=canvas.height/2-mag*cy*isolation
+  c.clearRect(0,0,canvas.width,canvas.height)
+  c.lineCap=c.lineJoin='round'
+  c.strokeStyle=c.fillStyle='#171611'
+  const reveal=Math.min(1,zoom*6)
+  c.globalAlpha=1-reveal
+  c.beginPath();c.arc(canvas.width/2,canvas.height/2,scale*5,0,tau);c.fill()
+  paths=[]
+  if(!zoom)return
+  const glow=.5+.5*cos(12*t)
+  for(const side of weave){
+    const boundary=new Path2D()
+    const hit=new Path2D()
+    for(const arc of side.arcs){
+      const {x,y}=arc.flower
+      const p=new Path2D()
+      const branches=Array.from({length:4},()=>new Path2D())
+      for(let j=0;j<=40;j++){
+        const a=arc.angle+j*PI/120
+        const [u,v]=map(x+cos(a),y+sin(a))
+        const px=ox+mag*u,py=oy+mag*v
+        p.lineTo(px,py)
+        boundary.lineTo(px,py)
+        // The extra paths converge at the same two graph vertices.
+        const f=sin(PI*j/40)
+        const d=1+.164*f*(.76+.22*cos(4*t+2*arc.angle+3*f))
+        const [bu,bv]=map(x+d*cos(a),y+d*sin(a))
+        for(let k=0;k<branches.length;k++){
+          const ratio=(k+1)/branches.length
+          branches[k].lineTo(px+mag*(bu-u)*ratio,py+mag*(bv-v)*ratio)
+        }
+      }
+      const veins=new Path2D()
+      for(const path of branches)veins.addPath(path)
+      hit.addPath(p)
+      hit.addPath(veins)
+      const lens=side===chosen, parent=chosen.outline.includes(arc)
+      const pulse=.5+.5*cos(Math.hypot(x,y)*1.6-5*t)
+      const light=arc.flower===chosen.parents[0]?glow:1-glow
+      const strength=lens?1:parent?.39+.61*light:.075
+      const attention=index===1?Math.min(1,focus*2.35):focus
+      c.globalAlpha=reveal*((.43+.49*pulse)*(1-attention)+strength*attention)
+      c.lineWidth=unit*(.78+.63*pulse+attention*(lens?2.3:parent?1.12:0))
+      c.stroke(p)
+      c.globalAlpha*=.54*(1-.6*focus)
+      c.lineWidth=unit*.69
+      c.stroke(veins)
+    }
+    paths.push(hit)
+    side.boundary=boundary
+    if(side===chosen&&side.parents.length===2){
+      c.globalAlpha=reveal*focus*.13
+      c.fill(boundary)
+    }
+  }
+}
+
+const studies={
+  ribbons:['Ribbons','#fbf7ea','#342b20'],
+  graphite:['Graphite','#faf9f5','#242322'],
+  threads:['Threads','#1c1c1b','#edeae1'],
+  orbits:['Orbits','#f4e7cf','#402b20']
+}
+let study=studies[form] ? form : form ? null : 'threads'
+const menu=$('nav')
+function selectStudy(name){
+  study=name
+  $('#pattern').hidden=name!=='threads'
+  const [,paper,ink]=studies[name]
+  document.body.style.background=backgrounds.get(query.get('paper'))&&name!=='threads'?backgrounds.get(query.get('paper')):paper
+  document.body.style.color=ink
+  if(index===0)$('p').textContent=name==='threads'?'Select a thread. Let its color and weight take over.':chapters[0][2]
+  document.body.classList.toggle('dark',name==='threads')
+  canvas.setAttribute('aria-label',studies[name][0]+'. Choose a loop to follow through the story.')
+  for(const button of menu.children)button.setAttribute('aria-pressed',button.dataset.study===name)
+  dirty=true
+}
+for(const [key,[name]] of Object.entries(studies)){
+  const button=document.createElement('button')
+  button.textContent=name
+  button.dataset.study=key
+  button.onclick=()=>{
+    takeover=null;syncPattern()
+    query.set('form',key)
+    history.replaceState(null,'','?'+query)
+    selectStudy(key)
+    entered=4
+  }
+  menu.append(button)
+}
+if(study)selectStudy(study)
+else menu.hidden=true
+
+// A fixed grain keeps the marks still on the page even as the lines move.
+const grain=document.createElement('canvas')
+grain.width=grain.height=256
+const gc=grain.getContext('2d')
+const pixels=gc.createImageData(256,256)
+let seed=17
+function random(){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0
+  return seed/4294967296
+}
+for(let i=0;i<pixels.data.length;i+=4){
+  const tone=random()<.5?0:255
+  pixels.data.set([tone,tone,tone,random()*175],i)
+}
+gc.putImageData(pixels,0,0)
+document.body.style.setProperty('--grain','url('+grain.toDataURL()+')')
+const tooth=c.createPattern(grain,'repeat')
+
+// Thickness belongs to each strand. Spread and area describe the
+// influence of the selected strand on the rest of the sphere.
+const inks=['#ff966b','#ffcf83','#a3e5ce','#8ac8ff','#c6abff','#f498b6','#f3eee1']
+const weights=[12,5,16,8,2,11,4]
+let values=weights.slice(), monochrome=false, takeover=null
+const inputs=[$('#weight'),$('#spread'),$('#area')]
+function syncPattern(){
+  inputs[0].value=values[choice]
+  for(const field of inputs)field.previousElementSibling.value=field.value+'%'
+  $('#pattern').style.setProperty('--selected',monochrome?'#eeeae1':inks[choice])
+  Array.from($('#swatches').children).forEach((button,i)=>{
+    button.setAttribute('aria-pressed',i===choice)
+    button.style.setProperty('--ink',monochrome?'#eeeae1':inks[i])
+  })
+  $('#take').textContent=takeover?'Stop takeover':'Watch takeover'
+  $('#palette').textContent=monochrome?'Use color':'Monochrome'
+  inputs[1].disabled=monochrome
+  dirty=true
+}
+function pick(i){
+  choice=i
+  takeover=null
+  syncPattern()
+}
+inks.forEach((ink,i)=>{
+  const button=document.createElement('button')
+  button.setAttribute('aria-label','Loop '+(i+1))
+  button.onclick=()=>pick(i)
+  $('#swatches').append(button)
+})
+for(const field of inputs)field.oninput=()=>{
+  takeover=null
+  values[choice]=+inputs[0].value
+  syncPattern()
+}
+$('#palette').onclick=()=>{monochrome=!monochrome;syncPattern()}
+$('#reset').onclick=()=>{
+  values=weights.slice()
+  inputs[1].value=inputs[2].value=0
+  pick(choice)
+}
+$('#take').onclick=()=>{
+  if(takeover){takeover=null;syncPattern();return}
+  paused=false
+  toggle()
+  entered=4
+  takeover={start:clock}
+  syncPattern()
+}
+function advancePattern(){
+  if(!takeover||study!=='threads')return
+  const time=clock-takeover.start
+  const ramp=(delay,duration)=>{
+    const x=Math.max(0,Math.min(1,(time-delay)/duration))
+    return x*x*(3-2*x)
+  }
+  values[choice]=Math.round(weights[choice]+(100-weights[choice])*ramp(0,10))
+  inputs[1].value=100*ramp(2,10)
+  inputs[2].value=100*ramp(5,9)
+  if(time>=14)takeover=null
+  syncPattern()
+}
+syncPattern()
+
+function drawPatterns(lines,selected,t,unit,scale,reveal){
+  const area=+inputs[2].value/100
+  const spread=+inputs[1].value/100
+  const ink=i=>monochrome?'#fdfbf4':inks[i]
+  const leader=paths[selected]
+  const width=i=>{
+    const power=values[i]/100
+    return Math.max(.77*canvas.width/canvas.clientWidth,unit*(.7+power*4+power**3*29))
+  }
+  const opacity=i=>reveal*(i===selected?1:(1-.87*focus)*(1-.55*area))
+  c.save()
+  c.beginPath()
+  c.arc(canvas.width/2,canvas.height/2,scale*259,0,tau)
+  c.clip()
+  // Ink washes outwards in successively wider translucent strokes.
+  if(area>0){
+    c.strokeStyle=ink(selected)
+    for(let k=1;k<=14;k++){
+      c.globalAlpha=reveal*area*.096
+      c.lineWidth=scale*area**1.5*(15+k*43)
+      c.stroke(leader)
+    }
+  }
+  // Only the wash is clipped. Strokes can breathe beyond the rim.
+  c.restore()
+  c.save()
+  for(const i of [0,1,2,3,4,5,6].filter(i=>i!==selected).concat(selected)){
+    const alpha=opacity(i)
+    c.lineWidth=width(i)
+    c.globalAlpha=alpha*(.58+.32*values[i]/100+(i===selected?.1:0))
+    c.strokeStyle=ink(i)
+    c.stroke(paths[i])
+    // Seed color at crossings and extend it along each closed path.
+    if(spread>0&&i!==selected&&!monochrome){
+      const line=lines[i],n=line.length
+      const distances=new Float32Array(n).fill(n/2)
+      for(let j=0;j<n;j+=4){
+        const [x,y]=line[j]
+        for(let k=0;k<n;k+=4){
+          const [u,v]=lines[selected][k]
+          if((x-u)**2+(y-v)**2<=(scale*18)**2){distances[j]=0;break}
+        }
+      }
+      for(let j=1;j<2*n;j++){
+        const a=j%n,b=(n-a)%n
+        distances[a]=Math.min(distances[a],distances[(a+n-1)%n]+1)
+        distances[b]=Math.min(distances[b],distances[(b+1)%n]+1)
+      }
+      c.strokeStyle=ink(selected)
+      c.globalAlpha=alpha
+      c.beginPath()
+      for(let j=0;j<n;j++){
+        if(distances[j]>spread**2.5*n*.5)continue
+        c.moveTo(...line[j]);c.lineTo(...line[(j+1)%n])
+      }
+      c.stroke()
+    }
+    const head=Math.floor((t*(i%2?1:-1)+i)*50)
+    c.lineWidth=width(i)+unit*1.1
+    c.strokeStyle='#fff9ed'
+    for(let k=0;k<30;k++){
+      const j=((head-k)%lines[i].length+lines[i].length)%lines[i].length
+      c.globalAlpha=alpha*.58*(1-k/30)
+      c.beginPath();c.moveTo(...lines[i][j]);c.lineTo(...lines[i][(j+1)%lines[i].length]);c.stroke()
+    }
+  }
+  c.restore()
+}
+
+function drawings(t,zoom){
+  const w=canvas.width,h=canvas.height,U=Math.min(w,h)/600
+  const scale=U*(.018+.982*zoom)
+  const red=study==='orbits', dark=study==='threads', graphite=study==='graphite'
+  const color=red?'#a42213':dark?'#fdfbf4':'#242323'
+  c.clearRect(0,0,w,h)
+  c.save()
+  c.lineCap=c.lineJoin='round'
+  paths=[]
+  const loops=[]
+  const samples=320
+  const angle=t-1.05
+  function loop(fn){
+    loops.push(Array.from({length:samples},(_,j)=>fn(j*tau/samples)))
+  }
+  if(graphite){
+    // Three folded paths form a rosette of large and small openings.
+    for(let i=0;i<3;i++){
+      const a=i*PI/3+.21*sin(2*angle)+.09
+      loop(b=>{
+        const d=1+.065*sin(3*b+3*t+i)
+        const x=(130+14*sin(2*t+i))*cos(b)*(.79-.37*cos(2*b))*d
+        const y=248*sin(b)+12*sin(2*b+2*t+i)
+        return [x*cos(a)-y*sin(a),x*sin(a)+y*cos(a)]
+      })
+    }
+    loop(b=>[127*cos(b)+19*sin(3*b+2*t),160*sin(b)+19*cos(2*b+3*t)])
+  }else if(dark){
+    // Rotate long S curves across the near and far sides of a sphere.
+    for(let i=0;i<7;i++){
+      loop(b=>{
+        const a=i*2.39+angle*(i%2?-.25:.31)+.87*sin(2*b+i*2+angle)
+        const d=257+2*sin(3*b+i)+1.6*cos(9*b+t)
+        const x=d*sin(b),y=d*cos(b)*(.22+.21*cos(i+angle*2)+.07*sin(3*b+i))
+        return [x*cos(a)-y*sin(a),x*sin(a)+y*cos(a)]
+      })
+    }
+  }else if(red){
+    const circles=[[-90,90,163],[107,-31,132],[-51,-88,99],[28,-107,89],[-55,27,84],[66,108,76],[-92,-114,27]]
+    circles.forEach(([x,y,r],i)=>loop(b=>{
+      const a=angle*(i%2?-.32:.26)
+      const radius=r*(1+.024*sin(3*b+3*t+i)+.035*sin(4*t+i))
+      return [x*cos(a)-y*sin(a)+radius*cos(b),x*sin(a)+y*cos(a)+radius*sin(b)]
+    }))
+  }else{
+    const pieces=[[0,8,232,206,.46],[-11,5,217,163,-.71],[-58,36,148,167,-.43],
+      [66,0,111,135,.62],[-25,-114,124,99,-.48],[-85,1,112,83,.19]]
+    pieces.forEach(([x,y,rx,ry,a],i)=>loop(b=>{
+      const turn=a+angle*(i%2?-.38:.32)+.12*sin(3*t+i)
+      const q=1+.087*cos(3*b+t+i)-.069*cos(4*b+2*t+i)+.032*sin(7*b+i)
+      return [x+q*(rx*cos(b)*cos(turn)-ry*sin(b)*sin(turn)),
+        y+q*(rx*cos(b)*sin(turn)+ry*sin(b)*cos(turn))]
+    }))
+  }
+  const selected=choice%loops.length, current=loops[selected]
+  const center=k=>current.reduce((sum,p)=>sum+p[k],0)/samples
+  const dx=dark?0:center(0),dy=dark?0:center(1)
+  const extent=Math.max(...current.map(([x,y])=>Math.hypot(x-dx,y-dy)))
+  const size=dark?scale:scale*(1+isolation*(232/extent-1))
+  const reveal=Math.min(1,zoom*6)
+  c.fillStyle=color
+  c.globalAlpha=1-reveal
+  c.beginPath();c.arc(w/2,h/2,scale*245,0,tau);c.fill()
+  if(!zoom){c.restore();return}
+  for(const [i,line] of loops.entries()){
+    const p=new Path2D()
+    for(const [j,point] of line.entries()){
+      const [x,y]=point
+      const ripple=1+(i===selected?.048*tension*sin(j*tau*9/samples+11*t):0)
+      point[0]=w/2+size*(x-dx*isolation)*ripple
+      point[1]=h/2+size*(y-dy*isolation)*ripple
+      p.lineTo(...point)
+    }
+    p.closePath()
+    paths.push(p)
+  }
+  const strength=i=>reveal*(i===selected?1:1-.95*focus)
+  function point(line,j){return line[(j+samples)%samples]}
+  function circle(x,y,r){
+    c.beginPath();c.arc(x,y,r,0,tau);c.fill()
+  }
+  if(graphite)junctions(loops,size,reveal*(1-focus))
+  if(dark){
+    for(let i=0;i<6;i++){
+      c.globalAlpha=reveal*.36*(1-focus)
+      c.strokeStyle=color;c.lineWidth=U*(i===0?1.5:.6)
+      c.beginPath()
+      for(let j=0;j<=samples;j++){
+        const a=j*tau/samples,r=size*(257+2*sin(a*3+2*t+i)+3*sin(a*2+i))
+        c.lineTo(w/2+r*cos(a),h/2+r*sin(a))
+      }
+      c.stroke()
+    }
+    drawPatterns(loops,selected,t,U,scale,reveal)
+    c.restore()
+    return
+  }
+  loops.forEach((line,i)=>{
+    const opacity=strength(i)
+    if(!graphite&&!red&&!dark){
+      ribbon(line,i,t,size,opacity)
+      return
+    }
+    c.strokeStyle=c.fillStyle=color
+    c.globalAlpha=opacity*(graphite?.29+.16*sin(i*2+t):red?.75:.65)
+    c.lineWidth=graphite?U*6.6:Math.max(U*(red?1.08:1.04),.85*canvas.width/canvas.clientWidth)
+    c.stroke(paths[i])
+    if(graphite){
+      for(let k=0;k<23;k++){
+        c.globalAlpha=opacity*(.079+.061*cos(i*2+t))
+        c.lineWidth=U*(.48+.38*sin(k*7)**2)
+        c.beginPath()
+        for(let j=0;j<samples;j++){
+          const [x,y]=line[j],b=j*tau/samples
+          const a=k*2.4+.12*sin(7*b+3*k),r=U*(3.7*Math.sqrt(k/23)+.68*sin(31*b+k))
+          c.lineTo(x+r*cos(a),y+r*sin(a))
+        }
+        c.closePath();c.stroke()
+      }
+      c.globalAlpha=opacity*.29;c.strokeStyle=tooth;c.lineWidth=U*8;c.stroke(paths[i])
+    }else if(red){
+      c.globalAlpha=opacity*.65
+      for(let j=0;j<samples;j+=10)circle(...line[j],U*(.92+.44*sin(j+i)))
+      for(let k=0;k<(i<4?3:1);k++){
+        const phase=t*(i%2?-.16:.18)+i*.38+k*.33
+        const f=(phase-Math.floor(phase))*samples
+        const j=Math.floor(f),p=point(line,j),q=point(line,j+1)
+        const x=p[0]+(q[0]-p[0])*(f-j),y=p[1]+(q[1]-p[1])*(f-j)
+        c.fillStyle='#be2513';c.globalAlpha=opacity*.87
+        circle(x,y,size*(i<4?7.2:4.7))
+        c.fillStyle=tooth;c.globalAlpha=opacity*.34
+        circle(x,y,size*(i<4?7.2:4.7))
+      }
+    }
+  })
+  if(red){
+    c.globalAlpha=reveal*(1-focus)
+    c.fillStyle=document.body.style.backgroundColor
+    circle(w/2,h/2,size*(27+2*sin(4*t)))
+  }
+  c.restore()
+}
+
+// Round each crossing with four concave fillets along the two tangents.
+function junctions(lines,size,opacity){
+  c.fillStyle='#242324'
+  for(let i=0;i<lines.length;i++)for(let k=0;k<i;k++){
+    const a=lines[i],b=lines[k]
+    for(let j=0;j<a.length;j+=4){
+      const [x,y]=a[j],q=a[(j+4)%a.length],u=q[0]-x,v=q[1]-y
+      for(let m=0;m<b.length;m+=4){
+        const p=b[m],r=b[(m+4)%b.length],dx=r[0]-p[0],dy=r[1]-p[1]
+        const det=u*dy-v*dx
+        if(Math.abs(det)<.001)continue
+        const f=((p[0]-x)*dy-(p[1]-y)*dx)/det
+        const g=((p[0]-x)*v-(p[1]-y)*u)/det
+        if(f<0||f>=1||g<0||g>=1)continue
+        const X=x+u*f,Y=y+v*f,sgn=Math.sign(det)
+        const length=37*size*Math.min(1,Math.abs(det)/(Math.hypot(u,v)*Math.hypot(dx,dy)) * 1.65)
+        const A=length/Math.hypot(u,v),B=sgn*length/Math.hypot(dx,dy)
+        const ends=[[u*A,v*A],[dx*B,dy*B],[-u*A,-v*A],[-dx*B,-dy*B]]
+        c.globalAlpha=opacity*.64
+        c.beginPath()
+        c.moveTo(X+ends[0][0],Y+ends[0][1])
+        for(let l=0;l<4;l++){
+          const [a,b]=ends[l],[d,e]=ends[(l+1)%4]
+          c.bezierCurveTo(X+a*.27,Y+b*.27,X+d*.27,Y+e*.27,X+d,Y+e)
+        }
+        c.fill()
+        c.fillStyle=tooth;c.globalAlpha=opacity*.52;c.fill();c.fillStyle='#242324'
+      }
+    }
+  }
+}
+
+function ribbon(line,i,t,size,opacity){
+  const palette=[
+    ['#99532f','#203960','#e9bb59','#533a31'],
+    ['#352147','#8763a4','#37285a','#cc92ae'],
+    ['#bc5424','#f2ca6f','#9e3823','#d78c37'],
+    ['#aaa79b','#d5d0bd','#bdb7aa','#e0d9c6'],
+    ['#555729','#969051','#272a16','#66632e'],
+    ['#92a9ad','#c6d6d3','#8597a8','#d4e0dd']
+  ][i]
+  const n=line.length
+  const edges=line.map(([x,y],j)=>{
+    const a=line[(j+n-1)%n],b=line[(j+1)%n]
+    const dx=b[0]-a[0],dy=b[1]-a[1],u=tau*j/n
+    const width=size*(2.1+9*(.5+.5*cos(u*3+i+t))**2+1.6*sin(u*7-t)**2)
+    const f=width/Math.hypot(dx,dy)
+    return [[x-dy*f,y+dx*f],[x+dy*f,y-dx*f]]
+  })
+  const band=new Path2D()
+  for(const [p] of edges)band.lineTo(...p)
+  band.closePath()
+  band.moveTo(...edges[0][1])
+  for(let j=n-1;j>=0;j--)band.lineTo(...edges[j][1])
+  band.closePath()
+  c.save()
+  c.globalAlpha=opacity
+  c.fillStyle=palette[0];c.fill(band)
+  c.clip(band)
+  const stride=i===0?5:20
+  for(let j=0;j<n;j+=stride){
+    c.fillStyle=palette[(j/stride*17+i+Math.floor(4*sin(j)))%4]
+    c.globalAlpha=opacity*.83
+    c.beginPath()
+    for(let k=j;k<=j+stride;k++)c.lineTo(...edges[k%n][0])
+    for(let k=j+stride;k>=j;k--)c.lineTo(...edges[k%n][1])
+    c.fill()
+  }
+  c.fillStyle=tooth;c.globalAlpha=opacity*.29
+  c.fillRect(0,0,canvas.width,canvas.height)
+  c.restore()
+}
+
+function frame(now){
+  const dt=Math.min(.1,(now-previous)/1000)
+  previous=now
+  if(!paused||dirty){
+    if(!paused){clock+=dt;entered+=dt}
+    advancePattern()
+    const ease=paused?1:1-Math.exp(-dt*2.8)
+    focus+=([0,.42,.71,1,.95,.48,0][index]-focus)*ease
+    isolation+=([0,0,.24,1,.91,.35,0][index]-isolation)*ease
+    tension+=((index===4?1:0)-tension)*ease
+    if(paused||index>0)entered=4
+    const u=Math.min(1,Math.max(0,(entered-.48)/3.2))
+    const draw=study?drawings:network?woven:form==="water"?paint:iris
+    draw(1.05+clock*tau/74,u*u*(3-2*u))
+    dirty=false
+  }
+  requestAnimationFrame(frame)
+}
+update();toggle();requestAnimationFrame(frame)
+</script>
+</html>

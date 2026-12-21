@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A practice of returning</title>
+<script>history.scrollRestoration='manual'</script>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#272723;--paper:#f6f2e7;--accent:#ac4332}
+body{margin:0;background:var(--paper);color:var(--ink);font:18px Georgia,serif}
+body.night{--ink:#f3eedd;--paper:#1c1c1b;--accent:#ffa686}
+main,body:after{position:fixed;inset:0}
+body:after{content:'';background-image:var(--grain);opacity:.073;pointer-events:none;mix-blend-mode:multiply}
+.night:after{mix-blend-mode:screen}
+canvas{position:absolute;width:100%;height:100%;touch-action:pan-y}
+header,footer{position:absolute;left:5%;right:5%;display:flex;align-items:center;gap:24px}
+header{top:4%}footer{bottom:4%}
+header{justify-content:flex-end;pointer-events:none}
+footer{justify-content:center;pointer-events:none}
+#theme{pointer-events:auto;display:grid;place-items:center;width:44px;height:44px}
+#theme svg{grid-area:1/1;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#theme .sun,.night #theme .moon{opacity:0;transform:rotate(-60deg) scale(.5)}
+.night #theme .sun{opacity:1;transform:none}
+@media(prefers-reduced-motion:no-preference){#theme svg{transition:opacity .32s,transform .45s}}
+button,small{font:13px system-ui;letter-spacing:.035em;color:inherit}
+button{border:none;background:none;cursor:pointer;padding:9px 0}
+button:hover{text-decoration:underline;text-underline-offset:5px}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#side{position:absolute;right:1.6%;top:50%;transform:translateY(-50%);display:grid;gap:8px}
+#side button{font:24px Georgia;width:44px}
+button:disabled{opacity:.18;cursor:default}
+#count{font-variant-numeric:tabular-nums;font-size:12px;letter-spacing:.14em}
+#dots{display:flex;gap:9px;align-items:center}
+#dots i{width:4px;height:4px;background:currentColor;border-radius:50%;opacity:.25}
+#dots i.on{opacity:1;background:var(--accent);transform:scale(1.7)}
+article{position:absolute;top:50%;left:58%;width:34%;transform:translateY(-50%);pointer-events:none}
+h1{font:normal clamp(38px,5.6vw,105px)/1.02 Georgia;letter-spacing:-.058em;margin:0;text-wrap:balance}
+p{font:clamp(17px,1.52vw,26px)/1.52 Georgia;max-width:23em;text-wrap:pretty;margin:1.2em 0 0}
+p:empty{display:none}
+#hint{font:italic 17px/1.45 Georgia;color:var(--accent);display:block;max-width:23em}
+canvas{filter:blur(.48px)}
+[data-scene="5"] canvas{filter:blur(.72px)}
+[data-scene="4"] canvas{filter:blur(1.3px)}
+article{width:35%}
+h1{font-size:clamp(36px,4.7vw,88px)}
+p{font-size:clamp(16px,1.43vw,25px)}
+#hint{font-size:clamp(16px,1.45vw,24px)}
+#hint:empty{display:none}
+#copy{white-space:pre-line}
+[data-scene="3"] article{left:7%}
+:is([data-scene="0"],[data-scene="9"],[data-scene="6"],[data-scene="8"]) article{width:80%;left:10%;top:61%;transform:none;text-align:center}
+:is([data-scene="0"],[data-scene="9"],[data-scene="6"],[data-scene="8"]) h1{font:italic clamp(24px,3vw,54px)/1.18 Georgia;letter-spacing:-.04em}
+:is([data-scene="6"],[data-scene="8"]) p{margin:8px auto;max-width:42em;font-size:clamp(16px,1.32vw,23px)}
+[data-scene="6"] article,[data-scene="8"] article{top:71%}
+[data-scene="2"] article{left:7%;top:39%;width:30%}
+[data-scene="4"] article{left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:min(72%,960px)}
+[data-scene="4"] h1{font-style:italic;font-size:clamp(32px,4.5vw,77px)}
+[data-scene="4"] p{margin:1em auto 0}
+[data-scene="4"] article:before{content:'';position:absolute;inset:-130% -18%;background:radial-gradient(ellipse,var(--paper) 0%,transparent 68%);opacity:.97;z-index:-1}
+[data-scene="4"] :is(header,footer,#side){text-shadow:0 0 8px var(--paper)}
+[data-scene="5"] canvas,[data-scene="1"] canvas{cursor:pointer}
+[data-scene="5"].question h1{font-size:clamp(29px,3.8vw,68px)}
+:is([data-scene="6"],[data-scene="7"],[data-scene="8"]) canvas{cursor:grab}
+@media(max-aspect-ratio:1/1){
+  header,footer{left:6%;right:6%;gap:16px}
+  header{top:2.5%}footer{bottom:2.5%}
+  #side{right:0;top:32%}
+  article,[data-scene="2"] article,[data-scene="3"] article{left:8%;top:57%;width:84%;transform:none}
+  h1{font-size:min(9vw,5.1vh)}
+  p,#hint{font-size:clamp(14px,2.1vh,20px);line-height:1.35;margin-top:.7em}
+  [data-scene="2"] article{top:12%}
+  :is([data-scene="6"],[data-scene="8"]) article{top:60%}
+  :is([data-scene="6"],[data-scene="8"]) p{font-size:clamp(14px,2.1vh,20px)}
+  [data-scene="4"] article{width:82%}
+}
+@media(max-height:500px) and (orientation:landscape){
+  header{top:1%}footer{bottom:1%}h1{font-size:7vh}p,#hint{font-size:3.7vh;margin-top:.6em}
+  :is([data-scene="6"],[data-scene="8"]) article{top:65%}
+  :is([data-scene="6"],[data-scene="8"]) p{font-size:3.4vh;margin-top:3px}
+}
+@media(prefers-reduced-motion:no-preference){body{transition:background .6s,color .6s}}
+#count{white-space:nowrap}
+[data-scene="4"] article:before{background:radial-gradient(ellipse,var(--paper) 4%,transparent 69%)}
+[data-scene="4"] #hint{color:inherit}
+[data-scene="4"] :is(header,footer,#side){text-shadow:0 0 6px var(--paper),0 0 12px var(--paper)}
+@media(max-width:500px){
+  #dots{gap:5px}
+  footer{gap:9px}
+}
+[data-scene="9"] #copy{margin:12px auto;font-style:italic}
+[data-scene="2"] article{top:43%}
+[data-scene="2"] h1,[data-scene="3"] h1,[data-scene="7"] h1{font-size:clamp(34px,4vw,82px)}
+[data-scene="4"] #copy{max-width:28em}
+@media(max-aspect-ratio:1/1){
+  [data-scene="2"] article{top:11%}
+  [data-scene="2"] h1,[data-scene="3"] h1,[data-scene="7"] h1{font-size:min(8.7vw,4.7vh)}
+  [data-scene="0"] br{display:none}
+}
+</style>
+<main>
+<canvas aria-label="Ink threads in motion"></canvas>
+<article aria-live="polite"><h1></h1><p id="copy"></p><p id="hint"></p></article>
+<header>
+<button id="theme" aria-label="Switch to night mode">
+  <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 14.1A9.2 9.2 0 0 1 9.9 3.1a9.1 9.1 0 1 0 11 11Z"/></svg>
+  <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M5 5l1.7 1.7M17.3 17.3 19 19M5 19l1.7-1.7M17.3 6.7 19 5"/></svg>
+</button>
+</header>
+<div id="side"><button id="up" aria-label="Previous scene">↑</button><button id="down" aria-label="Next scene">↓</button></div>
+<footer><small id="count"></small><div id="dots" aria-hidden="true"></div></footer>
+</main>
+<script type="module">
+const scenes=[
+  ['How simple a person looks<br> from a distance.','',''],
+  ['A sea of <em>loops.</em>','There are places your feet know the way to, thoughts you return to in the night, and ways of seeing you’ve carried for so long that you hardly notice them.','Choose a thread to follow.'],
+  ['Someone you love is <em>silent.</em>','Some days you can sit together for hours without a word. On other days, a minute passes and you begin to wonder what you’ve done wrong.',''],
+  ['The same silence.','You draw back a little to protect yourself. They feel you withdraw and grow quiet in turn. Now you can hear, in their silence, the very thing you feared.','Can you see how the loop closes?'],
+  ['Have you ever felt so alone that even love seemed far away?','You try to remember a time when you felt otherwise. Even your memories seem to agree with you.',''],
+  ['Try to change it.','You can see the loop now. You can even see how it began.','Touch the ink to thin it, or press Space.'],
+  ['Let the next breath come and go.','While you were breathing, did the feeling stay exactly the same?',''],
+  ['The silence is still here.','So is the wish to pull away. This time you feel it as it begins, while your hand is still resting beside theirs.','You can leave your hand there.'],
+  ['Can you be at peace with a life still in motion?','Some fears pass so quietly you never notice them leave. Others may return for years. Each time, there is a moment when you can feel the pull and choose whether to follow.',''],
+  ['How simple a person looks<br> from a distance.','','']
+]
+const lastScene=scenes.length-1
+const movement=[1,2,3,3,4,5,6,7,7,7]
+const $=s=>document.querySelector(s)
+const canvas=$('canvas'),c=canvas.getContext('2d')
+const query=new URLSearchParams(location.search)
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+const {PI,sin,cos}=Math,tau=2*PI
+const clamp=x=>Math.min(1,Math.max(0,x))
+const ease=x=>clamp(x)**2*(3-2*clamp(x))
+let scene=-1,selected=2,night=query.has('night'),paused=reduced||query.has('still')
+let time=Number(query.get('still'))||0,since=0,previous=performance.now(),dirty=true
+let attempts=0,guidance=0,target=0,paths=[],camera=null
+// The dot and the open sphere are endpoints of one reversible gesture.
+let unfolding=null, anchor=1, returning=false
+const folded=i=>i===0||i===lastScene
+const duration=4.2
+const glide=x=>x*x*x*(10+x*(6*x-15))
+const pageHeight=()=>$('main').offsetHeight
+document.body.style.height=scenes.length*100+'dvh'
+$('#dots').innerHTML='<i></i>'.repeat(scenes.length)
+function text(){
+  const [title,copy,hint]=scenes[scene]
+  const inside=scene===4&&since>=7
+  const struggling=scene===5&&attempts>=4
+  const whole='From inside a loop, it can look like the whole world.'
+  $('h1').innerHTML=inside?whole:struggling?'“I should be past this by now.”':title
+  $('#copy').textContent=inside?'':struggling?'Notice how easily the struggle to change becomes a judgment about yourself. Another loop has formed around the first.':copy
+  $('#hint').textContent=scene===5&&night?'Touch the thread to let the ink seep in, or press Space.':hint
+  $('main').classList.toggle('question',struggling)
+  if(scene===4&&paused&&!inside)$('#hint').textContent=whole
+  if(struggling)$('#hint').textContent=effort>=22?'You can rest here.':'What happens if you try again a little more gently?'
+  $('#count').textContent='0'+movement[scene]+' / 07'
+  Array.from($('#dots').children).forEach((el,i)=>el.classList.toggle('on',i===scene))
+  $('#up').disabled=scene===0
+  $('#down').disabled=scene===lastScene
+  canvas.setAttribute('aria-label',scene===8?'Seven threads exchange colors at their crossings.':scene===7?'Move your hand to turn the threads.':scene===1?'Choose a thread.':hint||'A moving collection of loops')
+}
+function update(){
+  const next=Math.max(0,Math.min(lastScene,Math.round(scrollY/pageHeight())))
+  if(scene===next)return
+  const last=scene
+  if(scene===5)blooms=[]
+  if(paused){unfolding=folded(next)?0:1;camera=null;snap=true}
+  if(!folded(next))anchor=next
+  if(folded(next))returning=next===lastScene
+  scene=next;since=0;dirty=true;target=0
+  $('main').dataset.scene=scene
+  text()
+  if(scene===5&&document.activeElement?.tagName==='BUTTON')document.activeElement.blur()
+  const words=$('article')
+  for(const animation of words.getAnimations())animation.cancel()
+  if(!paused&&last>=0){
+    const delay=folded(scene)?duration*1000*(unfolding??1)*.72:folded(last)?1400:200
+    words.animate([{opacity:0},{opacity:1}],{duration:1200,delay,fill:'backwards'})
+  }
+}
+function go(i){
+  if(scene===lastScene&&i===0){resetLight();selected=rare%7}
+  scrollTo({top:Math.max(0,Math.min(lastScene,i))*pageHeight(),behavior:'instant'})
+}
+function controls(){
+  document.body.classList.toggle('night',night)
+  $('#theme').setAttribute('aria-label',night?'Switch to day mode':'Switch to night mode')
+  dirty=true;text()
+}
+$('#up').onclick=()=>go(scene-1)
+$('#down').onclick=()=>go(scene+1)
+$('#theme').onclick=()=>{night=!night;controls()}
+
+// The pigment lives in a periodic coordinate along the path. Folding the
+// thread across itself never teleports a stain onto a distant section.
+const count=280
+const residue=new Float32Array(count)
+let thread=[],blooms=[],effort=0,previousTap=-1
+function resetLight(){
+  attempts=0;effort=0;previousTap=-1
+  residue.fill(0)
+  blooms=[]
+}
+function practice(origin){
+  if(!thread.length)return
+  if(origin===undefined)origin=(attempts*37+48)%count
+  attempts++
+  const dose=paused?1:clamp((time-previousTap)/.88)
+  previousTap=time
+  effort+=dose
+  const patience=1-Math.exp(-effort/28)
+  const mark={origin,start:time,dose,patience,phase:attempts*2.39}
+  // A small fraction settles. Resting never removes this layer.
+  const reach=4+38*patience
+  for(let j=0;j<count;j++){
+    const delta=Math.abs(j-origin)
+    const v=Math.min(delta,count-delta)/reach
+    residue[j]+=dose*(.046+.31*patience)*Math.exp(-v*v)
+  }
+  blooms.push(mark)
+  if(blooms.length>24)blooms.shift()
+  dirty=true
+  if(attempts===1||attempts===4||effort>=22)text()
+}
+// Reuse a feathered brush. The curve of its opacity gives a watery edge
+// without a bright center, a direction of travel, or a hard boundary.
+function pigment(color){
+  const tile=document.createElement('canvas')
+  tile.width=tile.height=96
+  const brush=tile.getContext('2d')
+  const fill=brush.createRadialGradient(48,48,0,48,48,48)
+  fill.addColorStop(0,color)
+  fill.addColorStop(.42,color+'cc')
+  fill.addColorStop(.73,color+'47')
+  fill.addColorStop(1,color+'00')
+  brush.fillStyle=fill
+  brush.fillRect(0,0,96,96)
+  return tile
+}
+const milk=pigment('#fff9ec'),soot=pigment('#211f20')
+function soak(line,size){
+  thread=line
+  const n=line.length
+  const brush=night?soot:milk
+  function dab(x,y,r,alpha){
+    c.globalAlpha=clamp(alpha)
+    c.drawImage(brush,x-r,y-r,2*r,2*r)
+  }
+  c.save()
+  // Earlier attempts remain as soft, irregular areas of diluted ink.
+  // The ink rolls back across them at different times along the loop.
+  for(let j=0;j<n;j++){
+    if(residue[j]<.001)continue
+    const a=j*tau/n
+    const ebb=.68+.24*sin(.85*time-3*a)+.08*cos(1.24*time+7*a)
+    const density=(1-Math.exp(-residue[j]))*ebb
+    const [x,y]=line[j],[u,v]=line[(j+1)%n]
+    const len=Math.hypot(u-x,v-y)
+    const steps=Math.max(1,Math.ceil(len/(size*.29)))
+    const width=size*(.72+.24*density+.08*cos(a*12+time))
+    for(let k=0;k<steps;k++){
+      dab(x+(u-x)*k/steps,y+(v-y)*k/steps,width,density*(.62+1.67*density)*len/(steps*size))
+    }
+  }
+  for(const stain of blooms){
+    const {origin,start,dose,patience,phase}=stain
+    const age=paused?Math.max(.5,time-start):time-start
+    const life=2.8+7*patience
+    if(age>=life)continue
+    const wet=1-Math.exp(-age*3.4)
+    const absorption=1-ease((age/life-.12)/.86)
+    const strength=wet*absorption*(.28+.72*dose)
+    const spread=(.45+patience*1.6)*Math.sqrt(age+.05)
+    // A slowly folding plume, made of overlapping soft pools. The dark
+    // returns first in the hollows between the pools.
+    for(let k=0;k<27;k++){
+      const turn=k*2.39996+phase
+      const q=Math.sqrt(k/27)
+      const swirl=turn+age*(1.9-q*1.55)
+      const across=q*spread*sin(swirl)
+      const along=q*spread*(cos(swirl)+.27*sin(swirl*3+age))
+      const pos=origin+along*6.4+.88*age*sin(phase)
+      const j=Math.floor(pos),f=pos-j
+      const [x,y]=line[(j+n)%n],[u,v]=line[(j+1+n)%n]
+      const len=Math.hypot(u-x,v-y)||1
+      const drift=size*across*.86/len
+      const px=x+(u-x)*f-(v-y)*drift
+      const py=y+(v-y)*f+(u-x)*drift
+      const scale=.38+.19*cos(k*7.13+age)+wet*(.28+patience*.36)
+      dab(px,py,size*scale,strength*(.5-.22*q))
+    }
+  }
+  blooms=blooms.filter(s=>time-s.start<2.8+7*s.patience)
+  c.restore()
+}
+onkeydown=e=>{
+  if(e.metaKey||e.altKey||e.ctrlKey)return
+  if(e.code==='Space'&&scene===5&&e.target===document.body){
+    e.preventDefault();if(!e.repeat)practice()
+    return
+  }
+  if(e.key.toLowerCase()==='p'&&!e.repeat){paused=!paused;controls();return}
+  const jump={ArrowDown:scene+1,ArrowRight:scene+1,PageDown:scene+1,ArrowUp:scene-1,ArrowLeft:scene-1,PageUp:scene-1,Home:0,End:lastScene}
+  if(Object.hasOwn(jump,e.key)){e.preventDefault();go(jump[e.key])}
+}
+onscroll=update
+const ratio=()=>canvas.width/canvas.clientWidth
+canvas.onclick=e=>{
+  const d=ratio(),x=e.offsetX*d,y=e.offsetY*d
+  c.lineWidth=34*d
+  if(scene===5&&paths[selected]&&c.isPointInStroke(paths[selected],x,y)){
+    document.activeElement?.blur()
+    let nearest=0,best=Infinity
+    thread.forEach(([u,v],j)=>{
+      const dist=(x-u)**2+(y-v)**2
+      if(dist<best){nearest=j;best=dist}
+    })
+    practice(nearest)
+  }
+  if(scene===1){
+    for(const width of [5,14,28]){
+      c.lineWidth=width*d
+      const hit=paths.findIndex(path=>c.isPointInStroke(path,x,y))
+      if(hit>=0){if(selected!==hit)resetLight();selected=hit;dirty=true;break}
+    }
+  }
+}
+canvas.onpointermove=e=>{
+  if(scene<6||scene>8)return
+  target=(e.offsetX/canvas.clientWidth-.5)*3+(e.offsetY/canvas.clientHeight-.5)*1.3
+  dirty=true
+}
+canvas.onpointerleave=canvas.onpointerup=()=>{target=0;dirty=true}
+new ResizeObserver(()=>{
+  const d=Math.min(2,devicePixelRatio)
+  canvas.width=canvas.clientWidth*d;canvas.height=canvas.clientHeight*d
+  camera=null;dirty=true
+  if(scene>=0)go(scene)
+}).observe(canvas)
+// The same camera moves between the compositions. Diameters are
+// specified relative to the shorter side of the viewport.
+function framing(w,h,i){
+  const portrait=w<=h
+  const desktop=[[.5,.46,0],[.30,.50,.66],[.66,.53,.74],[.68,.49,.63],[.5,.5,1.34],[.30,.50,.68],[.5,.39,.57],[.31,.49,.69],[.5,.395,.60],[.5,.46,0]]
+  const mobile=[[.5,.45,0],[.47,.33,.79],[.52,.62,.92],[.49,.33,.8],[.5,.5,1.38],[.47,.33,.79],[.48,.335,.8],[.48,.335,.80],[.48,.33,.79],[.5,.45,0]]
+  const [x,y,d]=(portrait?mobile:desktop)[i]
+  if(i===4)return [w/2,h/2,Math.hypot(w,h)*.61]
+  const span=Math.min(w,h)
+  const radius=d?Math.min(span*d/2,portrait&&i!==4?h*.21:Infinity):span*.014
+  const fit=portrait||i===4||i===6?radius:Math.min(radius,w*(i===2?.265:.242))
+  return [x*w,y*h,fit]
+}
+const grain=document.createElement('canvas')
+grain.width=grain.height=240
+const gc=grain.getContext('2d')
+let seed=932
+const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+const pixels=gc.createImageData(240,240)
+for(let i=0;i<pixels.data.length;i+=4){
+  const v=random()*255
+  pixels.data.set([v,v,v,random()*200],i)
+}
+gc.putImageData(pixels,0,0)
+document.body.style.setProperty('--grain','url('+grain.toDataURL()+')')
+const dots=Array.from({length:86},()=>[random()*tau,.85+random()**3*.62,random()*.048])
+function drop(x,y,r,ink,alpha){
+  c.fillStyle=ink
+  for(let k=0;k<6;k++){
+    c.globalAlpha=alpha*(k===0?.85:.19)
+    c.beginPath()
+    for(let j=0;j<120;j++){
+      const a=j*tau/120
+      const d=r*(1+.045*cos(3*a+time*.4)+.034*sin(5*a)+.035*sin(47*a+k)+k*.021)
+      c.lineTo(x+d*cos(a),y+d*sin(a))
+    }
+    c.fill()
+  }
+  c.globalAlpha=alpha*.62
+  for(const [a,d,s] of dots){
+    c.beginPath();c.arc(x+r*d*cos(a),y+r*d*sin(a),s*r,0,tau);c.fill()
+  }
+}
+// The one 8 in this 192-bit draw marks the loop that takes over.
+// Deal successive digits around seven paths. A digit places a memory
+// within its interval and sets a small variation in the turn of the path.
+const score='2485407964041201796909045454972535671297740472907394427905'
+const rare=score.indexOf('8')
+const parts=Array.from({length:7},(_,i)=>Array.from(score,Number).filter((_,j)=>j%7===i))
+const pigments=[
+  ['#147b78','#dda347','#b73728','#4056a1','#7e4291','#60813d','#ce5c68'],
+  ['#7bdccc','#ffcc7b','#ff926e','#93b3ff','#c6a9ff','#beda80','#ffb3cb']
+]
+function memories(lines,unit,alpha,amount,end){
+  const palette=pigments[+night]
+  c.save()
+  const arrivals=[]
+  for(let i=0;i<7;i++){
+    const line=lines[i],digits=parts[(i-selected+rare%7+7)%7]
+    const path=(v)=>{
+      const f=((v%1)+1)%1*count,j=Math.floor(f),p=line[j],q=line[(j+1)%count]
+      return [p[0]+(q[0]-p[0])*(f-j),p[1]+(q[1]-p[1])*(f-j)]
+    }
+    const phase=time*(i%2?1:-1)*(.009+digits[0]*.0009)
+    for(const [j,value] of digits.entries()){
+      const special=value===8
+      const u=(j+.12+value*.078)/digits.length+phase
+      const [x,y]=path(u)
+      const beat=.5+.5*cos(time*.77+j*1.9+i)
+      const weight=special?6+amount*11:1.1+value*.24+beat
+      const radius=unit*weight
+      const color=palette[i]
+      const strength=alpha*(special?1:.48+.38*beat)
+      // A call of four notes on one thread, answered by four on another.
+      const offset=(i-selected+7)%7
+      if(j<4&&(offset===0||offset===3)){
+        const at=(time%9)-.55*j-(offset===0?0:3.4)
+        const note=Math.exp(-((at-.8)**2)/.21)
+        c.fillStyle=color;c.globalAlpha=alpha*note*.54
+        c.beginPath();c.arc(x,y,radius+unit*8*note,0,tau);c.fill()
+      }
+      // Taper the ink on either side of the mark, following the curve.
+      const brush=.009+.0013*value
+      c.fillStyle=c.strokeStyle=color
+      c.globalAlpha=strength*.51
+      for(let k=0;k<4;k++){
+        c.beginPath()
+        const len=brush*(1-k*.19)
+        for(let l=-6;l<=6;l++)c.lineTo(...path(u+l*len/6))
+        c.lineWidth=radius*(.54+k*.29)
+        c.stroke()
+      }
+      c.globalAlpha=strength
+      c.beginPath();c.arc(x,y,radius,0,tau);c.fill()
+      if(special||value===4){
+        const bloom=radius*(special?4+amount*2:2.8)
+        const g=c.createRadialGradient(x,y,0,x,y,bloom)
+        g.addColorStop(0,color);g.addColorStop(1,color+'00')
+        c.globalAlpha=strength*.35;c.fillStyle=g
+        c.fillRect(x-bloom,y-bloom,bloom*2,bloom*2)
+      }
+      if(end>0&&value===4)arrivals.push([i,u,path])
+    }
+  }
+  // An answer travels back along a different voice. Small areas of light
+  // and shadow change hands where the strands pass close together.
+  for(const [i,u,path] of arrivals){
+    const v=u+.025*sin(i+time*.58)
+    const [x,y]=path(v)
+    let nearest=Infinity,other=-1
+    for(let k=0;k<7;k++)if(k!==i){
+      for(const [a,b] of lines[k]){
+        const square=(x-a)**2+(y-b)**2
+        if(square<nearest){nearest=square;other=k}
+      }
+    }
+    const proximity=1-ease(Math.sqrt(nearest)/(unit*58))
+    if(!proximity)continue
+    c.globalAlpha=end*proximity*alpha
+    c.strokeStyle=palette[other];c.lineWidth=unit*5
+    c.beginPath()
+    for(let j=-12;j<=12;j++)c.lineTo(...path(v+j*.002))
+    c.stroke()
+    c.fillStyle=night?'#28242a':'#fff6d8'
+    c.beginPath();c.arc(x,y,unit*3.1,0,tau);c.fill()
+  }
+  c.restore()
+}
+
+function softStroke(path){
+  const width=c.lineWidth,alpha=c.globalAlpha
+  for(const [factor,density] of [[2.1,.055],[1.36,.14],[.92,.91]]){
+    c.globalAlpha=alpha*density
+    c.lineWidth=width*factor
+    c.stroke(path)
+  }
+  c.globalAlpha=alpha
+  c.lineWidth=width
+}
+
+let reunion=0,storm=0,wash=0,snap=true,practiceFocus=0
+function draw(dt){
+  const w=canvas.width,h=canvas.height,d=ratio()
+  const closed=folded(scene)
+  if(unfolding===null)unfolding=closed?0:1
+  else if(!paused)unfolding=clamp(unfolding+(closed?-dt:dt)/duration)
+  const open=glide(unfolding)
+  const dest=framing(w,h,anchor),origin=framing(w,h,0)
+  const blend=paused?0:1-Math.exp(-dt*2.35)
+  camera=camera&&unfolding>0?camera.map((v,i)=>v+(dest[i]-v)*blend):dest
+  guidance+=(target-guidance)*(paused?1:blend)
+  const [cx,cy,r]=origin.map((v,i)=>v+(camera[i]-v)*open)
+  const unit=r/257
+  const openness=ease(unfolding/.48)
+  const ink=night?'#f8f3e7':'#222420',red=pigments[+night][selected]
+  const t=time*tau/74
+  const pulse=.5+.5*sin(time*1.1)
+  if(!paused||snap){
+    const step=paused?1:dt/5.8
+    reunion=clamp(reunion+(anchor===8?step:-step))
+    const targetFocus=anchor===5?1:anchor===6?.25:0
+    practiceFocus+=(targetFocus-practiceFocus)*(paused?1:1-Math.exp(-dt*2.7))
+    storm+=((anchor===4?1:0)-storm)*(paused?1:1-Math.exp(-dt*1.35))
+    const color=anchor===3?(paused ? .88 : ease(since/9)):anchor===4?1:0
+    wash+=(color-wash)*(paused?1:1-Math.exp(-dt*2))
+  }
+  const takeover=wash<.004?0:wash*ease((unfolding-.54)/.38)
+  const answer=ease(reunion)*openness
+  const colorLife=1-ease(takeover)
+  c.clearRect(0,0,w,h)
+  c.lineCap=c.lineJoin='round'
+  paths=[]
+  const tint=ease((unfolding-.54)/.38)
+  const core=origin[2]*(1+.045*pulse)
+  if(unfolding<.6){
+    // Leave wet ink between the packed threads until they separate.
+    const density=1-ease(unfolding/.6)
+    drop(cx,cy,core*(1+.35*openness),ink,density)
+    for(let i=0;i<7;i++){
+      const a=i*tau/7+.22*time
+      const x=cx+core*.55*cos(a),y=cy+core*.55*sin(a)
+      const g=c.createRadialGradient(x,y,0,x,y,core*.74)
+      g.addColorStop(0,pigments[+night][i]);g.addColorStop(1,'transparent')
+      c.globalAlpha=density*.83;c.fillStyle=g
+      c.fillRect(x-core,y-core,2*core,2*core)
+    }
+    if(returning){
+      c.strokeStyle=night?'#24221d':'#fff3df'
+      c.globalAlpha=.52*density;c.lineWidth=.85*d
+      c.beginPath();c.ellipse(cx,cy,core*.72,core*.3,t*2,0,tau);c.stroke()
+    }
+    if(!unfolding)return
+  }
+  const lines=[]
+  for(let i=0;i<7;i++){
+    const p=new Path2D(),line=[]
+    // Each strand leaves the mark at its own rate, in reverse on return.
+    const release=ease((unfolding-.025*i)/.69)
+    const reach=core+(r-core)*(.34+.66*release)
+    const wind=(1-release)*(2+i*.19)
+    for(let j=0;j<count;j++){
+      const b=j*tau/count
+      const a=storm*(.28*sin(3*b+time*1.3+i)+.32*sin(time*.8+i))+wind+i*2.39+t*(i%2?-.25:.31)+.87*sin(2*b+i*2+t)+guidance*(1+.22*cos(b+i))
+      const pull=scene===5&&i===selected?.023*sin(t*9+7*b):0
+      const radius=reach*(.987+.007*sin(3*b+i)+.006*cos(9*b+t)+pull)
+      const x=radius*sin(b),y=radius*cos(b)*(.22+.21*cos(i+t*2)+.07*sin(3*b+i))
+      const sway=sin(4*b+i+t*4)*.014+sin(7*b-3*t+i)*.006
+      const digits=parts[i]
+      const beat=j*digits.length/count
+      const cell=Math.floor(beat)
+      const variation=digits[cell]+ease(beat-cell)*(digits[(cell+1)%digits.length]-digits[cell])
+      const angle=a+sway+.032*(variation-4.5)*colorLife+.09*sin(3*b+t*4+i)*answer
+      const point=[cx+x*cos(angle)-y*sin(angle),cy+x*sin(angle)+y*cos(angle)]
+      line.push(point);p.lineTo(...point)
+    }
+    p.closePath();paths.push(p);lines.push(line)
+  }
+  if(storm>.001){
+    c.fillStyle=night?'#401f18':'#663125'
+    c.globalAlpha=storm*.32*openness
+    c.fillRect(0,0,w,h)
+  }
+  if(takeover>.005){
+    c.save()
+    c.beginPath();c.arc(cx,cy,r,0,tau);c.clip()
+    c.strokeStyle=red
+    for(let k=1;k<=14;k++){
+      c.globalAlpha=openness*takeover*.078
+      c.lineWidth=unit*takeover**1.5*(15+k*43)
+      c.stroke(paths[selected])
+    }
+    c.restore()
+  }
+  c.strokeStyle=ink
+  for(let k=0;k<5;k++){
+    c.globalAlpha=tint*(night?.33:.25)*(1-.65*colorLife)
+    c.lineWidth=d*(k===0?1:.5)
+    c.beginPath()
+    for(let j=0;j<=300;j++){
+      const a=j*tau/300,q=r+unit*(2*sin(a*3+2*t+k)+3*sin(a*2+k))
+      c.lineTo(cx+q*cos(a),cy+q*sin(a))
+    }
+    c.stroke()
+  }
+  for(let k=1;k<=7;k++){
+    const i=(selected+k)%7,active=i===selected
+    const cycle=.5+.5*sin(time*.54+2.6*i)
+    const life=scene===1&&!active?.73+.27*cycle:1
+    let weight=[1.05,1.22,.84,1.34,.72,.95,1.12][i]
+    let opacity=.74
+    weight+=colorLife*(.7+cycle*1.65+(active?1.45:0))
+    opacity+=colorLife*.16
+    if(active){
+      weight+=(16-weight)*practiceFocus
+      opacity+=(.97-opacity)*practiceFocus
+    }else opacity*=1-.4*practiceFocus
+    if(active)weight+=takeover**2*24
+    weight+=storm*(6+12*cycle)
+    c.lineWidth=Math.max(scene===5&&active?11*d:.82*d,weight*unit)+core*.24*(1-ease(unfolding/.72))
+    c.globalAlpha=openness*life*opacity
+    c.strokeStyle=active?red:pigments[+night][i]
+    softStroke(paths[i])
+    if(active&&takeover>0){
+      c.strokeStyle=red
+      c.globalAlpha=tint*opacity*ease(takeover*3)
+      c.stroke(paths[i])
+    }
+    if(takeover>.02&&!active){
+      // Transfer the color from the nearest crossings in both directions.
+      const line=lines[i],n=line.length
+      const dist=new Float32Array(n).fill(n/2)
+      for(let j=0;j<n;j+=4){
+        const [x,y]=line[j]
+        for(let l=0;l<n;l+=4){
+          const [u,v]=lines[selected][l]
+          if((x-u)**2+(y-v)**2<(unit*18)**2){dist[j]=0;break}
+        }
+      }
+      for(let j=1;j<2*n;j++){
+        const a=j%n,b=(n-a)%n
+        dist[a]=Math.min(dist[a],dist[(a+n-1)%n]+1)
+        dist[b]=Math.min(dist[b],dist[(b+1)%n]+1)
+      }
+      c.strokeStyle=red;c.beginPath()
+      for(let j=0;j<n;j++)if(dist[j]<=takeover**2.5*n/2){
+        c.moveTo(...line[j]);c.lineTo(...line[(j+1)%n])
+      }
+      c.stroke()
+    }
+    if(scene===5)continue
+    c.lineWidth+=1.2*unit
+    for(let j=0;j<26;j++){
+      const l=(Math.floor(43*t)+i*57+j)%count
+      c.globalAlpha=tint*.54*j/26
+      c.beginPath();c.moveTo(...lines[i][l]);c.lineTo(...lines[i][(l+1)%count]);c.stroke()
+    }
+  }
+  if(colorLife>.01&&tint)memories(lines,unit,tint*colorLife*(1-.65*practiceFocus),takeover,answer)
+  if(scene===5)soak(lines[selected],c.lineWidth)
+}
+function frame(now){
+  const dt=Math.min(.09,(now-previous)/1000)
+  previous=now
+  if(!paused||dirty){
+    if(!paused){
+      time+=dt;since+=dt
+      if(scene===4&&since>=5&&since-dt<5)$('article').animate([{opacity:1},{opacity:0}],{duration:2000})
+      if(scene===4&&since>=7&&since-dt<7){
+        text();$('article').animate([{opacity:0},{opacity:1}],{duration:1200})
+      }
+    }
+    draw(dt)
+    snap=false;dirty=false
+  }
+  requestAnimationFrame(frame)
+}
+// Preview links jump once. Refreshing always returns to the opening drop.
+const startScene=query.has('practice')?5:query.has('ending')?8:0
+if(startScene){
+  const url=new URL(location.href)
+  url.searchParams.delete('practice')
+  url.searchParams.delete('ending')
+  history.replaceState(history.state,'',url)
+  unfolding=1
+}
+go(startScene)
+update();controls();requestAnimationFrame(frame)
+</script>
+</html>

@@ -1,0 +1,77 @@
+# Tech Context
+
+## Stack
+
+Plain HTML, CSS, and JavaScript. The reader experience is static and dependency free. The local browser lab uses Canvas 2D and a small Node.js server; Playwright runs browser checks.
+
+## Setup
+
+Prerequisites: a modern browser and any static file server for local development. Preview with `python3 -m http.server 8046 --bind 127.0.0.1 --directory site`. The Pages workflow uploads only `site/` from `main`. The repository itself is public. Keep feedback and captures ignored.
+
+## Browser lab
+
+Run these commands from `lab/`:
+
+| Command                           | Purpose                                                                        |
+| --------------------------------- | ------------------------------------------------------------------------------ |
+| `npm ci`                          | Install the locked dependencies.                                               |
+| `npx playwright install chromium` | Install the matching browser if missing.                                       |
+| `npm run dev`                     | Open `/story` on the printed localhost URL. Set `PORT` to select another port. |
+| `node story-test.js`              | Check layouts, navigation, transitions, color and local ink response.          |
+| `npm test`                        | Run all three browser suites.                                                  |
+
+Review screenshots in `lab/captures/check/` and user-saved frames and notes in `lab/captures/feedback/`. Both directories are ignored by version control.
+
+## Key Commands
+
+| Command                   | Purpose                              |
+| ------------------------- | ------------------------------------ |
+| `npm ci` (in `lab/`)      | Install the locked lab dependencies. |
+| `npm run dev` (in `lab/`) | Start the local server.              |
+| `npm test` (in `lab/`)    | Run all browser suites.              |
+
+## Environment Variables
+
+`PORT` optionally selects the local server port.
+
+## Code Checks
+
+Pre-commit runs basic file checks, ESLint for JavaScript, and Prettier for Markdown. Install pre-commit separately if you want to run the hooks locally.
+
+## Pre-Commit Hooks
+
+Pre-commit is configured in `.pre-commit-config.yaml`. Install hooks after cloning:
+
+```bash
+pip install pre-commit
+pre-commit install
+```
+
+Run manually against all files:
+
+```bash
+pre-commit run --all-files
+```
+
+### What runs on every commit
+
+| Hook             | Purpose                                                                                                                             |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| pre-commit-hooks | Trailing whitespace, EOF, merge conflicts, large files, private key detection, YAML/JSON/TOML validity, AST check, debug statements |
+| black            | Python formatter (line length 119)                                                                                                  |
+| isort            | Python import sorter (reads `pyproject.toml`)                                                                                       |
+| autoflake        | Removes unused imports and variables                                                                                                |
+| mypy             | Python static type checker (reads `pyproject.toml`)                                                                                 |
+| flake8           | Python linter (max line 120, black-compatible ignores)                                                                              |
+| bandit           | Python security scanner (reads `pyproject.toml`)                                                                                    |
+| pyupgrade        | Upgrades Python syntax to minimum supported version                                                                                 |
+| eslint           | JS/TS linter — runs globally on all `.js/.ts/.jsx/.tsx` files                                                                       |
+| prettier         | Markdown formatter                                                                                                                  |
+
+### Customising for this project
+
+- **Python version**: update `--target-version` in the `black` hook and `--py3XX-plus` in `pyupgrade`
+- **mypy dependencies**: add project-specific type stubs to `additional_dependencies` under the `mypy` hook
+- **Not a Python project**: remove the Python hooks (black, isort, autoflake, mypy, flake8, bandit, pyupgrade)
+- **Not a JS/TS project**: remove the eslint hook
+- **Proto files**: already excluded at the top-level `exclude` block

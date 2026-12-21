@@ -1,0 +1,53 @@
+# See https://pre-commit.com for more information
+# See https://pre-commit.com/hooks.html for more hooks
+
+# Exclude generated / compiled files from all hooks
+exclude: >
+  (?x)^(
+      .*_pb2.py|
+      .*_pb2_grpc.py
+  )$
+
+repos:
+  # ---------------------------------------------------------------------------
+  # General
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+      - id: check-symlinks
+      - id: detect-private-key
+      - id: check-yaml
+      - id: check-json
+      - id: pretty-format-json
+        args: ["--autofix", "--indent=2", "--no-ensure-ascii"]
+
+  # ---------------------------------------------------------------------------
+  # JavaScript / TypeScript — linting
+  # ---------------------------------------------------------------------------
+  - repo: local
+    hooks:
+      - id: eslint
+        name: eslint
+        language: node
+        entry: eslint
+        args: ["--fix", "--max-warnings=0"]
+        files: \.(js|ts|jsx|tsx|mjs|cjs)$
+        additional_dependencies:
+          - "eslint@^9.23.0"
+
+  # ---------------------------------------------------------------------------
+  # Markdown — formatting
+  # ---------------------------------------------------------------------------
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier (markdown)
+        language: node
+        entry: prettier --write --prose-wrap=preserve
+        types: [markdown]
+        additional_dependencies:
+          - "prettier@^3.4.2"
