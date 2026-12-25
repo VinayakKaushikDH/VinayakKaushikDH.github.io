@@ -8,6 +8,7 @@
   <!-- local-session -->
   <title>Echo · German practice</title>
   <link rel="icon" href="./icon.svg">
+  <link rel="preload" href="./source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
 </head>
@@ -39,7 +40,7 @@
           </div>
           <nav aria-label="Choose phrase">
             <button id="prev" aria-label="Previous phrase" data-icon="left"></button>
-            <h1 lang="de" id="sentence"></h1>
+            <div class="line"><h1 lang="de" id="sentence"></h1></div>
             <button id="next" aria-label="Next phrase" data-icon="right"></button>
           </nav>
           <button id="translation" data-icon="translate" title="Toggle English translation"><span>Show translation</span></button>
@@ -67,7 +68,9 @@
               <canvas id="wave"></canvas>
               <div id="placeholder">Your recording will appear here</div>
               <div id="selection" hidden></div>
+              <div id="takeSelection" hidden></div>
               <div id="cursor"></div>
+              <div id="takeCursor" hidden></div>
               <kbd class="startKey">Start · J K</kbd><kbd class="endKey">End · U I</kbd>
             </div>
           </div>
@@ -89,21 +92,21 @@
           <button id="loop" data-icon="loop" aria-pressed="false" title="Repeat playback">Loop</button>
         </div>
       </div>
+      <div id="timing" role="group" aria-label="Estimated word durations in milliseconds" hidden></div>
       <div class="status">
         <label id="monitorLabel" title="Hear the live microphone through headphones"><input type="checkbox" id="monitor"> Hear myself</label>
         <div id="hint" role="status"></div>
+        <section id="review" hidden>
+          <div id="summary"></div>
+          <button id="focus" data-icon="play">Hear it</button>
+          <button id="discard" data-icon="trash" aria-label="Delete take" title="Delete take"></button>
+        </section>
+        <p id="transcript" hidden></p>
         <button id="words" hidden aria-pressed="false">Word check</button>
         <span id="privacy" title="Your recordings stay in this tab. Reload to clear them.">On device</span>
       </div>
       <i class="screws bottom" aria-hidden="true"></i>
     </div>
-    <section id="review" hidden>
-      <div id="summary"></div>
-      <button id="focus" data-icon="play">Hear it</button>
-      <button id="discard" data-icon="trash" aria-label="Delete take" title="Delete take"></button>
-      <div id="timing" hidden></div>
-      <p id="transcript" hidden></p>
-    </section>
     <footer id="credit"></footer>
   </main>
   <dialog id="collection" aria-labelledby="libraryTitle">

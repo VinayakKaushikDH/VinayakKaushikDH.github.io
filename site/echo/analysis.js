@@ -98,7 +98,7 @@ export function focusFor(phrase, take) {
   if (!comparison) return null
   const { reference: a, take: b } = comparison
   const last = phrase.times.length - 2
-  if (take.cut) return { word: last, text: "Sound reaches the cutoff. Check the last word. Try starting as soon as the countdown ends." }
+  if (take.cut) return { word: last, text: "The ending may be cut off. Start earlier." }
   const differences = (matches ?? []).map((w,i) => {
     if (!w) return null
     const target = phrase.times[i+1] - phrase.times[i]
@@ -108,16 +108,16 @@ export function focusFor(phrase, take) {
   const biggest = differences[0]
   if (biggest?.delta >= 110) {
     const {word, target, actual} = biggest
-    return {word, text: "Estimated word length · " + target + " ms in the model, " + actual + " ms in yours. Try tapping the same beat."}
+    return {word, text: "Aim for " + target + " ms. Your estimate is " + actual + " ms."}
   }
   if (b.ending != null && a.ending != null && Math.abs(b.ending - a.ending) >= 2) {
     const direction = n => n > 1 ? "rises" : n < -1 ? "falls" : "stays level"
-    return {word: last, text: "The model’s pitch " + direction(a.ending) + " at the end. Yours " + direction(b.ending) + ". Hum both endings, then say the sentence."}
+    return {word: last, text: "The guide " + direction(a.ending) + ". Your pitch " + direction(b.ending) + "."}
   }
   if (b.quietMs > a.quietMs + 100) {
-    return {range: [Math.max(0, b.gap - .18), b.gap + b.quietMs / 1000 + .18], text: "Check this " + b.quietMs + " ms quiet stretch. Can you connect the sounds on either side?"}
+    return {range: [Math.max(0, b.gap - .18), b.gap + b.quietMs / 1000 + .18], text: "Try connecting the sounds across this " + b.quietMs + " ms pause."}
   }
-  return {word: last, text: phrase.id === 38 ? "Listen for the beat on WEI in weiterhelfen. Keep the final syllable light." : phrase.id === 35 ? "Listen to the rounded vowel in hören. Try holding an e sound and rounding your lips." : "Replay the ending. Try matching its strongest syllable, then say the whole sentence again."}
+  return {word: last, text: phrase.id === 38 ? "Stress WEI and keep the ending light." : phrase.id === 35 ? "Hold an e sound and round your lips for ö." : "Match the stress on the last word."}
 }
 
 // Make the guide consistent across speakers, keeping comparison and analysis

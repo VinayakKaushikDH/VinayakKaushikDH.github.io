@@ -8,6 +8,7 @@ const $ = id => document.getElementById(id)
 const session = location.hostname === "127.0.0.1" && document.querySelector('meta[name="session"]')?.content
 if (session) {
   $("words").hidden = false
+  $("timing").hidden = false
   $("privacy").hidden = true
 }
 const paths = {
@@ -90,10 +91,38 @@ $("align").onclick = () => {
   update()
 }
 const seconds = n => n.toFixed(2) + " s"
-const hint = message => { $("hint").textContent = message }
-const defaultHint = () => mode === "Shadow"
+let hintTimer
+function hint(message) {
+  clearTimeout(hintTimer)
+  $("hint").textContent = message
+  const idle = message === defaultHint()
+  $("hint").classList.toggle("idle", idle)
+  if (!idle && take() && !capture && !pending && !playback) {
+    hintTimer = setTimeout(() => hint(defaultHint()), 5000)
+  }
+}
+const defaultHint = () => take() ? "Compare both voices or select a word to replay." : mode === "Shadow"
   ? "Speak along · " + seconds(duration())
   : "Listen first · then repeat for " + seconds(duration()) + "."
+
+// Fit whole words into the space above the tracks. Only measure on a new
+// sentence, a font change or a viewport resize, never on a playback frame.
+const line = document.querySelector(".line")
+function fitSentence() {
+  const title = $("sentence")
+  title.style.fontSize = ""
+  let high = Math.floor(parseFloat(getComputedStyle(title).fontSize))
+  let low = 12
+  while (low < high) {
+    const size = Math.ceil((low + high) / 2)
+    title.style.fontSize = size + "px"
+    if (title.scrollWidth > line.clientWidth || title.offsetHeight > line.clientHeight) high = size - 1
+    else low = size
+  }
+  title.style.fontSize = low + "px"
+}
+new ResizeObserver(fitSentence).observe(line)
+document.fonts.ready.then(fitSentence)
 
 function update() {
   const locked = !!capture || pending
@@ -117,9 +146,6 @@ function update() {
   if ($("sentence").langIndex !== index) {
     $("sentence").langIndex = index
     $("sentence").replaceChildren()
-    const length = phrase().de.length
-    $("sentence").classList.toggle("long", length > 23)
-    $("sentence").classList.toggle("veryLong", length > 37)
     phrase().de.split(" ").forEach((word, i) => {
       const button = document.createElement("button")
       markKey(button, String(i+1))
@@ -128,6 +154,7 @@ function update() {
       if (i) $("sentence").append(" ")
       $("sentence").append(button)
     })
+    fitSentence()
   }
   for (const word of $("sentence").children) word.disabled = !ready || locked
   $("translation").setAttribute("aria-expanded", translated)
@@ -138,18 +165,21 @@ function update() {
   $("align").setAttribute("aria-pressed", !!take()?.aligned)
   $("review").hidden = !take() || locked
   $("placeholder").hidden = !!take() || !!capture
+  if (session) {
+    showTimings(locked ? null : take()?.matches)
+    for (const word of $("timing").children) word.disabled = !ready || locked
+  }
+  $("transcript").hidden = locked || !take()?.transcript
+  $("transcript").textContent = $("transcript").title = take()?.transcript || ""
   if (take()) {
-    showTimings(take().matches)
-    const { focus, transcript } = take()
-    $("summary").textContent = focus ? focus.text : "Too little signal. Try moving closer to the microphone."
+    const { focus } = take()
+    $("summary").textContent = focus ? focus.text : "Too quiet. Move closer to the mic."
     if (focus?.word != null) {
       const label = document.createElement("strong")
       label.textContent = phrase().de.split(" ")[focus.word].replace(/[.,!?]/g, "") + " · "
       $("summary").prepend(label)
     }
     $("focus").hidden = !focus
-    $("transcript").hidden = !transcript
-    $("transcript").textContent = transcript || ""
   }
   levels()
   draw()
@@ -158,19 +188,24 @@ function update() {
 // Word bars share one scale. A blank comparison means the recognizer
 // could not match this occurrence confidently enough for a time estimate.
 function showTimings(matches) {
-  $("timing").hidden = !matches?.some(Boolean)
-  if ($("timing").hidden || $("timing").shown === matches) return
-  $("timing").shown = matches
   const { times, de } = phrase()
+  const key = matches ?? times
+  if ($("timing").shown === key) return
+  $("timing").shown = key
   const labels = de.replace(/[.,!?]/g, "").split(" ")
-  const durations = matches.map(w => w ? Math.round((w.end - w.start) * 1000) : null)
+  const durations = labels.map((_,i) => {
+    const w = matches?.[i]
+    return w ? Math.round((w.end - w.start) * 1000) : null
+  })
   const original = labels.map((_,i) => times[i+1] - times[i])
   const scale = Math.max(...original, ...durations)
   $("timing").replaceChildren()
   labels.forEach((text, i) => {
     const cell = document.createElement("button")
     markKey(cell, String(i+1))
-    cell.textContent = text
+    const word = document.createElement("span")
+    word.textContent = text
+    cell.append(word)
     cell.lang = "de"
     cell.onclick = () => selectWord(i)
     for (const ms of [original[i],durations[i]]) {
@@ -179,9 +214,9 @@ function showTimings(matches) {
       cell.append(bar)
     }
     const label = document.createElement("small")
-    label.textContent = original[i] + " / " + (durations[i] ?? "—") + " ms"
+    label.textContent = original[i] + (matches ? " / " + (durations[i] ?? "—") : "") + " ms"
     cell.append(label)
-    cell.title = "Reference / your estimated word length"
+    cell.title = text + " · " + (matches ? "Reference / your estimate" : "Reference") + " · " + label.textContent
     $("timing").append(cell)
   })
 }
@@ -209,25 +244,29 @@ function drawTrack(ctx, samples, rate, y, height, width, color) {
   for (const sample of samples) peak = Math.max(peak, Math.abs(sample))
   ctx.fillStyle = color
   const scale = height * .44 / peak
-  for (let x = 0; x < width; x += 2) {
+  // Use one physical pixel per sample bucket on narrow phone waveforms.
+  const step = width < 500 ? width / ctx.canvas.width : 2
+  for (let x = 0; x < width; x += step) {
     let low = 0, high = 0
-    const end = Math.min(samples.length, Math.floor((x + 2) * stride))
+    const end = Math.min(samples.length, Math.floor((x + step) * stride))
     for (let i = Math.floor(x * stride); i < end; i++) {
       low = Math.min(low, samples[i])
       high = Math.max(high, samples[i])
     }
-    if (end > x * stride) ctx.fillRect(x, y - high * scale, 1.6, Math.max(1, (high - low) * scale))
+    if (end > x * stride) ctx.fillRect(x, y - high * scale, Math.min(step, 1.6), Math.max(1, (high - low) * scale))
   }
 }
 
 function draw() {
   const canvas = $("wave")
-  const width = canvas.clientWidth, height = canvas.clientHeight / 2
+  const rect = canvas.getBoundingClientRect()
+  const width = rect.width, height = rect.height / 2
+  if (!width || !height) return
   const ratio = devicePixelRatio
-  canvas.width = width * ratio
-  canvas.height = height * 2 * ratio
+  canvas.width = Math.round(width * ratio)
+  canvas.height = Math.round(height * 2 * ratio)
   const ctx = canvas.getContext("2d")
-  ctx.scale(ratio, ratio)
+  ctx.scale(canvas.width / width, canvas.height / (height * 2))
   const step = [.25,.5,1,2,5].find(s => s * width / duration() > 57) ?? 5
   $("ruler").replaceChildren()
   ctx.fillStyle = "#582a0538"
@@ -266,21 +305,44 @@ function draw() {
   showRange()
 }
 
-function cursor(time) {
+// A matched take can start later and last longer than the guide. Freeze
+// both windows during playback, even if recognition finishes mid-word.
+function matchedWindow() {
+  const word = selectedWord == null ? null : take()?.matches?.[selectedWord]
+  if (!word) return null
+  const start = Math.max(0, word.start) + shift(true)
+  const end = Math.min(duration(), word.end + shift(true))
+  return start < end ? [start, end] : null
+}
+
+function cursor(time, elapsed = 0) {
+  const match = playback ? playback.match : matchedWindow()
+  const word = selectedWord != null
+  $("cursor").hidden = word && playback?.button === "self"
   $("cursor").style.left = Math.min(100, 100 * time / duration()) + "%"
-  $("clock").textContent = seconds(time)
+  $("takeCursor").hidden = !word || !take() || playback?.button === "listen"
+  const voiceTime = match ? Math.min(match[1], match[0] + elapsed) : time
+  $("takeCursor").style.left = 100 * voiceTime / duration() + "%"
+  $("clock").textContent = seconds(playback?.button === "self" ? voiceTime : time)
   const t = (time - shift(false)) * 1000
   const times = phrase().times
   Array.from($("sentence").children).forEach((el,i) => {
-    el.classList.toggle("current", !!(playback || capture) && t >= times[i] && t < times[i+1])
+    el.classList.toggle("current", !!(playback || capture) && (word ? selectedWord === i : t >= times[i] && t < times[i+1]))
   })
 }
 function showRange() {
-  Array.from($("sentence").children).forEach((el,i) => el.classList.toggle("mark", selectedWord === i))
+  for (const id of ["sentence","timing"]) {
+    Array.from($(id).children).forEach((el,i) => el.classList.toggle("mark", selectedWord === i))
+  }
+  $("plot").classList.toggle("word", selectedWord != null)
+  $("takeSelection").hidden = selectedWord == null || !take()
   $("selection").hidden = $("clear").hidden = !range
   if (range) {
-    $("selection").style.left = range[0] / duration() * 100 + "%"
-    $("selection").style.width = (range[1] - range[0]) / duration() * 100 + "%"
+    const match = playback ? playback.match : matchedWindow()
+    for (const [id, [start, end]] of [["selection", range], ["takeSelection", match ?? range]]) {
+      $(id).style.left = start / duration() * 100 + "%"
+      $(id).style.width = (end - start) / duration() * 100 + "%"
+    }
   }
   if (!playback && !capture) cursor(range?.[0] ?? 0)
 }
@@ -330,12 +392,14 @@ function selectWord(i) {
   stopPlayback()
   selectedWord = i
   const times = phrase().times
-  range = [Math.max(0,times[i]/1000 - .06 + shift(false)), Math.min(duration(), times[i+1]/1000 + .07 + shift(false))]
-  if (range[0] >= range[1]) {
+  const start = times[i]/1000, end = times[i+1]/1000
+  const match = take()?.matches?.[i]
+  if (take()?.aligned && (end + shift(false) > duration() || (match && match.end + shift(true) > duration()))) {
     take().aligned = false
-    return selectWord(i)
+    $("align").setAttribute("aria-pressed", false)
   }
-  showRange()
+  range = [start + shift(false), Math.min(duration(), end + shift(false))]
+  draw()
   play(take() ? "compare" : "listen")
 }
 $("focus").onclick = () => {
@@ -355,24 +419,21 @@ async function play(button) {
   await context.resume()
   if (playback || pending || capture || !reference() || (button !== "listen" && !take())) return
   const [offset, end] = range ?? [0, duration()]
-  const match = selectedWord == null ? null : take()?.matches?.[selectedWord]
+  const match = matchedWindow()
   const voices = button === "compare" ? [false,true] : [button === "self"]
   const clips = voices.map(voice => {
     const buffer = voice ? take()?.buffer : reference()
     const delay = shift(voice)
-    if (voice && match) {
-      const from = Math.max(0,match.start - .06)
-      return { buffer, voice, from, wait:0, length: Math.min(buffer.duration,match.end+.07)-from }
-    }
-    return { buffer, voice, from: Math.max(0,offset-delay), wait: Math.max(0,delay-offset),
-      length: Math.min(buffer.duration,end-delay) - Math.max(0,offset-delay) }
+    const [left, right] = voice && match ? match : [offset, end]
+    const from = Math.max(0,left-delay)
+    return { buffer, voice, from, wait: Math.max(0,delay-left), length: Math.min(buffer.duration,right-delay) - from }
   })
   if (clips.some(c => c.length <= 0)) return hint("Select a section with audio on both tracks or turn off Align starts.")
   function start() {
     // All tracks share one scheduled instant, including each new loop.
     const when = context.currentTime + .025
     const sources = clips.map(c => playBuffer(c.buffer, when + c.wait, c.from, c.length, c.voice))
-    const run = playback = { sources, button }
+    const run = playback = { sources, button, match }
     let remaining = sources.length
     for (const source of sources) source.onended = () => {
       if (playback !== run || --remaining) return
@@ -381,7 +442,8 @@ async function play(button) {
       else { playback = null; update(); hint(defaultHint()) }
     }
     function tick() {
-      cursor(Math.min(end, offset + Math.max(0, context.currentTime - when)))
+      const elapsed = Math.max(0, context.currentTime - when)
+      cursor(Math.min(end, offset + elapsed), elapsed)
       run.frame = requestAnimationFrame(tick)
     }
     tick()
@@ -397,21 +459,53 @@ $("self").onclick = () => play("self")
 $("compare").onclick = () => play("compare")
 $("loop").onclick = () => { loop = !loop; update() }
 
+async function openMicrophone() {
+  const devices = navigator.mediaDevices
+  try {
+    return await devices.getUserMedia({ audio: {
+      channelCount: 1, autoGainControl: false, echoCancellation: false, noiseSuppression: false,
+    } })
+  } catch (error) {
+    // Some mobile audio routes only open with browser processing enabled.
+    if (!["OverconstrainedError", "NotReadableError", "AbortError"].includes(error.name)) throw error
+    return devices.getUserMedia({ audio: true })
+  }
+}
+
+function micError(error) {
+  switch (error.name) {
+    case "NotAllowedError":
+    case "SecurityError":
+      return /Android/.test(navigator.userAgent)
+        ? "Allow mic access for this site in Chrome and for Chrome in Android settings."
+        : "Microphone unavailable. Allow mic access in browser and device settings."
+    case "NotFoundError": return "No microphone found. Connect a mic and retry."
+    case "NotReadableError":
+    case "AbortError": return "Mic could not start. Close other recording apps and retry."
+    default: return "Microphone unavailable (" + error.name + "). Retry recording."
+  }
+}
+
 async function record() {
   if (capture) return cancelTake()
   stopPlayback()
+  if (!window.isSecureContext) return hint("Recording needs HTTPS. Open Echo on GitHub Pages.")
+  if (!navigator.mediaDevices?.getUserMedia || !context.audioWorklet)
+    return hint("Recording unsupported. Open Echo in an up-to-date browser.")
   range = selectedWord = null
   pending = true
   update()
   hint("Waiting for microphone…")
   let stream
   try {
-    await context.resume()
-    workletReady ??= context.audioWorklet.addModule("./capture.js")
-    await workletReady
-    stream = await navigator.mediaDevices.getUserMedia({ audio: {
-      channelCount: 1, autoGainControl: false, echoCancellation: false, noiseSuppression: false,
-    } })
+    // Start both requests in the Record gesture. A failed module load must be retryable.
+    const resumed = context.resume().then(() => true, () => false)
+    stream = await openMicrophone()
+    if (!await resumed) throw new Error("Audio paused")
+    if (!workletReady) {
+      await context.audioWorklet.addModule("./capture.js")
+      workletReady = true
+    }
     if (document.hidden) {
       stream.getTracks().forEach(track => track.stop())
       hint("Recording cancelled while the tab was hidden.")
@@ -450,10 +544,10 @@ async function record() {
       cursor(t < 0 ? Math.max(0, Math.min(playing,ref.duration)) : t)
       if (t >= 0) draw()
     }, 40)
-  } catch {
+  } catch (error) {
     if (capture) release()
     else stream?.getTracks().forEach(track => track.stop())
-    hint("Microphone unavailable. Allow microphone access in your browser and try again.")
+    hint(stream ? "Recorder setup failed (" + error.name + "). Retry or reload Echo." : micError(error))
   } finally {
     pending = false
     update()
@@ -503,7 +597,7 @@ function finish() {
   const current = { buffer, gain, comparison, lag, pitch, cut }
   current.focus = focusFor(phrase(), current)
   takes.set(index, current)
-  hint("Compare both voices or select a word to replay.")
+  hint(defaultHint())
   update()
   if (wordsEnabled && comparison) checkWords()
 }
@@ -566,8 +660,8 @@ async function checkWords() {
     current.matches = wordMatches(target, result)
     current.focus = focusFor(target, current)
     const count = current.matches.filter(Boolean).length
-    current.transcript = result.length ? "Local transcript · " + result.map(w => w.word).join(" ") +
-      " · Matched " + count + " of " + current.matches.length + " words. Tap a word to compare." : "No clear words detected."
+    current.transcript = result.length ? count + "/" + current.matches.length + " matched · " +
+      result.map(w => w.word).join(" ") : "No clear words detected."
   } catch (error) {
     current.transcript = error.name === "AbortError" ? "" : "Word check unavailable. See the local setup instructions."
   } finally {

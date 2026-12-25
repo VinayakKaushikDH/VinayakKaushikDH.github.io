@@ -40,11 +40,17 @@ Press **L** and choose **First conversations** under topics. Pick a sentence to 
 5. Turn on **Melody**. Each bright line shows pitch relative to that voice’s median. A faint line shows the other voice. Listen to the rise on _hören_. Use **Hear it** to replay the suggested focus. A blank stretch means the pitch estimate was unavailable.
 6. Delete the latest take with the trash button or refresh to clear all takes. The trainer keeps one take per phrase in memory.
 
+Select a word to highlight its estimated interval. The reference plays exactly that interval. Your take uses the same window unless Word check found a match. In that case the two highlights and playheads follow their own recordings. Both start playing together. Use **Esc** to clear the selection.
+
+### Microphone access on Android
+
+In Chrome, open **Settings → Site settings → Microphone**. Allow `vinayakkaushikdh.github.io` if it appears under blocked sites. In Android, check **Settings → Apps → Chrome → Permissions → Microphone** and the device microphone switch. Return to Echo and tap **Record**. See [Chrome’s site controls](https://support.google.com/chrome/answer/2693767?co=GENIE.Platform%3DAndroid&hl=en) and [Android app permissions](https://support.google.com/android/answer/9431959?hl=en).
+
 ## Word check
 
 **Word check** is available only through the local server. Enable it for the current tab. The browser sends the current take and subsequent takes as mono 16 kHz PCM to the loopback server. A [German Vosk model](https://alphacephei.com/vosk/models) returns a transcript and approximate word boundaries. Echo keeps audio in memory. Toggle the check off to stop future requests.
 
-Click a matched word to hear both versions start together. Amber bars show reference durations and ivory bars show estimated durations in your take. A dash means no confident match. Those buttons use the same timeline section on both tracks. A recognition miss alone says little about pronunciation.
+The local player shows reference durations in amber before you record. Word check adds ivory bars for your estimated durations. A missing ivory bar means there is no confident match. A recognition miss alone says little about pronunciation.
 
 For a fresh checkout, use `sh shadowing/setup-words.sh` from the repository root with `uv`, curl, shasum and unzip installed. This installs Vosk into `shadowing/.venv` and downloads the small German model into `shadowing/.cache`. Both directories are ignored. The model was set up locally during development.
 

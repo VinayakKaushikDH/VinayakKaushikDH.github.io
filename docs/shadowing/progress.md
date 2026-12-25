@@ -2,6 +2,14 @@
 
 Keep the latest entry first. For each working session, record what changed, how it was checked, what is unresolved and the next useful test. Keep learner recordings, personal results and private paths outside this public repository.
 
+## 2026-12-25 · Stable practice view, microphone retries and word selection
+
+Switched to Source Sans 3. The sentence fits above the tracks or beside them in phone landscape. The local timing strip starts with reference durations. Recording, translation and delayed Word check results leave the graphs and controls in place.
+
+Removed 60 ms of lead-in and 70 ms of trailing audio from word replay. Matched takes now have separate highlights and playheads. Checked all six words in _Ich komme mir sehr krank vor._ at four viewport sizes. Both highlights matched playback within 0.1 CSS pixel. Chromium decoded all 3,421 clips within the library checks. The browser test also checks each waveform peak against the source buffer. Recognition boundaries remain estimates.
+
+Recording now starts the permission request on tap, retries device failures with browser defaults and distinguishes permission errors from recorder setup errors. Chromium tests cover permission denial, a failed module load, successful retry and eight screen sizes from 320 × 568 to 1360 × 900. Next, try the Pages build in Chrome on a physical Android phone. The simulated microphone cannot reproduce the device’s permissions or audio routing.
+
 ## 2026-12-25 · Sentence and waveform display
 
 Replaced the illustrated stage with a quiet background and a graphite case. The two handheld radio references informed the amber display and orange record key. German text and both waveforms take priority. Compact playback controls sit below the display. Each track has a volume slider. Hold **?** for the same keyboard controls. The app serves Space Grotesk locally with its license.

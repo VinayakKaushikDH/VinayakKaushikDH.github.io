@@ -26,7 +26,10 @@ try {
     }
     const start = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function(...args) {
-      window.starts.push({when:args[0], frames:this.buffer.length, offset:args[1], length:args[2]})
+      const samples = this.buffer.getChannelData(0)
+      const peak = samples.reduce((best,n,i) => Math.abs(n) > Math.abs(samples[best]) ? i : best, 0)
+      window.starts.push({when:args[0], frames:samples.length, offset:args[1], length:args[2],
+        duration:this.buffer.duration, peak:peak/samples.length, positive:samples[peak] > 0})
       start.apply(this,args)
     }
   })
@@ -38,13 +41,36 @@ try {
   const screenshot = async name => {
     if (process.env.SHOTS) await page.screenshot({path: resolve(process.env.SHOTS, name + ".png"), fullPage: true})
   }
+  async function layout() {
+    return page.evaluate(async () => {
+      await document.fonts.ready
+      await new Promise(requestAnimationFrame)
+      const rect = selector => document.querySelector(selector).getBoundingClientRect()
+      if (document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight ||
+          rect("#plot").height < 80 || rect("#sentence").bottom > rect("#translation").top ||
+          rect("#plot").bottom > rect("#record").top || rect("#credit").bottom > innerHeight + .1)
+        throw Error("Practice view does not fit " + innerWidth + " × " + innerHeight)
+      return [".line","#plot","#listen","#record","#compare","#timing","#credit"].map(selector => {
+        const {x,y,width,height} = rect(selector)
+        return [x,y,width,height]
+      })
+    })
+  }
+  const screens = [[320,568],[360,640],[390,844],[844,390],[568,320],[768,1024],[1280,720],[1360,900]]
+  const initial = []
+  for (const [width,height] of screens) {
+    await page.setViewportSize({width,height})
+    initial.push(await layout())
+  }
   await screenshot("start")
   await page.keyboard.press("r")
   await page.waitForFunction(() => document.getElementById("clock").textContent !== "0.00 s")
   await page.keyboard.press("r")
   await page.keyboard.press("Space")
   await page.waitForFunction(() => document.getElementById("hint").textContent.includes("Recording"))
+  assert.deepEqual(await layout(),initial.at(-1))
   await page.waitForSelector("#review:visible")
+  assert.deepEqual(await layout(),initial.at(-1))
   assert.equal(await page.textContent("#refTime"),await page.textContent("#takeTime"))
   assert.equal(wordBytes, undefined)
   await page.click("#split")
@@ -62,6 +88,34 @@ try {
   await page.click("#enable")
   await page.waitForFunction(() => document.getElementById("transcript").textContent.includes("kann"))
   assert(wordBytes > 79000 && wordBytes < 80500)
+  await page.click("#translation")
+  for (const [i,[width,height]] of screens.entries()) {
+    await page.setViewportSize({width,height})
+    assert.deepEqual(await layout(),initial[i])
+  }
+  await page.click("#translation")
+  await page.click("#sentence button:first-child")
+  await page.waitForFunction(() => document.getElementById("hint").textContent.includes("estimated word match"))
+  const clips = await page.evaluate(() => window.starts.slice(-2))
+  const canvas = await page.locator("#wave").boundingBox()
+  for (const [i,clip] of clips.entries()) {
+    const box = await page.locator(i ? "#takeSelection" : "#selection").boundingBox()
+    assert.equal(clip.offset,i ? .11 : .09)
+    assert(Math.abs(clip.length - (i ? .44 : .24)) < 1e-6)
+    assert(Math.abs(box.x - canvas.x - canvas.width * clip.offset / clip.duration) < .1)
+    assert(Math.abs(box.width - canvas.width * clip.length / clip.duration) < .1)
+    assert(Math.abs(box.y - canvas.y - i * canvas.height/2) < .1)
+    // The full-scale sample in each played buffer must reach the same
+    // horizontal position on its waveform, within one drawing bucket.
+    assert(await page.evaluate(({i,clip}) => {
+      const wave = document.getElementById("wave")
+      const x = Math.floor(wave.width * clip.peak)
+      const y = Math.floor(wave.height / 2 * (i + (clip.positive ? .08 : .92)))
+      const pixels = wave.getContext("2d").getImageData(x-2,y,5,1).data
+      return pixels.some((v,j) => j % 4 === 3 && v > 200)
+    },{i,clip}))
+  }
+  await page.keyboard.press("Escape")
   await page.click("#melody")
   await page.waitForSelector("#focus:visible")
   await screenshot("recorded")
@@ -124,6 +178,37 @@ try {
   await page.click("#record")
   await page.waitForFunction(() => document.getElementById("hint").textContent.includes("Microphone unavailable"))
   assert(await page.isEnabled("#listen"))
+  // Use a fresh mobile tab so recorder initialization has to run again.
+  const phone = await browser.newPage({ viewport:{ width:360,height:640 }, isMobile:true,
+    hasTouch:true, userAgent:"Mozilla/5.0 (Linux; Android 14) Chrome/133.0 Mobile" })
+  await phone.goto(page.url())
+  await phone.waitForSelector("main:not([inert]) #record:enabled")
+  await phone.evaluate(() => {
+    const devices = navigator.mediaDevices
+    const open = devices.getUserMedia.bind(devices)
+    window.requests = []
+    devices.getUserMedia = async options => {
+      window.requests.push(options.audio)
+      if (window.requests.length === 1) throw new DOMException("Denied","NotAllowedError")
+      if (options.audio !== true) throw new DOMException("Failed","NotReadableError")
+      return open(options)
+    }
+    const load = Worklet.prototype.addModule
+    Worklet.prototype.addModule = function(...args) {
+      Worklet.prototype.addModule = load
+      return Promise.reject(new Error("Transient module failure"))
+    }
+  })
+  await phone.tap("#record")
+  await phone.waitForSelector("#hint:has-text('Android settings')")
+  assert.equal(await phone.evaluate(() => window.requests.length),1)
+  await phone.tap("#record")
+  await phone.waitForSelector("#hint:has-text('Recorder setup failed')")
+  await phone.tap("#record")
+  await phone.waitForSelector("#review:visible")
+  assert.equal(await phone.evaluate(() => window.requests.at(-1)),true)
+  assert.equal(await phone.textContent("#refTime"),await phone.textContent("#takeTime"))
+  await phone.close()
   assert.deepEqual(errors, [])
   console.log("Both modes, playback, selection, comparison, consent, mobile and deletion passed.")
 } finally {

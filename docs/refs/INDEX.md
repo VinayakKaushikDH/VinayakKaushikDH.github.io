@@ -122,10 +122,14 @@ Collected 25 December 2026. Start with the [research map](../shadowing/README.md
 
 ### Hosting and interface assets
 
-- [Space Grotesk](https://fontsource.org/fonts/space-grotesk) — Echo uses the variable Latin font with its [SIL Open Font License](https://github.com/google/fonts/blob/main/ofl/spacegrotesk/OFL.txt).
+- [Source Sans 3](https://fontsource.org/fonts/source-sans-3) — Echo bundles the Latin variable font with Adobe’s [SIL Open Font License](https://github.com/google/fonts/blob/main/ofl/sourcesans3/OFL.txt).
+- [Space Grotesk](https://fontsource.org/fonts/space-grotesk) — The first radio design used the variable Latin font under the [SIL Open Font License](https://github.com/google/fonts/blob/main/ofl/spacegrotesk/OFL.txt).
 - [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) — Check published size and bandwidth before expanding the reference audio library.
 
 ### Browser capture and playback
+
+- [Chrome microphone access](https://support.google.com/chrome/answer/2693767?co=GENIE.Platform%3DAndroid&hl=en) — Check the Pages origin in Chrome’s blocked sites.
+- [Android app permissions](https://support.google.com/android/answer/9431959?hl=en) — Chrome needs microphone access at the app and device levels.
 
 - [MDN AudioContext.outputLatency](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/outputLatency) — The browser estimates output delay alone.
 - [MDN getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) — Localhost supports microphone capture with permission.
