@@ -4,6 +4,8 @@
 
 Looped is an interactive web story about the patterns that shape a person’s experience.
 
+The repository also hosts [research for a separate, local German pronunciation trainer](shadowing/README.md). The static deployment requirements below apply to Looped.
+
 ## Core Capabilities
 
 - Presents a person's life as an interactive, scrollable visualization.
