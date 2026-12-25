@@ -1,10 +1,28 @@
 # German shadowing and pronunciation trainer
 
-A second, local app for practicing spoken German in this repository. The learner wants Speaking Monkey’s sentence practice, Audacity’s two stacked waveforms and coaching through the installed Codex CLI. The project is in research. [Progress and open questions](progress.md) live here.
+**Echo** is a local proof of concept. Run it from the repository root with Node 22 and open [127.0.0.1:8048](http://127.0.0.1:8048). The app has no runtime package dependencies.
 
-## The exercise worth trying first
+```sh
+npm --prefix shadowing run dev
+```
 
-Say _Ich fahre morgen nach Köln_ twice. First correct the day. Then correct the destination. Can someone listening tell which detail changed? A transcript can be perfect both times. This makes [the travel exercise](german.md) a useful test of what the trainer adds.
+## Try the prototype
+
+1. Put on headphones. Press **R** to hear the reference. **T** reveals the translation. The arrows switch between two [Thorsten-Voice Mini](sample-check.md) questions.
+2. Choose **Shadow** to speak along, or **Repeat** to wait for the reference to finish. Press **Space** to start, allow microphone access and press **Space** again to stop. A take ends after 12 seconds or when the tab goes into the background.
+3. Press **Y** for your take and **C** for the reference followed by your take. Drag across the waveforms to select a section. **Loop** repeats playback. **Align starts** pads the earlier voice with silence so the estimated starts coincide. Toggle it off to see the original timing.
+4. Choose **Ask Codex** to preview a timing comparison. **Send to Codex** invokes the installed, signed-in CLI. The trainer supplies a fixed sentence, the practice mode, both activity spans and both longest internal quiet gaps. The CLI may use a hosted provider and add its own context. Audio stays in the tab.
+5. The latest take replaces the previous one for that phrase. Delete it with the trash button or refresh to clear both takes.
+
+The prototype estimates activity from volume. The waveforms scale vertically independently. A large peak on one track need not be louder than a peak on the other. The trainer has no device calibration, transcription or phoneme scoring yet. See [progress and test notes](progress.md).
+
+## Run the checks
+
+From `shadowing/`, run `npm test` for the measurement and server checks. For the browser test, run `npm ci`, `npx playwright install chromium` if needed, then `npm run test:browser`. It uses a simulated microphone and a stub coach. Set `PORT` to change the dev server port.
+
+## A follow-up exercise for new recordings
+
+The two bundled clips are questions. For a future lesson, say _Ich fahre morgen nach Köln_ twice. First correct the day. Then correct the destination. Can someone listening tell which detail changed? A transcript can be perfect both times. This makes [the travel exercise](german.md) a useful test of what the trainer adds.
 
 1. **Listen** to one short recording. Decide which word carries the correction. Reveal the text if needed.
 2. **Repeat** after the recording stops. Then **shadow** it through headphones, speaking slightly behind the voice while it continues. Keep these takes separate.

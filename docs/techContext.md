@@ -8,6 +8,10 @@ Plain HTML, CSS, and JavaScript. The reader experience is static and dependency 
 
 Prerequisites: a modern browser and any static file server for local development. Preview with `python3 -m http.server 8046 --bind 127.0.0.1 --directory site`. The Pages workflow uploads only `site/` from `main`. The repository itself is public. Keep feedback and captures ignored.
 
+## German trainer
+
+Run `npm --prefix shadowing run dev` from the repository root with Node 22. [Echo](shadowing/README.md) runs independently of the lab and Pages. Only the optional coaching action needs the Codex CLI.
+
 ## Browser lab
 
 Run these commands from `lab/`:

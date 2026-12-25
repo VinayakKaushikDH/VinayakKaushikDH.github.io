@@ -2,6 +2,14 @@
 
 Keep the latest entry first. For each working session, record what changed, how it was checked, what is unresolved and the next useful test. Keep recordings, personal results and private paths outside this public repository.
 
+## 2026-12-25 · Echo proof of concept
+
+**Built.** The [local trainer](../../shadowing/server.js) serves two CC0 speech clips from [Thorsten-Voice Mini](sample-check.md), IDs 38 and 35. The [practice screen](../../shadowing/public/app.js) supports listening, recording during or after the model, linked waveform selection, A/B replay, looping and optional start alignment. The CLI gives one timing cue after a preview and confirmation. See [run instructions](README.md).
+
+**Checked.** Node tests covered silence, gaps, input filtering and request checks. Playwright used Chromium with a WAV microphone and a stub coach. It exercised both modes, alignment, selection, looped comparison, consent, deletion, microphone denial and a mobile viewport. Reviewed desktop and mobile screenshots. ESLint passed. A separate call to the installed Codex CLI returned a coaching cue for a public sentence with synthetic timings.
+
+**Limits and next test.** No physical microphone or human speaking trial yet. Try both modes through headphones. Check for reference leakage, missing endings and whether the same section is easier to compare after alignment. The prototype uses an energy threshold. A quiet stretch could be a consonant or a breath. Compare the advice with what you actually hear before adding more analysis.
+
 ## 2026-12-25 · Initial research
 
 **Status.** Research complete for the first discussion. No app, dependencies, public page or deployment changes. Start with the [research map](README.md).
