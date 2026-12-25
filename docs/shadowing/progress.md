@@ -2,11 +2,19 @@
 
 Keep the latest entry first. For each working session, record what changed, how it was checked, what is unresolved and the next useful test. Keep learner recordings, personal results and private paths outside this public repository.
 
+## 2026-12-25 · Paper theater and keyboard controls
+
+Replaced the studio skin with a painted theater, winged lettermark, brass radio controls and a green waveform display. The backdrop and lettering are original generated illustrations. The supplied Victorian scene guided the art direction. Both versions use the same art and controls.
+
+Hold **?** for [shortcuts](README.md#keyboard-practice) on the controls. Releasing it or leaving the tab clears the labels. The help dialog is gone. Monitor and local recognition still ask before enabling. The two dials support dragging and keyboard input. Number keys isolate words. J/K and U/I move the selection boundaries.
+
+Checked the static layout at widths from 320 to 1,350 pixels. Chromium exercised both key release orders, loss of focus, pointer hold, keyboard library navigation, word and interval selection, recording, playback, volume and deletion. Check the mix with headphones and real speech next.
+
 ## 2026-12-25 · GitHub Pages
 
 Added [Echo](https://vinayakkaushikdh.github.io/echo/) to the homepage beside Looper. The existing Pages workflow publishes the shared browser client and 3,421 licensed MP3s under `site/echo/`. Each reference loads on demand. The public app keeps microphone audio in the tab. Vosk Word check stays on the loopback server.
 
-Verified all reference digests. Tested the static preview with a simulated microphone and blocked uploads. Confirmed recording cutoff, simultaneous comparison, saved filters and mobile layout. The Node suite and both local browser suites also passed. Check the [live URL](README.md#run-the-checks) after deployment.
+Verified all reference digests. The Node suite, both local browser suites and pre-commit hooks passed. [GitHub Pages deployed cd74768b](https://github.com/VinayakKaushikDH/VinayakKaushikDH.github.io/actions/runs/51792090131). Confirmed the live homepage link. Tested the static preview and public HTTPS site in Chromium with a simulated microphone and uploads blocked. Both passed recording cutoff, simultaneous comparison, library navigation, saved filters and mobile layout checks. See [test commands](README.md#run-the-checks). A real microphone and headphone check remains open.
 
 ## 2026-12-25 · Simpler local practice
 

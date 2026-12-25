@@ -89,11 +89,13 @@ export function createLibrary(catalog, choose, stopPlayback, localSession) {
       title.textContent = row.de
       meaning.textContent = row.en
       detail.textContent = row.topic + " · " + row.speaker + " · " + time(row)
+      button.dataset.key = "Enter"
       button.append(title, meaning, detail)
       button.onclick = () => activate(i)
       if (i === current) line.className = "chosen"
       const star = document.createElement("button")
       star.className = "star"
+      star.dataset.key = "B"
       mark(star,row)
       star.onclick = () => {
         toggle(row)

@@ -13,6 +13,7 @@ const library = JSON.stringify({ total: catalog.length, entries: entries.map(({s
 
 const files = new Map([
   ["/", "text/html"], ["/icon.svg", "image/svg+xml"], ["/style.css", "text/css"], ["/app.js", "text/javascript"],
+  ["/keys.js", "text/javascript"], ["/echo.webp", "image/webp"], ["/theatre.webp", "image/webp"],
   ["/catalog.js", "text/javascript"], ["/library.js", "text/javascript"], ["/analysis.js", "text/javascript"], ["/practice.js", "text/javascript"], ["/capture.js", "text/javascript"],
   ...phrases.map(p => ["/" + p.id + ".wav", "audio/wav"]),
 ])

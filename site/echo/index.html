@@ -13,65 +13,77 @@
 </head>
 <body>
   <header>
-    <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 15v6m6-12v18m6-23v28m6-21v14m6-17v20m6-13v6"/></svg>Echo</div>
-    <span class="subtitle">German practice</span>
     <button id="browse" disabled data-icon="books">Library <b id="libraryCount"></b></button>
-    <span class="local"><i></i>On device</span>
-    <button id="help" aria-label="Keyboard shortcuts and session info" title="Keyboard shortcuts" data-icon="keys"></button>
+    <div class="brand">
+      <img src="./echo.webp" width="300" height="100" alt="Echo">
+      <span>German practice</span>
+    </div>
+    <button id="help" aria-label="Hold question mark for shortcuts" aria-keyshortcuts="?" aria-pressed="false">Hold <strong>?</strong> <span>for keys</span></button>
   </header>
   <main inert>
     <section class="prompt">
+      <div id="number"></div>
       <nav aria-label="Choose phrase">
         <button id="prev" aria-label="Previous phrase" data-icon="left"></button>
-        <b id="number"></b>
+        <h1 lang="de" id="sentence"></h1>
         <button id="next" aria-label="Next phrase" data-icon="right"></button>
       </nav>
-      <h1 lang="de" id="sentence"></h1>
       <div class="phraseActions">
-        <button id="translation" data-icon="translate" aria-expanded="false"><span>Show translation</span></button>
+        <button id="translation" data-icon="translate" title="Toggle English translation"><span>Show translation</span></button>
         <button class="star" id="save" aria-label="Save phrase">☆</button>
       </div>
     </section>
-    <div class="tools">
-      <div class="switch" role="group" aria-label="Recording mode">
-        <button id="shadow" aria-pressed="true" data-icon="shadow">Shadow</button>
-        <button id="repeat" aria-pressed="false" data-icon="repeat">Repeat</button>
+    <div class="receiver">
+      <i class="screws" aria-hidden="true"></i>
+      <div class="tools">
+        <div class="switch" role="group" aria-label="Recording mode">
+          <button id="shadow" aria-pressed="true" data-icon="shadow" title="Speak along with the reference">Shadow</button>
+          <button id="repeat" aria-pressed="false" data-icon="repeat" title="Listen first, then speak">Repeat</button>
+        </div>
+        <button id="clear" hidden>Clear</button>
+        <button id="align" hidden aria-pressed="false" title="Line up estimated speech starts for playback">Align starts</button>
+        <button id="split" aria-pressed="false" title="Headphones · reference left, your voice right">Split L/R</button>
+        <button id="melody" aria-pressed="false" title="Compare relative pitch">Melody</button>
+        <button id="loop" aria-pressed="false" data-icon="loop" title="Repeat playback">Loop</button>
       </div>
-      <div class="spacer"></div>
-      <button id="split" aria-pressed="false" title="Headphones · reference left, your voice right">Split L/R</button>
-      <button id="melody" aria-pressed="false" title="Show relative pitch on both tracks">Melody</button>
-      <button id="clear" hidden>Clear</button>
-      <button id="align" hidden aria-pressed="false" title="Line up estimated speech starts for playback">Align starts</button>
-      <button id="loop" aria-pressed="false" data-icon="loop" title="Loop playback">Loop</button>
-    </div>
-    <section class="studio" aria-label="Waveform comparison">
-      <div class="time"><span id="clock">0.00 s</span><div id="ruler"></div></div>
-      <div class="tracks">
-        <div class="labels">
-          <div class="channel blue"><button id="ref" class="blue" data-icon="play"><span>Reference<small id="refTime"></small></span></button>
-            <input id="guideVolume" type="range" min="0" max="100" value="55" aria-label="Reference volume">
+      <section class="studio" aria-label="Waveform comparison">
+        <div class="time"><span id="clock">0.00 s</span><div id="ruler"></div></div>
+        <div class="tracks">
+          <div class="labels">
+            <button id="ref" data-icon="play"><span>Reference<small id="refTime"></small></span></button>
+            <button id="self" data-icon="play"><span>Your take<small id="takeTime"></small></span></button>
           </div>
-          <div class="channel orange"><button id="self" class="orange" disabled data-icon="play"><span>Your take<small id="takeTime">—</small></span></button>
-            <input id="voiceVolume" type="range" min="0" max="100" value="95" aria-label="Your voice volume">
+          <div id="plot" aria-label="Drag to select a time range. J and K move the start, U and I move the end.">
+            <canvas id="wave"></canvas>
+            <div id="placeholder">Your recording will appear here</div>
+            <div id="selection" hidden></div>
+            <div id="cursor"></div>
+            <kbd class="startKey">Start · J K</kbd><kbd class="endKey">End · U I</kbd>
           </div>
         </div>
-        <div id="plot" aria-label="Drag to select a time range for both tracks">
-          <canvas id="wave"></canvas>
-          <div id="placeholder">Your recording will appear here</div>
-          <div id="selection" hidden></div>
-          <div id="cursor"></div>
-        </div>
-      </div>
+      </section>
       <div class="transport">
-        <button id="listen" data-icon="play">Listen<kbd>R</kbd></button>
-        <button id="record" data-icon="mic">Record<kbd>Space</kbd></button>
-        <button id="compare" data-icon="compare" disabled>Compare<kbd>C</kbd></button>
+        <label class="dial" id="guideKnob"><span>Guide</span><i></i>
+          <input id="guideVolume" type="range" min="0" max="100" value="55" aria-label="Reference volume">
+          <output for="guideVolume">55%</output>
+        </label>
+        <div class="grille"></div>
+        <button id="listen" data-icon="play">Listen</button>
+        <button id="record" data-icon="mic">Record</button>
+        <button id="compare" data-icon="compare" disabled>Compare</button>
+        <div class="grille"></div>
+        <label class="dial" id="voiceKnob"><span>Voice</span><i></i>
+          <input id="voiceVolume" type="range" min="0" max="100" value="95" aria-label="Your voice volume">
+          <output for="voiceVolume">95%</output>
+        </label>
       </div>
-    </section>
-    <div class="status">
-      <label title="Hear the live microphone through headphones"><input type="checkbox" id="monitor"> Hear myself</label>
-      <div id="hint" role="status"></div>
-      <button id="words" hidden aria-pressed="false">Word check</button>
+      <div class="status">
+        <label id="monitorLabel" title="Hear the live microphone through headphones"><input type="checkbox" id="monitor"> Hear myself</label>
+        <div id="hint" role="status"></div>
+        <button id="words" hidden aria-pressed="false">Word check</button>
+        <span id="privacy" title="Your recordings stay in this tab. Reload to clear them.">On device</span>
+      </div>
+      <i class="screws bottom" aria-hidden="true"></i>
     </div>
     <section id="review" hidden>
       <div id="summary"></div>
@@ -85,10 +97,10 @@
   <dialog id="collection" aria-labelledby="libraryTitle">
     <form method="dialog" class="libraryHeader">
       <h2 id="libraryTitle">Sentence library</h2>
-      <button aria-label="Close library" data-icon="close"></button>
+      <button id="closeLibrary" aria-label="Close library" data-icon="close"></button>
     </form>
     <div id="availability"></div>
-    <input type="search" id="search" autofocus placeholder="Search in German or English" aria-label="Search sentences">
+    <div class="find"><input type="search" id="search" autofocus placeholder="Search in German or English" aria-label="Search sentences"></div>
     <div class="filters">
       <select id="topic" aria-label="Topic"><option value="">All A1 topics</option></select>
       <select id="speaker" aria-label="Voice"><option value="">All voices</option></select>
@@ -116,20 +128,10 @@
       <button id="morePage" aria-label="Next results" data-icon="right"></button>
     </div>
   </dialog>
-  <dialog id="guide">
-    <h2>Practice with Echo</h2>
-    <p><strong>Shadow</strong> with headphones. Speak just behind the reference. In <strong>Repeat</strong>, wait for the reference to finish, then speak. A short countdown precedes your turn. The take ends exactly with the reference length. Space cancels early and keeps your previous take.</p>
-    <p>Compare plays both voices together. Split L/R puts the reference in your left ear and your take in the right during comparison. Drag on either waveform or click a German word to choose a section. Align starts shifts the earlier voice for playback only. Record always uses the full sentence.</p>
-    <p>Melody shows pitch relative to each voice’s median. A faint line shows the other voice. Gaps mean no reliable pitch. Volume sliders affect playback. Live monitoring can have a delay. Use headphones.</p>
-    <p id="privacy">Your microphone audio stays in this tab. The browser downloads reference recordings as you practice.</p>
-    <p>R · reference &nbsp; Y · your take &nbsp; C · compare<br>Space · record or stop &nbsp; T · translation<br>← → · change phrase &nbsp; Esc · stop or clear<br>L · library &nbsp; B · save phrase</p>
-    <p>Only the latest take per phrase stays in memory. Refresh to erase audio. Saved phrase IDs, filters and your place stay in this browser. The A1 library uses Tatoeba recordings for noncommercial practice. See each sentence for credits. The two demos come from Thorsten-Voice Mini, CC0.</p>
-    <form method="dialog"><button>Close</button></form>
-  </dialog>
   <dialog id="confirm">
     <h2 id="confirmTitle"></h2>
     <p id="confirmText"></p>
-    <form method="dialog"><button>Cancel</button><button id="enable" value="enable">Enable</button></form>
+    <form method="dialog"><button id="cancel">Cancel</button><button id="enable" autofocus value="enable">Enable</button></form>
   </dialog>
 </body>
 </html>

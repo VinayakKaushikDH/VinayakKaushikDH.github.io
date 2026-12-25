@@ -1,13 +1,14 @@
 import { createLibrary } from "./library.js"
 import { prepareGuide, voiceGain, resample, melody, wordMatches, focusFor } from "./analysis.js"
 import { phrases, measure } from "./practice.js"
+import { shortcuts, setupDial, markKey } from "./keys.js"
 
 const $ = id => document.getElementById(id)
 // Only the local Node server injects a session token for optional recognition.
 const session = location.hostname === "127.0.0.1" && document.querySelector('meta[name="session"]')?.content
 if (session) {
   $("words").hidden = false
-  $("privacy").textContent = "Optional Word check sends takes to Vosk on this computer. Matched words use estimated timings. Transcripts are estimates."
+  $("privacy").hidden = true
 }
 const paths = {
   books: "M3 4v16h4V4zM10 4v16h3V4zM16 5l3-1 3 15-3 1z",
@@ -20,7 +21,6 @@ const paths = {
   repeat: "M3 5l9 7-9 7zM16 5v14m5-14v14",
   loop: "M17 2l4 4-4 4m4-4H7a4 4 0 0 0-4 4v1m4 11-4-4 4-4m-4 4h14a4 4 0 0 0 4-4v-1",
   compare: "M3 7h17m-4-4 4 4-4 4m5 6H4m4-4-4 4 4 4",
-  keys: "M2 5h20v14H2zM6 9h.2M10 9h.2M14 9h.2M18 9h.2M6 12h.2M10 12h.2M14 12h.2M18 12h.2M8 15h8",
   trash: "M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7",
 }
 const icon = name => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + paths[name] + '"/></svg>'
@@ -68,9 +68,15 @@ function levels() {
   referenceBus.gain.setTargetAtTime(headroom * ref * (shadow ? .46 : .88), context.currentTime, .008)
   voiceBus.gain.setTargetAtTime(headroom * voice * .79, context.currentTime, .008)
   monitorBus.gain.setTargetAtTime(shadow && $("monitor").checked ? voice * .45 : 0, context.currentTime, .008)
-  for (const id of ["guideVolume", "voiceVolume"]) $(id).title = $(id).value + "%"
+  for (const id of ["guideVolume", "voiceVolume"]) {
+    const input = $(id)
+    const knob = input.parentElement
+    knob.style.setProperty("--angle", (input.value * 2.7 - 135) + "deg")
+    knob.querySelector("output").value = input.value + "%"
+  }
 }
-$("guideVolume").oninput = $("voiceVolume").oninput = levels
+setupDial($("guideVolume"), levels)
+setupDial($("voiceVolume"), levels)
 levels()
 $("melody").onclick = () => {
   pitchView = !pitchView
@@ -88,22 +94,22 @@ $("align").onclick = () => {
 const seconds = n => n.toFixed(2) + " s"
 const hint = message => { $("hint").textContent = message }
 const defaultHint = () => mode === "Shadow"
-  ? "Speak along · stops after " + seconds(duration()) + ". Tap a word to listen."
+  ? "Speak along · " + seconds(duration()) + " · Select a word to hear it."
   : "Listen first · then repeat for " + seconds(duration()) + "."
 
 function update() {
   const locked = !!capture || pending
   const ready = !!reference()
-  for (const id of ["prev", "next", "browse", "save", "shadow", "repeat", "loop", "help", "words", "monitor"]) $(id).disabled = locked
+  for (const id of ["prev", "next", "browse", "save", "shadow", "repeat", "loop", "words", "monitor"]) $(id).disabled = locked
   $("listen").disabled = $("ref").disabled = !ready || locked
   $("self").disabled = $("compare").disabled = !take() || locked
   $("record").classList.toggle("live", !!capture)
   $("words").setAttribute("aria-pressed", wordsEnabled)
   $("record").disabled = !ready || pending
-  $("record").innerHTML = icon(capture ? "stop" : "mic") + (capture ? "Cancel" : "Record") + "<kbd>Space</kbd>"
+  $("record").innerHTML = icon(capture ? "stop" : "mic") + (capture ? "Cancel" : "Record")
   for (const [id, label] of [["listen","Listen"],["compare","Compare"]]) {
     const active = playback?.button === id
-    $(id).innerHTML = icon(active ? "stop" : $(id).dataset.icon) + (active ? "Stop" : label) + "<kbd>" + (id === "listen" ? "R" : "C") + "</kbd>"
+    $(id).innerHTML = icon(active ? "stop" : $(id).dataset.icon) + (active ? "Stop" : label)
   }
   $("shadow").setAttribute("aria-pressed", mode === "Shadow")
   $("repeat").setAttribute("aria-pressed", mode === "Repeat")
@@ -113,6 +119,7 @@ function update() {
     $("sentence").replaceChildren()
     phrase().de.split(" ").forEach((word, i) => {
       const button = document.createElement("button")
+      markKey(button, String(i+1))
       button.textContent = word
       button.onclick = () => selectWord(i)
       if (i) $("sentence").append(" ")
@@ -159,6 +166,7 @@ function showTimings(matches) {
   $("timing").replaceChildren()
   labels.forEach((text, i) => {
     const cell = document.createElement("button")
+    markKey(cell, String(i+1))
     cell.textContent = text
     cell.lang = "de"
     cell.onclick = () => selectWord(i)
@@ -219,7 +227,7 @@ function draw() {
   ctx.scale(ratio, ratio)
   const step = [.25,.5,1,2,5].find(s => s * width / duration() > 57) ?? 5
   $("ruler").replaceChildren()
-  ctx.fillStyle = "#202935"
+  ctx.fillStyle = "#25524788"
   for (let s = 0; s < duration(); s += step) {
     const x = width * s / duration()
     ctx.fillRect(Math.floor(x), 0, 1, height * 2)
@@ -233,20 +241,20 @@ function draw() {
   ctx.save()
   ctx.translate(width * shift(false) / duration(),0)
   ctx.globalAlpha = pitchView ? .17 : 1
-  if (reference()) drawTrack(ctx, reference().getChannelData(0), reference().sampleRate, height / 2, height, width, "#70dcff")
+  if (reference()) drawTrack(ctx, reference().getChannelData(0), reference().sampleRate, height / 2, height, width, "#7ef6ce")
   ctx.restore()
   ctx.save()
   ctx.translate(width * shift(true) / duration(),0)
   ctx.globalAlpha = pitchView && !capture ? .17 : 1
   const samples = capture ? capture.samples.subarray(0, capture.length) : take()?.buffer?.getChannelData(0)
-  if (samples) drawTrack(ctx, samples, context.sampleRate, height * 1.5, height, width, "#ff947b")
+  if (samples) drawTrack(ctx, samples, context.sampleRate, height * 1.5, height, width, "#ffb972")
   ctx.restore()
   if (pitchView && contours.has(index)) {
     const orig = contours.get(index).points
     const mine = capture ? [] : take()?.pitch.points ?? []
     for (const [y,ghost] of [[height/2,false],[height*1.5,true]]) {
-      contour(ctx, orig, y, height, width, shift(false), ghost ? "#70dcff55" : "#70dcff")
-      contour(ctx, mine, y, height, width, shift(true), ghost ? "#ff947b" : "#ff947b55")
+      contour(ctx, orig, y, height, width, shift(false), ghost ? "#7ef6ce55" : "#7ef6ce")
+      contour(ctx, mine, y, height, width, shift(true), ghost ? "#ffb972" : "#ffb97255")
     }
   }
   showRange()
@@ -489,7 +497,7 @@ function finish() {
   const current = { buffer, gain, comparison, lag, pitch, cut }
   current.focus = focusFor(phrase(), current)
   takes.set(index, current)
-  hint("Compare both voices together · R for reference · Y for yours")
+  hint("Compare both voices or select a word to replay.")
   update()
   if (wordsEnabled && comparison) checkWords()
 }
@@ -595,27 +603,32 @@ async function change(next) {
 $("prev").onclick = () => change(library.step(-1))
 $("next").onclick = () => change(library.step(1))
 $("translation").onclick = () => { translated = !translated; update() }
-$("help").onclick = () => $("guide").showModal()
 for (const value of ["Shadow", "Repeat"]) {
   $(value.toLowerCase()).onclick = () => { mode = value; update(); hint(defaultHint()) }
 }
-let keyboardFocus = false
-window.onpointerdown = () => { keyboardFocus = false }
-window.onkeydown = event => {
-  if ($("browse").disabled && !$("record").classList.contains("live")) return
-  if (event.key === "Tab") keyboardFocus = true
-  if (event.target.matches("input") && !capture && (event.key.startsWith("Arrow") || (event.key === " " && keyboardFocus))) return
-  if (event.altKey || event.metaKey || event.ctrlKey || document.querySelector("dialog[open]")) return
-  const id = { l:"browse", b:"save", r:"listen", y:"self", c:"compare", t:"translation", arrowright:"next", arrowleft:"prev", " ":"record" }[event.key.toLowerCase()]
-  if (event.key === "Escape") {
+shortcuts({
+  escape() {
     if (capture) cancelTake()
     else if (!pending) $("clear").click()
-  }
-  if (event.code === "Space" && playback) { event.preventDefault(); stopPlayback(); return }
-  if (!id || (event.code === "Space" && keyboardFocus && event.target.matches("button") && !capture)) return
-  event.preventDefault()
-  if (!event.repeat) $(id).click()
-}
+  },
+  stop() {
+    if (!playback) return false
+    stopPlayback()
+    return true
+  },
+  trim(edge, direction) {
+    if (capture || pending || !reference()) return
+    stopPlayback()
+    selectedWord = null
+    const [start, end] = range ?? [0, duration()]
+    const bound = (n, min, max) => Math.min(max, Math.max(min, n))
+    range = edge === "start"
+      ? [bound(start + direction * .05, 0, end - .05), end]
+      : [start, bound(end + direction * .05, start + .05, duration())]
+    showRange()
+    hint("Selection · " + seconds(range[0]) + " – " + seconds(range[1]))
+  },
+})
 const initial = await library.load()
 document.querySelector("main").inert = false
 change(initial)
