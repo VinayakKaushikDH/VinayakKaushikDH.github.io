@@ -2,6 +2,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { measure, evidence } from "./public/practice.js"
 import { voiceGain, melody, wordMatches } from "./public/analysis.js"
+import { readCatalog, digest } from "./library/catalog.js"
 import { trainer } from "./server.js"
 
 test("activity excludes edge silence and detects internal pauses", () => {
@@ -32,6 +33,17 @@ test("coach receives bounded measurements for known clips only", async t => {
     })
   }
   assert.equal((await fetch(origin + "/server.js")).status, 404)
+  assert.equal((await fetch(origin + "/audio/999999999.mp3")).status, 404)
+  const { entries, total } = await (await fetch(origin + "/library")).json()
+  const catalog = readCatalog()
+  assert.equal(total, catalog.length)
+  assert(entries.length <= total)
+  if (entries.length) {
+    const row = entries[0]
+    const audio = await fetch(origin + "/audio/" + row.id + ".mp3")
+    assert.equal(audio.headers.get("content-type"),"audio/mpeg")
+    assert.equal(digest(Buffer.from(await audio.arrayBuffer())),catalog.find(item => item.id === row.id).sha256)
+  }
   assert.equal((await send({}, {origin:"https://example.org"})).status,403)
   assert.equal((await send({}, {"x-session":"missing"})).status,403)
   assert.equal((await send({id: 55})).status,400)
@@ -82,7 +94,20 @@ test("local word endpoint checks origin, type and sample bounds before recogniti
   assert.equal((await send(80000, {origin:"https://example.org"})).status,403)
   assert.equal((await send(80000, {"content-type":"audio/wav"})).status,415)
   assert.equal((await send(80001)).status,400)
-  assert.equal((await send(85000)).status,413)
+  assert.equal((await send(175000)).status,413)
   assert.equal((await send(80000)).status,200)
   assert.equal(calls,1)
+})
+
+test("A1 entries have unique recordings, distinct sentences and one interval per word", () => {
+  const rows = readCatalog()
+  assert(rows.length >= 3000)
+  assert.equal(new Set(rows.map(row => row.sha256)).size,rows.length)
+  assert.equal(new Set(rows.map(row => row.de.toLowerCase().replace(/[.,!?]/g,""))).size,rows.length)
+  for (const row of rows) {
+    assert(![35,38].includes(row.id))
+    assert(row.times.length >= 3 && row.times.length <= 9)
+    assert.equal(row.times.length, row.de.split(" ").length + 1)
+    assert(row.times.at(-1) <= row.ms)
+  }
 })

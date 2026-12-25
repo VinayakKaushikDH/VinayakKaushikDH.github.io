@@ -1,3 +1,4 @@
+import { cache, digest, installed, readCatalog } from "./library/catalog.js"
 import { createServer } from "node:http"
 import { randomUUID } from "node:crypto"
 import { spawn } from "node:child_process"
@@ -7,17 +8,23 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { evidence, report, phrases } from "./public/practice.js"
 
+const catalog = readCatalog()
+const entries = installed(catalog)
+const tracks = new Map(entries.map(row => ["/audio/" + row.id + ".mp3", row]))
+const allPhrases = [...phrases, ...entries]
+const library = JSON.stringify({ total: catalog.length, entries: entries.map(({sha256, ...row}) => row) })
+
 const files = new Map([
   ["/", "text/html"], ["/icon.svg", "image/svg+xml"], ["/style.css", "text/css"], ["/app.js", "text/javascript"],
-  ["/analysis.js", "text/javascript"], ["/practice.js", "text/javascript"], ["/capture.js", "text/javascript"],
+  ["/library.js", "text/javascript"], ["/analysis.js", "text/javascript"], ["/practice.js", "text/javascript"], ["/capture.js", "text/javascript"],
   ...phrases.map(p => ["/" + p.id + ".wav", "audio/wav"]),
 ])
 
 export async function coach(data, signal) {
   const directory = await mkdtemp(join(tmpdir(), "shadowing-"))
   try {
-    const phrase = phrases.find(p => p.id === data.id)
-    const targets = phrase.de.replace("?", "").split(" ").map((word,i) =>
+    const phrase = allPhrases.find(p => p.id === data.id)
+    const targets = phrase.de.replace(/[.,!?]/g, "").split(" ").map((word,i) =>
       [word, phrase.times[i+1] - phrase.times[i], data.words?.[i] ?? null])
     const prompt = `You coach spoken German. Give a specific two-step drill for "${phrase.de}" in English (maximum 55 words).
 Pick one short German fragment. Show its stressed syllable in capitals and a precise way to rehearse it
@@ -74,6 +81,7 @@ export function trainer(analyze = coach, transcribe = recognize) {
   const token = randomUUID()
   const busy = new Set()
   return createServer(async (req, res) => {
+    if (req.url === "/?demo") req.url = "/"
     const host = "127.0.0.1:" + req.socket.localPort
     const fail = code => res.writeHead(code).end()
     res.setHeader("Cache-Control", "no-store")
@@ -81,6 +89,15 @@ export function trainer(analyze = coach, transcribe = recognize) {
     res.setHeader("X-Content-Type-Options", "nosniff")
     if (req.headers.host !== host) return fail(403)
     try {
+      if (req.method === "GET" && req.url === "/library") {
+        return res.writeHead(200, { "Content-Type":"application/json" }).end(library)
+      }
+      if (req.method === "GET" && tracks.has(req.url)) {
+        const row = tracks.get(req.url)
+        const bytes = await readFile(new URL(row.id + ".mp3", cache))
+        if (digest(bytes) !== row.sha256) return fail(409)
+        return res.writeHead(200, { "Content-Type":"audio/mpeg" }).end(bytes)
+      }
       if (req.method === "GET" && files.has(req.url)) {
         const path = req.url === "/" ? "/index.html" : req.url
         const file = await readFile(new URL("./public" + path, import.meta.url))
@@ -95,7 +112,7 @@ export function trainer(analyze = coach, transcribe = recognize) {
       let size = 0
       for await (const chunk of req) {
         size += chunk.length
-        if (size > (wordsOnly ? 84000 : 512)) return fail(413)
+        if (size > (wordsOnly ? 174000 : 512)) return fail(413)
         chunks.push(chunk)
       }
       let data = Buffer.concat(chunks)
@@ -103,7 +120,7 @@ export function trainer(analyze = coach, transcribe = recognize) {
         if (size < 1000 || size % 2) return fail(400)
       } else {
         const { id, mode, reference, take, words, cut } = JSON.parse(data) ?? {}
-        data = report(evidence(id, mode, reference, take), words, cut)
+        data = report(evidence(id, mode, reference, take, allPhrases), words, cut, allPhrases)
         if (!data) return fail(400)
       }
       if (busy.has(req.url)) return fail(429)

@@ -12,6 +12,8 @@ Prerequisites: a modern browser and any static file server for local development
 
 Run `npm --prefix shadowing run dev` from the repository root with Node 22. [Echo](shadowing/README.md) runs independently of the lab and Pages. Optional [Word check](shadowing/README.md#word-check-and-codex) uses a local Vosk installation. Only the optional drill needs the Codex CLI.
 
+Run `npm --prefix shadowing run library:install` on a fresh checkout and restart Echo. The [A1 catalog](shadowing/library.md) lives in the repo. Its recordings live in the ignored workspace cache. Without them Echo opens the two demos.
+
 ## Browser lab
 
 Run these commands from `lab/`:

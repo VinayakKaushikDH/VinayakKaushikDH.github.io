@@ -83,7 +83,7 @@ export function melody(samples, rate) {
 
 // Strict ordered matches only. A transcript difference is never a sound judgment.
 export function wordMatches(phrase, result) {
-  const expected = phrase.de.replace("?", "").toLowerCase().split(" ")
+  const expected = phrase.de.replace(/[.,!?]/g, "").toLowerCase().split(" ")
   let next = 0
   return expected.map(word => {
     const i = result.findIndex((w,j) => j >= next && w.word === word && w.conf >= .65)
@@ -112,10 +112,25 @@ export function focusFor(phrase, take) {
   }
   if (b.ending != null && a.ending != null && Math.abs(b.ending - a.ending) >= 2) {
     const direction = n => n > 1 ? "rises" : n < -1 ? "falls" : "stays level"
-    return {word: last, text: "The model’s pitch " + direction(a.ending) + " at the end. Yours " + direction(b.ending) + ". Hum both endings, then speak the question."}
+    return {word: last, text: "The model’s pitch " + direction(a.ending) + " at the end. Yours " + direction(b.ending) + ". Hum both endings, then say the sentence."}
   }
   if (b.quietMs > a.quietMs + 100) {
     return {range: [Math.max(0, take.gap - .18), take.gap + b.quietMs / 1000 + .18], text: "Check this " + b.quietMs + " ms quiet stretch. Can you connect the sounds on either side?"}
   }
-  return {word: last, text: phrase.id === 38 ? "Listen for the beat on WEI in weiterhelfen. Keep the final syllable light." : "Listen to the rounded vowel in hören. Try holding an e sound and rounding your lips."}
+  return {word: last, text: phrase.id === 38 ? "Listen for the beat on WEI in weiterhelfen. Keep the final syllable light." : phrase.id === 35 ? "Listen to the rounded vowel in hören. Try holding an e sound and rounding your lips." : "Replay the ending. Try matching its strongest syllable, then say the whole sentence again."}
+}
+
+// Make the guide consistent across speakers, keeping comparison and analysis
+// on the same mono signal. Leave the original MP3 and frame count intact.
+export function prepareGuide(context, decoded) {
+  const { numberOfChannels, length, sampleRate } = decoded
+  const buffer = context.createBuffer(1, length, sampleRate)
+  const samples = buffer.getChannelData(0)
+  for (let c = 0; c < numberOfChannels; c++) {
+    const channel = decoded.getChannelData(c)
+    for (let i = 0; i < length; i++) samples[i] += channel[i] / numberOfChannels
+  }
+  const gain = .78 * voiceGain(samples, sampleRate)
+  for (let i = 0; i < length; i++) samples[i] *= gain
+  return buffer
 }

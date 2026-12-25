@@ -34,10 +34,10 @@ try {
     }
   })
   const errors = []
-  page.on("pageerror", e => errors.push(e.message))
+  page.on("pageerror", e => { console.error(e); errors.push(e.message) })
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()) })
-  await page.goto("http://127.0.0.1:" + server.address().port)
-  await page.waitForSelector("#record:enabled")
+  await page.goto("http://127.0.0.1:" + server.address().port + "/?demo")
+  await page.waitForSelector("main:not([inert]) #record:enabled")
   const screenshot = async name => {
     if (process.env.SHOTS) await page.screenshot({path: resolve(process.env.SHOTS, name + ".png"), fullPage: true})
   }

@@ -1,8 +1,11 @@
-import { voiceGain, resample, melody, wordMatches, focusFor } from "./analysis.js"
+import { createLibrary } from "./library.js"
+import { prepareGuide, voiceGain, resample, melody, wordMatches, focusFor } from "./analysis.js"
 import { phrases, measure, evidence, report } from "./practice.js"
 
 const $ = id => document.getElementById(id)
 const paths = {
+  books: "M3 4v16h4V4zM10 4v16h3V4zM16 5l3-1 3 15-3 1z",
+  close: "M5 5l14 14m0-14L5 19",
   left: "M15 5l-7 7 7 7", right: "M9 5l7 7-7 7",
   play: "M6 4l13 8-13 8z", stop: "M5 5h14v14H5z",
   mic: "M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4M9 22h6",
@@ -37,6 +40,7 @@ const contours = new Map()
 let pitchView = false, wordsEnabled = false, selectedWord = null
 const sourceBuffers = new Map()
 const takes = new Map()
+const library = createLibrary(phrases, change, stopPlayback)
 let index = 0, mode = "Shadow", translated = false, loop = false
 let range = null, playback = null, capture = null, pending = false, workletReady
 const phrase = () => phrases[index]
@@ -55,7 +59,7 @@ function levels() {
   const spread = split && mix ? 1 : 0
   pans[0].pan.setTargetAtTime(-spread, context.currentTime, .008)
   pans[1].pan.setTargetAtTime(spread, context.currentTime, .008)
-  const headroom = mix && !split ? 1 / Math.max(1, ref * .39 + voice * .72) : 1
+  const headroom = mix && !split ? 1 / Math.max(1, ref * .62 + voice * .72) : 1
   referenceBus.gain.setTargetAtTime(headroom * ref * (shadow ? .46 : .88), context.currentTime, .008)
   voiceBus.gain.setTargetAtTime(headroom * voice * .79, context.currentTime, .008)
   monitorBus.gain.setTargetAtTime(shadow && $("monitor").checked ? voice * .45 : 0, context.currentTime, .008)
@@ -85,7 +89,7 @@ const defaultHint = () => mode === "Shadow"
 function update() {
   const locked = !!capture || pending
   const ready = !!reference()
-  for (const id of ["prev", "next", "shadow", "repeat", "loop", "help", "words", "monitor"]) $(id).disabled = locked
+  for (const id of ["prev", "next", "browse", "save", "shadow", "repeat", "loop", "help", "words", "monitor"]) $(id).disabled = locked
   $("listen").disabled = $("ref").disabled = !ready || locked
   $("self").disabled = $("compare").disabled = !take() || locked
   $("record").classList.toggle("live", !!capture)
@@ -99,7 +103,6 @@ function update() {
   $("shadow").setAttribute("aria-pressed", mode === "Shadow")
   $("repeat").setAttribute("aria-pressed", mode === "Repeat")
   $("loop").setAttribute("aria-pressed", loop)
-  $("number").textContent = String(index + 1).padStart(2, "0")
   if ($("sentence").langIndex !== index) {
     $("sentence").langIndex = index
     $("sentence").replaceChildren()
@@ -126,7 +129,7 @@ function update() {
     $("summary").textContent = focus ? focus.text : "Too little signal. Try moving closer to the microphone."
     if (focus?.word != null) {
       const label = document.createElement("strong")
-      label.textContent = phrase().de.split(" ")[focus.word].replace("?", "") + " · "
+      label.textContent = phrase().de.split(" ")[focus.word].replace(/[.,!?]/g, "") + " · "
       $("summary").prepend(label)
     }
     $("focus").hidden = !focus
@@ -147,7 +150,7 @@ function showTimings(matches) {
   if ($("timing").hidden || $("timing").shown === matches) return
   $("timing").shown = matches
   const { times, de } = phrase()
-  const labels = de.replace("?", "").split(" ")
+  const labels = de.replace(/[.,!?]/g, "").split(" ")
   const durations = matches.map(w => w ? Math.round((w.end - w.start) * 1000) : null)
   const original = labels.map((_,i) => times[i+1] - times[i])
   const scale = Math.max(...original, ...durations)
@@ -585,18 +588,28 @@ async function askCoach(current, payload) {
     update()
   }
 }
-async function change(delta) {
+async function change(next) {
   stopPlayback()
   range = selectedWord = null
   translated = false
-  index = (index + delta + phrases.length) % phrases.length
+  index = next
+  library.select(index)
   const key = index
   update()
   hint("Loading reference…")
   try {
     if (!reference()) {
-      const response = await fetch("/" + phrase().id + ".wav")
-      const audio = await context.decodeAudioData(await response.arrayBuffer())
+      const { id, topic } = phrase()
+      const response = await fetch(topic === "Demo" ? "/" + id + ".wav" : "/audio/" + id + ".mp3")
+      if (!response.ok) throw new Error("Recording unavailable")
+      const decoded = await context.decodeAudioData(await response.arrayBuffer())
+      const audio = topic === "Demo" ? decoded : prepareGuide(context, decoded)
+      if (index !== key) return
+      if (sourceBuffers.size >= 12) {
+        const oldest = sourceBuffers.keys().next().value
+        sourceBuffers.delete(oldest)
+        contours.delete(oldest)
+      }
       sourceBuffers.set(key, audio)
       contours.set(key, melody(audio.getChannelData(0), audio.sampleRate))
     }
@@ -605,8 +618,8 @@ async function change(delta) {
     if (key === index) hint("Couldn’t load the recording. Reload to try again.")
   }
 }
-$("prev").onclick = () => change(-1)
-$("next").onclick = () => change(1)
+$("prev").onclick = () => change(library.step(-1))
+$("next").onclick = () => change(library.step(1))
 $("translation").onclick = () => { translated = !translated; update() }
 $("help").onclick = () => $("guide").showModal()
 for (const value of ["Shadow", "Repeat"]) {
@@ -615,10 +628,11 @@ for (const value of ["Shadow", "Repeat"]) {
 let keyboardFocus = false
 window.onpointerdown = () => { keyboardFocus = false }
 window.onkeydown = event => {
+  if ($("browse").disabled && !$("record").classList.contains("live")) return
   if (event.key === "Tab") keyboardFocus = true
   if (event.target.matches("input") && !capture && (event.key.startsWith("Arrow") || (event.key === " " && keyboardFocus))) return
   if (event.altKey || event.metaKey || event.ctrlKey || document.querySelector("dialog[open]")) return
-  const id = { r:"listen", y:"self", c:"compare", t:"translation", arrowright:"next", arrowleft:"prev", " ":"record" }[event.key.toLowerCase()]
+  const id = { l:"browse", b:"save", r:"listen", y:"self", c:"compare", t:"translation", arrowright:"next", arrowleft:"prev", " ":"record" }[event.key.toLowerCase()]
   if (event.key === "Escape") {
     if (capture) cancelTake()
     else if (!pending) $("clear").click()
@@ -628,4 +642,6 @@ window.onkeydown = event => {
   event.preventDefault()
   if (!event.repeat) $(id).click()
 }
-change(0)
+const initial = await library.load()
+document.querySelector("main").inert = false
+change(initial)

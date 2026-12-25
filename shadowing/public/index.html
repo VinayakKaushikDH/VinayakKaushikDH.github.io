@@ -13,18 +13,22 @@
   <header>
     <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 15v6m6-12v18m6-23v28m6-21v14m6-17v20m6-13v6"/></svg>Echo</div>
     <span class="subtitle">German practice</span>
+    <button id="browse" disabled data-icon="books">Library <b id="libraryCount"></b></button>
     <span class="local"><i></i>Local session</span>
     <button id="help" aria-label="Keyboard shortcuts and session info" title="Keyboard shortcuts" data-icon="keys"></button>
   </header>
-  <main>
+  <main inert>
     <section class="prompt">
       <nav aria-label="Choose phrase">
         <button id="prev" aria-label="Previous phrase" data-icon="left"></button>
-        <span>Phrase <b id="number"></b> / 02</span>
+        <b id="number"></b>
         <button id="next" aria-label="Next phrase" data-icon="right"></button>
       </nav>
       <h1 lang="de" id="sentence"></h1>
-      <button id="translation" data-icon="translate" aria-expanded="false"><span>Show translation</span></button>
+      <div class="phraseActions">
+        <button id="translation" data-icon="translate" aria-expanded="false"><span>Show translation</span></button>
+        <button class="star" id="save" aria-label="Save phrase">☆</button>
+      </div>
     </section>
     <div class="tools">
       <div class="switch" role="group" aria-label="Recording mode">
@@ -76,15 +80,50 @@
       <p id="transcript" hidden></p>
       <p id="cue" role="status" hidden></p>
     </section>
+    <footer id="credit"></footer>
   </main>
+  <dialog id="collection" aria-labelledby="libraryTitle">
+    <form method="dialog" class="libraryHeader">
+      <h2 id="libraryTitle">Sentence library</h2>
+      <button aria-label="Close library" data-icon="close"></button>
+    </form>
+    <div id="availability"></div>
+    <input type="search" id="search" autofocus placeholder="Search in German or English" aria-label="Search sentences">
+    <div class="filters">
+      <select id="topic" aria-label="Topic"><option value="">All A1 topics</option></select>
+      <select id="speaker" aria-label="Voice"><option value="">All voices</option></select>
+      <select id="size" aria-label="Sentence length">
+        <option value="">Any length</option>
+        <option value="short">2–3 words</option>
+        <option value="medium">4–5 words</option>
+        <option value="long">6–8 words</option>
+      </select>
+      <select id="kind" aria-label="Practice set">
+        <option value="">All phrases</option>
+        <option value="questions">Questions</option>
+        <option value="saved">★ Saved</option>
+      </select>
+    </div>
+    <div class="libraryInfo">
+      <span id="matches" role="status"></span>
+      <button id="resetFilters">Reset</button>
+      <button id="random">Random phrase</button>
+    </div>
+    <div id="results"></div>
+    <div class="libraryInfo">
+      <small>Choose a phrase to practice this set.</small>
+      <button id="backPage" aria-label="Previous results" data-icon="left"></button>
+      <button id="morePage" aria-label="Next results" data-icon="right"></button>
+    </div>
+  </dialog>
   <dialog id="guide">
     <h2>Practice with Echo</h2>
     <p><strong>Shadow</strong> with headphones. Speak just behind the reference. In <strong>Repeat</strong>, wait for the reference to finish, then speak. A short countdown precedes your turn. The take ends exactly with the reference length. Space cancels early and keeps your previous take.</p>
     <p>Compare plays both voices together. Split L/R puts the reference in your left ear and your take in the right during comparison. Drag on either waveform or click a German word to choose a section. With Word check, matched words use estimated take boundaries. Otherwise check the same time window by ear. Align starts shifts the earlier voice for playback only. Record always uses the full sentence.</p>
     <p>Melody shows pitch relative to each voice’s median. A faint line shows the other voice. Gaps mean no reliable pitch. Volume sliders affect playback. Live monitoring can have a delay. Use headphones.</p>
     <p>Word check sends takes to a recognizer running on this Mac, in memory. Transcripts are estimates. Codex sees only the previewed practice data.</p>
-    <p>R · reference &nbsp; Y · your take &nbsp; C · compare<br>Space · record or stop &nbsp; T · translation<br>← → · change phrase &nbsp; Esc · stop or clear</p>
-    <p>Only the latest take per phrase stays in memory. Refresh to erase. Recordings from Thorsten-Voice Mini, CC0.</p>
+    <p>R · reference &nbsp; Y · your take &nbsp; C · compare<br>Space · record or stop &nbsp; T · translation<br>← → · change phrase &nbsp; Esc · stop or clear<br>L · library &nbsp; B · save phrase</p>
+    <p>Only the latest take per phrase stays in memory. Refresh to erase audio. Saved phrase IDs, filters and your place stay in this browser. The A1 library uses Tatoeba recordings for noncommercial practice. See each sentence for credits. The two demos come from Thorsten-Voice Mini, CC0.</p>
     <form method="dialog"><button>Close</button></form>
   </dialog>
   <dialog id="confirm">

@@ -82,6 +82,15 @@ Collected 25 December 2026. Start with the [research map](../shadowing/README.md
 - [Atlas zur deutschen Alltagssprache](https://www.atlas-alltagssprache.de/runde-1/f14a-c/) — Everyday pronunciation of final -ig varies by region.
 - [The Council of Europe](https://www.coe.int/en/web/common-european-framework-reference-languages/phonological-competence) — CEFR separates articulation and prosody and prioritizes intelligibility.
 
+### A1 sentence selection
+
+- [Start Deutsch 1 word list](https://www.goethe.de/pro/relaunch/prf/de/A1_SD1_Wortliste_02.pdf) and [Deutsch Online A1](https://lernen.goethe.de/deutschonline/A1/PDF/EN/A1_deutschonline_course_vocabulary_1-18_alphabetical.pdf) — Vocabulary guides for the [A1 collection](../shadowing/library.md).
+- [Goethe A1 Anki deck source](https://github.com/patsytau/anki_german_a1_vocab) and [Anki vocabulary cards](https://ankiweb.net/shared/info/207285542) — Candidate vocabulary resources. The first uses synthesized speech.
+- [Book2 German lessons](https://www.goethe-verlag.com/learn-german-online.html) and [terms](https://www.goethe-verlag.com/agb.php) — An alternative organized by situation.
+- [Tatoeba German export](https://downloads.tatoeba.org/exports/per_language/deu/) and [English export](https://downloads.tatoeba.org/exports/per_language/eng/) — Sentence authors, translation links, tags and recording metadata for the December 19 snapshot.
+- [Tatoeba FAQ](https://en.wiki.tatoeba.org/articles/show/faq) — Download etiquette and credit requirements for [CC BY 2.0 FR text](https://creativecommons.org/licenses/by/2.0/fr/). The selected recordings use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) or [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
+- [Python miniaudio](https://pypi.org/project/miniaudio/) — Decoded German MP3s to mono 16 kHz PCM for local recognition.
+
 ### Speech recordings and usage rights
 
 - [Thorsten-Voice 2025.12 Mini](https://huggingface.co/datasets/Thorsten-Voice/TV-24kHz-2025.12-Neutral-FT-Mini) — Sixty short CC0 German clips and transcripts offer a small starter corpus.

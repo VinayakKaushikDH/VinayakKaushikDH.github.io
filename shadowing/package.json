@@ -4,8 +4,11 @@
   "type": "module",
   "scripts": {
     "dev": "node server.js",
+    "library:install": "node library/install.js",
+    "library:verify": "node library/install.js --verify",
     "test": "node --test test.js",
-    "test:browser": "node browser-test.js"
+    "test:browser": "node browser-test.js",
+    "test:library": "node library-browser-test.js"
   },
   "devDependencies": {
     "playwright": "1.58.2"

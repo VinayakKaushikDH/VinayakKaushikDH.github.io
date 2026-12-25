@@ -2,6 +2,14 @@
 
 Keep the latest entry first. For each working session, record what changed, how it was checked, what is unresolved and the next useful test. Keep recordings, personal results and private paths outside this public repository.
 
+## 2026-12-25 · A1 library installed
+
+**Changed.** Added [3,421 sentences](library.md) from six Tatoeba speakers, with English translations, source credits and word timings. Selected 37 starters. **L** opens bilingual search. Choose a result to practice the filtered set. **B** saves the phrase locally. The app remembers your place and keeps recordings in memory. The two demo questions still work without downloads.
+
+**Checked.** All 3,421 MP3s passed digest checks and decoded in Chromium with the expected duration, usable signal and final timing in range. Mixed stereo guides down to mono for consistent playback and analysis. Tested a fresh empty cache and a three-file install. Seven Node tests, both browser suites and ESLint passed. Browser checks included a simulated microphone, simultaneous comparison, filtered navigation, saved phrases, reloading and a mobile viewport.
+
+**Open.** Check the starter set through headphones. Listen for clipped sounds when selecting a word, uneven guide levels and unnatural translations. Record the sentence ID with any issue. Vocabulary screening and automatic timing leave room for errors.
+
 ## 2026-12-25 · First prototype accepted
 
 The learner approved Echo as a first proof of concept. Preserve the two demo questions and the tested recording and comparison controls. The next priority is a large A1 German sentence library with clear recordings, matching text and usable synchronization. Evaluate Anki decks alongside other sources. Keep a record of where each sentence and recording came from.

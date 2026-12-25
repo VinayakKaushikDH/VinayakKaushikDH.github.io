@@ -6,14 +6,20 @@
 npm --prefix shadowing run dev
 ```
 
+## Choose a practice set
+
+The [A1 library](library.md) has 3,421 German recordings with English translations and estimated word timings. The recordings are installed in this workspace. On a fresh checkout, run `npm --prefix shadowing run library:install` once before starting Echo. The full collection is for noncommercial practice. Two demo questions work without a download.
+
+Press **L** and choose **First conversations** under topics. Pick a sentence to practice just those 37. The arrows move through the filtered results. Press **B** to save a phrase. To review favorites across topics, open the library, reset the filters and choose **★ Saved**. This browser remembers your place, filters and saved IDs.
+
 ## Try the trainer
 
-1. Put on headphones. **R** plays the reference. Click a German word to isolate it. **T** reveals the translation. The arrows switch between two [Thorsten-Voice Mini](sample-check.md) questions.
+1. Put on headphones. **R** plays the reference. Click a German word to isolate it. **T** reveals the translation. Use **Esc** to clear the selection.
 2. Choose **Shadow** to speak along, or **Repeat** to wait for the reference to finish. Press **Space** and allow microphone access. Watch the countdown. Recording stops at exactly the reference length in both modes. Space during capture cancels the attempt and keeps your previous take.
 3. **C** plays both voices together. **Y** plays yours alone. Use the sliders to balance them. **Split L/R** places the guide on the left and you on the right during comparison. In Shadow the guide gets quieter automatically. **Hear myself** optionally feeds the live mic to headphones. Keep the volume low and turn monitoring off if you hear a distracting delay.
 4. Drag across the waveforms and press **C**. Use **Loop** to repeat the section. **Align starts** delays the earlier voice for comparison within the same window. The end may move out of view. Switch back for the full recording.
 5. Turn on **Melody**. Each bright line shows pitch relative to that voice’s median. A faint line shows the other voice. Listen to the rise on _hören_. Use **Hear it** to replay the suggested focus. A blank stretch means the pitch estimate was unavailable.
-6. Delete the latest take with the trash button or refresh to clear both takes. The trainer keeps one take per phrase in memory.
+6. Delete the latest take with the trash button or refresh to clear all takes. The trainer keeps one take per phrase in memory.
 
 ## Word check and Codex
 
@@ -29,7 +35,7 @@ The tracks use independent vertical scales. Acoustic measurements are approximat
 
 ## Run the checks
 
-From `shadowing/`, run `npm test` for the measurement and server checks. For the browser test, run `npm ci`, `npx playwright install chromium` if needed, then `npm run test:browser`. It uses a simulated microphone and stubbed recognition and coaching. Set `PORT` to change the dev server port.
+From `shadowing/`, run `npm test` for the catalog, measurement and server checks. Run `npm ci`, `npx playwright install chromium` if needed, then `npm run test:browser` and `npm run test:library`. The tests use a simulated microphone. The demo test stubs recognition and coaching. Set `PORT` to change the dev server port.
 
 ## A follow-up exercise for new recordings
 
