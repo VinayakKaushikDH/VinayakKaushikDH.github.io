@@ -4,7 +4,7 @@
 
 Looped is an interactive web story about the patterns that shape a person’s experience.
 
-The repository also hosts [Echo, a local German pronunciation trainer](shadowing/README.md), in `shadowing/`. The static deployment requirements below apply to Looped.
+The repository also hosts [Echo, a German pronunciation trainer](shadowing/README.md). GitHub Pages serves the browser app from `site/echo/`. The optional local server and tests live in `shadowing/`.
 
 ## Core Capabilities
 

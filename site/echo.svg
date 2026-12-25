@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <defs>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".44" numOctaves="3" seed="23" result="paper"/>
+      <feDisplacementMap in="SourceGraphic" in2="paper" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+      <feComposite in2="paper" operator="arithmetic" k1=".65" k2=".66" k3="0" k4="0"/>
+    </filter>
+    <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+      <circle cx="3" cy="3" r="2.55" fill="#261d18"/>
+    </pattern>
+    <g id="wave" fill="none" stroke="#15110f" stroke-width="2.5">
+      <path d="M0 0 C75 12 94 -16 123 -26 S185 45 222 48 S298 -142 365 -180 S460 154 517 200 S619 -100 675 -88 S740 32 780 24 S835 -21 876 0"/>
+      <path d="M0 0 C75 10 94 -28 123 -34 S185 64 222 56 S298 -181 365 -192 S460 197 517 206 S619 -125 675 -92 S740 45 780 32 S835 -23 876 0"/>
+    </g>
+    <g id="band">
+      <use href="#wave"/>
+      <use href="#wave" transform="translate(-5 4)"/>
+      <use href="#wave" transform="translate(-10 8)"/>
+      <use href="#wave" transform="translate(-15 12)"/>
+    </g>
+    <g id="echo">
+      <use href="#band"/>
+      <use href="#band" transform="translate(-20 16)"/>
+      <use href="#band" transform="translate(-40 32)"/>
+      <use href="#band" transform="translate(-60 48)"/>
+      <use href="#band" transform="translate(-80 64)"/>
+    </g>
+  </defs>
+  <g filter="url(#ink)">
+    <circle cx="318" cy="235" r="216" fill="#ff2f0a"/>
+    <circle cx="570" cy="353" r="216" fill="url(#dots)"/>
+    <g transform="translate(101 265) scale(.82 1)">
+      <use href="#echo"/>
+      <use href="#echo" transform="translate(0 76) scale(1 -1)"/>
+    </g>
+  </g>
+</svg>

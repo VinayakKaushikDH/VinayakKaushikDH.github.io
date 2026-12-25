@@ -1,8 +1,10 @@
 # From the top of my head
 
-Preview the public site from the repository root with `python3 -m http.server 8046 --bind 127.0.0.1 --directory site`. Open [the homepage](http://127.0.0.1:8046/) or [Looper](http://127.0.0.1:8046/looper/).
+Preview the public site from the repository root with `python3 -m http.server 8046 --bind 127.0.0.1 --directory site`. Open [the homepage](http://127.0.0.1:8046/), [Looper](http://127.0.0.1:8046/looper/) or [Echo](http://127.0.0.1:8046/echo/).
 
 GitHub Actions publishes `site/` to [GitHub Pages](https://vinayakkaushikdh.github.io/) when changes to that folder or the deployment workflow reach `main`. There is no build step. Add each experiment in its own folder with an `index.html` and link to it from the homepage. Future posts can live under `site/blog/`.
+
+[Echo](https://vinayakkaushikdh.github.io/echo/) is a German shadowing trainer. Recordings of your voice stay in the browser. See the [practice guide](docs/shadowing/README.md) for local Word check and [credits and reuse](docs/shadowing/library.md#credits-and-reuse) for the noncommercial A1 audio collection.
 
 The [local lab](lab/README.md) serves the same Looper file at `/story` alongside experimental studies and feedback tools.
 

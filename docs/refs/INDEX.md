@@ -120,6 +120,10 @@ Collected 25 December 2026. Start with the [research map](../shadowing/README.md
 - [Audacity latency compensation](https://github.com/audacity/audacity-support/blob/main/troubleshooting/solving-recording-problems/latency-compensation.md) — Measure and verify round-trip delay with recorded clicks.
 - [Audacity recording troubleshooting](https://manual.audacityteam.org/man/faq_recording_troubleshooting.html) — Distinguish a fixed offset from progressive drift.
 
+### Hosting
+
+- [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) — Check published size and bandwidth before expanding the reference audio library.
+
 ### Browser capture and playback
 
 - [MDN AudioContext.outputLatency](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/outputLatency) — The browser estimates output delay alone.

@@ -10,9 +10,9 @@ Prerequisites: a modern browser and any static file server for local development
 
 ## German trainer
 
-Run `npm --prefix shadowing run dev` from the repository root with Node 22. [Echo](shadowing/README.md) runs independently of the lab and Pages. Optional [Word check](shadowing/README.md#word-check) uses a local Vosk installation. Practice and analysis run locally.
+[Echo](shadowing/README.md) shares its browser code, [A1 catalog](shadowing/library.md) and licensed reference audio between Pages and the local server. Pages serves `site/echo/` directly. Keep learner recordings, speech models and candidate clips outside `site/`.
 
-Run `npm --prefix shadowing run library:install` on a fresh checkout and restart Echo. The [A1 catalog](shadowing/library.md) lives in the repo. Its recordings live in the ignored workspace cache. Without them Echo opens the two demos.
+Run `npm --prefix shadowing run dev` from the repository root with Node 22 for local practice. Only this loopback server injects a session token for optional [Word check](shadowing/README.md#word-check). The public app downloads reference audio on demand and keeps microphone audio in the tab.
 
 ## Browser lab
 

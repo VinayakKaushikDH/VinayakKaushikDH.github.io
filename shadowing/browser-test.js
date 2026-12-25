@@ -10,7 +10,7 @@ const server = trainer(async pcm => {
 })
 const browser = await chromium.launch({ args: [
   "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
-  "--use-file-for-fake-audio-capture=" + resolve("public/38.wav"),
+  "--use-file-for-fake-audio-capture=" + resolve("../site/echo/38.wav"),
 ] })
 try {
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve))

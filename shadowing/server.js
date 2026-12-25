@@ -1,10 +1,10 @@
-import { cache, digest, installed, readCatalog } from "./library/catalog.js"
+import { webRoot, recordings, digest, installed, readCatalog } from "./library/catalog.js"
 import { createServer } from "node:http"
 import { randomUUID } from "node:crypto"
 import { spawn } from "node:child_process"
 import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
-import { phrases } from "./public/practice.js"
+import { phrases } from "../site/echo/practice.js"
 
 const catalog = readCatalog()
 const entries = installed(catalog)
@@ -13,7 +13,7 @@ const library = JSON.stringify({ total: catalog.length, entries: entries.map(({s
 
 const files = new Map([
   ["/", "text/html"], ["/icon.svg", "image/svg+xml"], ["/style.css", "text/css"], ["/app.js", "text/javascript"],
-  ["/library.js", "text/javascript"], ["/analysis.js", "text/javascript"], ["/practice.js", "text/javascript"], ["/capture.js", "text/javascript"],
+  ["/catalog.js", "text/javascript"], ["/library.js", "text/javascript"], ["/analysis.js", "text/javascript"], ["/practice.js", "text/javascript"], ["/capture.js", "text/javascript"],
   ...phrases.map(p => ["/" + p.id + ".wav", "audio/wav"]),
 ])
 
@@ -51,15 +51,15 @@ export function trainer(transcribe = recognize) {
       }
       if (req.method === "GET" && tracks.has(req.url)) {
         const row = tracks.get(req.url)
-        const bytes = await readFile(new URL(row.id + ".mp3", cache))
+        const bytes = await readFile(new URL(row.id + ".mp3", recordings))
         if (digest(bytes) !== row.sha256) return fail(409)
         return res.writeHead(200, { "Content-Type":"audio/mpeg" }).end(bytes)
       }
       if (req.method === "GET" && files.has(req.url)) {
         const path = req.url === "/" ? "/index.html" : req.url
-        const file = await readFile(new URL("./public" + path, import.meta.url))
+        const file = await readFile(new URL("." + path, webRoot))
         res.writeHead(200, { "Content-Type": files.get(req.url) })
-        return res.end(req.url === "/" ? file.toString().replace("SESSION_TOKEN", token) : file)
+        return res.end(req.url === "/" ? file.toString().replace("<!-- local-session -->", '<meta name="session" content="' + token + '">') : file)
       }
       if (req.method !== "POST" || req.url !== "/words") return fail(404)
       if (req.headers.origin !== "http://" + host || req.headers["x-session"] !== token) return fail(403)

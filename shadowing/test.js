@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { measure } from "./public/practice.js"
-import { voiceGain, melody, wordMatches, focusFor } from "./public/analysis.js"
+import { measure } from "../site/echo/practice.js"
+import { voiceGain, melody, wordMatches, focusFor } from "../site/echo/analysis.js"
 import { readCatalog, digest } from "./library/catalog.js"
 import { trainer } from "./server.js"
 

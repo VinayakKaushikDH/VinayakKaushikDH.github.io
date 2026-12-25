@@ -1,6 +1,8 @@
 # German shadowing and pronunciation trainer
 
-**Echo** is a local proof of concept. Run it from the repository root with Node 22 and open [127.0.0.1:8048](http://127.0.0.1:8048). Basic practice needs only Node and a browser. Word check is optional. All practice and analysis run locally.
+[Open Echo on GitHub Pages](https://vinayakkaushikdh.github.io/echo/) and allow microphone access when you want to record. The public app downloads each reference as needed. Your voice stays in this tab. The browser handles waveform, timing and pitch comparisons.
+
+For offline practice or optional Word check, run this from the repository root with Node 22 and open [127.0.0.1:8048](http://127.0.0.1:8048).
 
 ```sh
 npm --prefix shadowing run dev
@@ -8,7 +10,7 @@ npm --prefix shadowing run dev
 
 ## Choose a practice set
 
-The [A1 library](library.md) has 3,421 German recordings with English translations and estimated word timings. The recordings are installed in this workspace. On a fresh checkout, run `npm --prefix shadowing run library:install` once before starting Echo. The full collection is for noncommercial practice. Two demo questions work without a download.
+The [A1 library](library.md) has 3,421 German recordings with English translations and estimated word timings. The repository includes all reference clips for noncommercial practice.
 
 Press **L** and choose **First conversations** under topics. Pick a sentence to practice just those 37. The arrows move through the filtered results. Press **B** to save a phrase. To review favorites across topics, open the library, reset the filters and choose **★ Saved**. This browser remembers your place, filters and saved IDs.
 
@@ -23,7 +25,7 @@ Press **L** and choose **First conversations** under topics. Pick a sentence to 
 
 ## Word check
 
-**Word check** is an opt-in for this tab. The browser sends the current take and subsequent takes as mono 16 kHz PCM to the loopback server. A [German Vosk model](https://alphacephei.com/vosk/models) returns a transcript and approximate word boundaries. Echo keeps audio in memory. Toggle the check off to stop future requests.
+**Word check** is available only through the local server. Enable it for the current tab. The browser sends the current take and subsequent takes as mono 16 kHz PCM to the loopback server. A [German Vosk model](https://alphacephei.com/vosk/models) returns a transcript and approximate word boundaries. Echo keeps audio in memory. Toggle the check off to stop future requests.
 
 Click a matched word to hear both versions start together. Cyan bars show reference durations and coral bars show estimated durations in your take. A dash means no confident match. Those buttons use the same timeline section on both tracks. A recognition miss alone says little about pronunciation.
 
@@ -34,6 +36,8 @@ The tracks use independent vertical scales. Acoustic measurements are approximat
 ## Run the checks
 
 From `shadowing/`, run `npm test` for the catalog, measurement and server checks. Run `npm ci`, `npx playwright install chromium` if needed, then `npm run test:browser` and `npm run test:library`. The tests use a simulated microphone. The demo test stubs recognition. Set `PORT` to change the dev server port.
+
+To check the static app, [preview the site](../../README.md) and run `ECHO_URL=http://127.0.0.1:8046/echo/ npm run test:library` from `shadowing/`. The test blocks requests other than GETs under the supplied URL and checks recording, comparison and library navigation.
 
 ## A follow-up exercise for new recordings
 

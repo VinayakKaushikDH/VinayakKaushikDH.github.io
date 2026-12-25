@@ -1,13 +1,13 @@
 import { mkdir, readFile, writeFile, rename } from "node:fs/promises"
 import { setTimeout as pause } from "node:timers/promises"
-import { cache, digest, readCatalog } from "./catalog.js"
+import { recordings, digest, readCatalog } from "./catalog.js"
 
 const catalog = readCatalog()
 const verify = process.argv.includes("--verify")
-await mkdir(cache, { recursive:true })
+await mkdir(recordings, { recursive:true })
 let existing = 0, downloaded = 0, failed = 0
 for (const { id, sha256 } of catalog) {
-  const file = new URL(id + ".mp3", cache)
+  const file = new URL(id + ".mp3", recordings)
   const bytes = await readFile(file).catch(error => {
     if (error.code !== "ENOENT") throw error
   })
@@ -28,7 +28,7 @@ for (const { id, sha256 } of catalog) {
     if (!response.ok) throw new Error("HTTP " + response.status)
     const audio = Buffer.from(await response.arrayBuffer())
     if (digest(audio) !== sha256) throw new Error("Recording has changed since alignment")
-    const tmp = new URL(id + ".part", cache)
+    const tmp = new URL(id + ".part", recordings)
     await writeFile(tmp, audio)
     await rename(tmp, file)
     downloaded++

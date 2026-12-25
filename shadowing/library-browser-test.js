@@ -3,24 +3,39 @@ import assert from "node:assert/strict"
 import { resolve } from "node:path"
 import { trainer } from "./server.js"
 
-const server = trainer()
+const pages = process.env.ECHO_URL
+const server = pages ? null : trainer()
 const browser = await chromium.launch({ args: [
   "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
-  "--use-file-for-fake-audio-capture=" + resolve("public/38.wav"),
+  "--use-file-for-fake-audio-capture=" + resolve("../site/echo/38.wav"),
 ] })
 try {
-  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve))
+  if (server) await new Promise(resolve => server.listen(0, "127.0.0.1", resolve))
   const page = await browser.newPage({ viewport: {width:1350,height:940} })
-  page.setDefaultTimeout(7500)
+  page.setDefaultTimeout(pages ? 15000 : 7500)
   const errors = []
   page.on("pageerror", e => { console.error(e); errors.push(e.message) })
   page.on("console", msg => { if (msg.type()==="error") console.error(msg.text()) })
   const screenshot = async name => {
     if (process.env.SHOTS) await page.screenshot({path:resolve(process.env.SHOTS,name+".png"),fullPage:true})
   }
-  await page.goto("http://127.0.0.1:" + server.address().port)
+  if (pages) {
+    await page.route("**/*", route => {
+      const request = route.request()
+      if (request.method() === "GET" && request.url().startsWith(pages)) return route.continue()
+      errors.push(request.method() + " " + request.url())
+      return route.abort()
+    })
+  }
+  await page.goto(pages || "http://127.0.0.1:" + server.address().port)
   await page.waitForSelector("main:not([inert]) #record:enabled")
-  const rows = await page.evaluate(async () => (await (await fetch("/library")).json()).entries)
+  assert.equal(await page.isVisible("#words"), !pages)
+  const rows = await page.evaluate(async pages => {
+    if (!pages) return (await (await fetch("./library")).json()).entries
+    const { parseCatalog } = await import("./catalog.js")
+    return parseCatalog(await (await fetch("./a1.tsv")).text())
+  }, !!pages)
+  if (pages) assert(rows.length >= 3000)
   if (rows.length === 0) {
     assert.match(await page.textContent("#number"),/Demo/)
     console.log("Demo fallback passed. Install the library to test A1 playback.")
@@ -84,7 +99,7 @@ try {
     console.log(rows.length, "entries, filter, saved, reload, attribution, playback and mobile checks passed.")
     if (process.env.DECODE_ALL) {
       const bad = await page.evaluate(async rows => {
-        const { prepareGuide } = await import("/analysis.js")
+        const { prepareGuide } = await import("./analysis.js")
         const ctx=new OfflineAudioContext(1,1,48000)
         const failed=[]
         let n=0
@@ -92,7 +107,7 @@ try {
           while (n<rows.length) {
             const row=rows[n++]
             try {
-              const res=await fetch("/audio/"+row.id+".mp3")
+              const res=await fetch("./audio/"+row.id+".mp3")
               const audio=prepareGuide(ctx,await ctx.decodeAudioData(await res.arrayBuffer()))
               const ms=audio.duration*1000
               if(Math.abs(row.ms-ms)>70 || row.times.at(-1)>ms+10 || audio.numberOfChannels!==1 || !audio.getChannelData(0).some(sample=>Math.abs(sample)>.01)) failed.push([row.id,row.ms,ms,row.times.at(-1),audio.numberOfChannels])
@@ -109,5 +124,5 @@ try {
   assert.deepEqual(errors,[])
 } finally {
   await browser.close()
-  server.close()
+  server?.close()
 }
