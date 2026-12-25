@@ -1,0 +1,16 @@
+# Shadowing progress
+
+Keep the latest entry first. For each working session, record what changed, how it was checked, what is unresolved and the next useful test. Keep recordings, personal results and private paths outside this public repository.
+
+## 2026-12-25 · Initial research
+
+**Status.** Research complete for the first discussion. No app, dependencies, public page or deployment changes. Start with the [research map](README.md).
+
+- Reviewed the project and the supplied German results screenshot. Compared the [practice tools](practice.md) with the [learning evidence](learning-evidence.md). Consulted Fluent Forever's written guidance and German lesson descriptions. Full video content was unavailable. Some studies were accessible only as abstracts.
+- Collected [German exercises and sources](german.md). Verified the formats, levels and quiet margins of [two CC0 speech previews](sample-check.md) with FFmpeg and a separate calculation on decoded samples. The clips still need a listening check.
+- Investigated [stacked waveforms](audio.md) and [Codex CLI capabilities](codex.md). Inspected installed CLI flags. No model invocation, microphone recording, device calibration, browser prototype or learner evaluation took place.
+- Checked the publishing boundary. The [Pages workflow](../../.github/workflows/pages.yml) publishes only `site/`. The [existing lab](../../lab/README.md) already uses local Node and browser tests. A sibling app outside `site/` could keep its server and dependencies independent. This remains a recommendation.
+
+**Open decisions.** Which German variety and everyday situations matter most? Which sounds or phrases already feel difficult? Is hosted Codex analysis of selected text and timing acceptable, or must inference also stay on the Mac? Does a visible numeric score help more than a replay cue? No learner profile, model provider or grading rule has been chosen.
+
+**Next useful test.** Listen to clips 35 and 38. Try the [Audacity routine](audio.md#try-it-in-audacity) on one of them with headphones. Compare a solo take and a shadowed take. Identify one change by ear, then see whether the linked waveforms make it quicker to find. Save personal results privately. Record only the workflow findings here.

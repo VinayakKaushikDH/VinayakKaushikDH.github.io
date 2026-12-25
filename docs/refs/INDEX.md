@@ -20,22 +20,129 @@ Before deciding tier, ask:
   - Does this source have more to say than one line can hold?
   - Will I need to quote or re-read specific sections of this later?
 
-Before touching this index, answer the gardener questions from CLAUDE.md.
+Before touching this index, answer the gardener questions from AGENTS.md.
 The organisation below is mine to change. If a grouping has grown wrong, I fix it here.
 -->
 
-## Gardener Notes
+## German shadowing
 
-<!-- Meta-commentary about this index: reorganisations I've done, patterns I've noticed,
-     things that need attention, groupings I'm unsure about. This is where I think out loud
-     about the index itself — not references, but notes about the references.
+Collected 25 December 2026. Start with the [research map](../shadowing/README.md). The learner supplied a Speaking Monkey screenshot of a German attempt. [Practice tools](../shadowing/practice.md) records the relevant interactions without publishing the image or personal scores.
 
-     Before leaving: is there anything worth recording here about the current state of the index?
-     A grouping that's drifting? An entry that seems out of place? Write it here so future-me
-     doesn't have to re-notice it. -->
+### Sentence practice and scoring
 
-- _2026-07-23 — References index initialised. No entries yet._
+- [Speaking Monkey](https://speakingmonkey.com/) — Read a sentence and explore word feedback.
+- [Speaking Monkey scoring](https://speakingmonkey.com/about) — A native reading calibrates the service’s interpretation of Azure results.
+- [Speaking Monkey terms](https://speakingmonkey.com/terms) — Practice materials and recordings have reuse restrictions.
+- [Azure pronunciation assessment](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-pronunciation-assessment) — Syllable and prosody support depend on locale.
+- [Speaking Monkey practice guides](https://speakingmonkey.com/practice) — Language-specific listening and exercise guides.
+- [Speaking Monkey roadmap](https://speakingmonkey.com/roadmap) — Distinguishes shipped features from scoring experiments.
 
----
+### Fluent Forever lessons and techniques
 
-<!-- Reference groupings go below. The agent decides and revises the structure. -->
+- [Fluent Forever channel](https://www.youtube.com/@FluentForeverApp/videos) — The learner’s starting point for pronunciation advice.
+- [German lesson index](https://blog.fluent-forever.com/german-resources/) — Three lessons connect sounds and spelling.
+- [German consonants and IPA](https://www.youtube.com/watch?v=mzrLZi6fipA) — First video in the German series.
+- [German vowels and IPA](https://www.youtube.com/watch?v=kEHfUKJ_yms) — Second video in the series.
+- [German spelling](https://www.youtube.com/watch?v=Pg2NMEONKxk) — Third video connects sounds to writing.
+- [German course](https://fluent-forever.com/learn-german/) — Practice hearing contrasts early.
+- [Pronunciation cards](https://help.fluent-forever.com/hc/en-us/articles/44813800002075-What-types-of-cards-can-I-create-in-the-app) — Minimal pairs use an audio choice and feedback.
+- [German word challenges](https://blog.fluent-forever.com/hard-german-words/) — An informal English-speaker survey suggests possible contrasts.
+- [Shadowing advice](https://blog.fluent-forever.com/hitting-the-right-notes-how-and-why-to-learn-an-accent/) — Compare practice with and without a transcript.
+- [Back-chaining](https://blog.fluent-forever.com/hard-to-pronounce-words/) — Start with an ending and work back toward the whole word.
+- [Trainer overview](https://www.youtube.com/watch?v=CmmYr0l6hbA) — Background on the older Anki trainers.
+- [Ear training flashcards](https://blog.fluent-forever.com/ear-training-flashcards/) — Explains the listening and answer format.
+
+### Shadowing and transfer
+
+- [Source note on the 44-study review](2026-12-25-shadowing-review.md) — Why delayed repetition and simultaneous shadowing need separate labels.
+- [Whitworth and Rose, 2025](https://doi.org/10.1080/29984475.2025.2546827) — Review of 44 studies finds more support for prosody than individual sounds.
+- [Foote and McDonough, 2017](https://doi.org/10.1075/jslp.3.1.02foo) — Eight weeks of dialogue practice with separate imitation and unrehearsed speech ratings.
+- [Alfaifi and Rahman, 2026](https://doi.org/10.3389/fnhum.2026.2018778) — Synthetic models improved immediate acoustic imitation of the same items.
+- [Uchihara et al., 2025](https://doi.org/10.1017/S0272263125100879) — Meta-analysis of varied listening practice and transfer across voices and contexts.
+- [Uchihara et al., 2024](https://doi.org/10.1017/S0142716424000195) — Production gains after listening practice are less certain for unfamiliar items.
+- [Saito and Chen, 2026](https://doi.org/10.1017/S0272263125101447) — Spaced listening practice helped learners retain a vowel contrast.
+
+### German pronunciation experiments
+
+- [Sippel et al., 2026](https://doi.org/10.1075/jslp.26036.sip) ([abstract](https://benjamins.com/catalog/jslp.26036.sip)) — Initial accuracy mattered for learning to hear two German vowel contrasts.
+- [Stratton on fricatives, 2025](https://doi.org/10.1075/jslp.24020.str) — Explicit German consonant instruction improved acoustic and accent outcomes.
+- [Stratton on perception, 2025](https://doi.org/10.1016/j.wocn.2024.101370) ([article](https://www.sciencedirect.com/science/article/pii/S0095447024000767)) — Articulation practice helped learners hear German sound contrasts.
+- [Prosody and sound training, 2023](https://www.mdpi.com/2226-471X/8/1/74) — German prosody and consonant training showed uneven transfer across skills.
+- [Niebuhr et al., 2017](https://doi.org/10.1075/ijlcr.3.2.07nie) — Simple pitch diagrams helped Danish learners produce German intonation.
+- [De Paolis, Lorenzen and Baumann (2026)](https://www.isca-archive.org/speechprosody_2026/paolis26_speechprosody.pdf) — German and Italian speakers differed in how they marked corrections.
+- [Sonsaat-Hegelheimer, Levis and Yildirim (2026)](https://benjamins.com/catalog/jslp.25038.son) — Spelling sometimes interfered with German final devoicing.
+
+### German teaching and variation
+
+- [Goethe’s Laute(r) bitte!](https://www.goethe.de/resources/files/pdf354/gi_lauter_bitte-v2.pdf) — Chapter 3 explains vowel length, articulation, stress and teaching cues.
+- [Goethe’s online trainer](https://www.goethe.de/de/spr/ueb/ast.html) — The trainer moves from listening to speaking and then to unfamiliar words.
+- [Goethe pronunciation tutorials](https://www.goethe.de/prj/dlp/de/unterrichtsmaterial/aussprachetutorials) — The topic list covers rhythm, melody, consonants and vowels.
+- [Halle pronunciation dictionary](https://pressemitteilungen.pr.uni-halle.de/index.php?modus=pmanzeige&pm_id=5443) — Halle’s DAD provides phonetic forms and word stress.
+- [DAD introduction](https://dad.sprechwiss.uni-halle.de/dokuwiki/lib/exe/fetch.php/about/dad_0_einf%C3%BChrung.pdf) — DAD documents Standard German in Germany.
+- [Atlas zur deutschen Alltagssprache](https://www.atlas-alltagssprache.de/runde-1/f14a-c/) — Everyday pronunciation of final -ig varies by region.
+- [The Council of Europe](https://www.coe.int/en/web/common-european-framework-reference-languages/phonological-competence) — CEFR separates articulation and prosody and prioritizes intelligibility.
+
+### Speech recordings and usage rights
+
+- [Thorsten-Voice 2025.12 Mini](https://huggingface.co/datasets/Thorsten-Voice/TV-24kHz-2025.12-Neutral-FT-Mini) — Sixty short CC0 German clips and transcripts offer a small starter corpus.
+- [Thorsten-Voice collection](https://www.thorsten-voice.de/en/about/recordings/) — The catalog distinguishes neutral, emotional and Hessian recordings.
+- [Thorsten-Voice 2022.10 release](https://zenodo.org/records/7265581) — The larger neutral CC0 set contains over 12,000 German phrases.
+- [Tatoeba downloads](https://tatoeba.org/en/downloads) — The audio index gives recording IDs, licenses and attribution URLs.
+- [Tatoeba terms §6](https://tatoeba.org/en/terms_of_use) — Text and audio can have different license conditions.
+- [IDS Database for Spoken German](https://dgd.ids-mannheim.de/DGD2Web/jsp/Welcome.jsp) — Registered users can investigate conversations and regional varieties.
+- [IDS archive access](https://agd.ids-mannheim.de/datenbanken.shtml) — IDS documents the registration process for spoken German data.
+- [Preview rows for clips 35–38](https://datasets-server.huggingface.co/rows?dataset=Thorsten-Voice%2FTV-24kHz-2025.12-Neutral-FT-Mini&config=default&split=train&offset=34&length=4) — WAV previews and transcripts for the sample check.
+- [FFmpeg filters](https://ffmpeg.org/ffmpeg-filters.html) — Silence thresholds and volume measurements.
+
+### Feedback and assessment
+
+- [Olson and Offerman, 2020](https://doi.org/10.1075/jslp.20005.ols) — Visual training targeted one specific timing property of Spanish consonants.
+- [Ngo et al., 2024](https://doi.org/10.1017/S0958344023000113) — Meta-analysis of automatic speech recognition for English pronunciation practice.
+- [McCrocklin and Levis, 2025](https://doi.org/10.1017/S0261444825100852) — Recognition provides indirect evidence of intelligibility and limited diagnosis.
+- [Fischer et al. (2026), visualizing intonation](https://doi.org/10.1016/j.specom.2026.103391) — Three studies favor stylized contours with sparse emphasis.
+- [Wesolek et al. (2025), P&P poster](https://home.uni-leipzig.de/pundp2025/pdf/P%26P_2025_book-of-abstracts.pdf#page=124) — Whisper made more word errors on L2 German in a small read-speech sample.
+- [Dong et al. (2026), speech model ratings](https://www.isca-archive.org/interspeech_2026/dong26c_interspeech.pdf) — Human agreement differed between sentence and speaker averages in L2 English.
+
+### Audacity
+
+- [Audacity playback](https://manual.audacityteam.org/man/playback.html) — Loop selections and isolate individual tracks.
+- [Audacity overdubbing](https://manual.audacityteam.org/man/tutorial_multi_track_overdubbing.html) — Record on a fresh track while hearing the original.
+- [Selecting Audacity audio](https://manual.audacityteam.org/man/audacity_selection.html) — Audition the same interval across multiple tracks.
+- [Audacity latency compensation](https://github.com/audacity/audacity-support/blob/main/troubleshooting/solving-recording-problems/latency-compensation.md) — Measure and verify round-trip delay with recorded clicks.
+- [Audacity recording troubleshooting](https://manual.audacityteam.org/man/faq_recording_troubleshooting.html) — Distinguish a fixed offset from progressive drift.
+
+### Browser capture and playback
+
+- [MDN AudioContext.outputLatency](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/outputLatency) — The browser estimates output delay alone.
+- [MDN getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) — Localhost supports microphone capture with permission.
+- [MDN MediaStreamTrack.getSettings](https://developer.mozilla.org/en-US/docs/Web/API/MediaStreamTrack/getSettings) — Check active capture settings after requesting constraints.
+- [MDN AudioBufferSourceNode.start](https://developer.mozilla.org/en-US/docs/Web/API/AudioBufferSourceNode/start) — Schedule reference playback in context time.
+- [MDN AudioWorklet currentFrame](https://developer.mozilla.org/en-US/docs/Web/API/AudioWorkletGlobalScope/currentFrame) — Locate captured blocks in the audio render timeline.
+- [MDN MediaRecorder dataavailable](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder/dataavailable_event) — Chunk intervals can vary and mislead timing estimates.
+- [MDN HTMLMediaElement.preservesPitch](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/preservesPitch) — Slow listening can retain pitch.
+- [Web Audio buffer playback](https://www.w3.org/TR/webaudio/#dom-audiobuffersourcenode-playbackrate) — Buffer playback rate affects pitch and duration.
+- [MDN SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) — Some implementations transmit speech for recognition by default.
+
+### Local speech analysis
+
+- [Praat silence detection](https://praat.org/manual/Sound__To_TextGrid__silences____.html) — Intensity and minimum interval settings affect pause labels.
+- [Trouvain et al. (2016), IFCASL](https://www.coli.uni-saarland.de/moebius/documents/trouvain_etal_lrec2016.pdf) — German and French learner speech exposes alignment errors and audible pauses.
+- [Praat filtered autocorrelation](https://praat.org/manual/pitch_analysis_by_filtered_autocorrelation.html) — Pitch tracking depends on voicing decisions, range and octave costs.
+- [whisper.cpp](https://github.com/ggml-org/whisper.cpp) — Run multilingual transcription locally and check model resource needs.
+- [German MFA acoustic model v3](https://mfa-models.readthedocs.io/en/latest/acoustic/German/German%20MFA%20acoustic%20model%20v3_0_0.html) — Align checked transcripts with the matching dictionary and inspect mismatches.
+
+### German assessment candidates
+
+- [German Phoneme Validator](https://github.com/SergejKurtasch/german-phoneme-validator) — Candidate pairs and caller-supplied timestamps.
+- [German phoneme models](https://huggingface.co/SergejKurt/german-phoneme-models) — The model repository did not document validation results.
+- [Marburg Pronunciation Matters](https://www.uni-marburg.de/de/fb09/igs/arbeitsgruppen/dafz/forschung/forschungsprojekte/pronunciation-matters) — German learner corpus project to follow for evaluation.
+
+### Codex and the local server
+
+- [Codex CLI reference](https://developers.openai.com/codex/cli/reference) — Prompt inputs and local provider options.
+- [The Codex agent loop](https://openai.com/index/unrolling-the-codex-agent-loop/) — Model requests include instructions and tool context.
+- [Non-interactive Codex](https://developers.openai.com/codex/noninteractive) — Standard input, JSON Schema and ephemeral runs.
+- [Codex approvals and sandboxing](https://developers.openai.com/codex/agent-approvals-security) — Read and network scope depend on policy.
+- [OWASP request forgery prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) — Origin validation and per-session tokens.
+- [Node child processes](https://nodejs.org/api/child_process.html) — Run a fixed executable without shell interpolation.
+- [Codex authentication](https://developers.openai.com/codex/auth) — The CLI manages credentials.
