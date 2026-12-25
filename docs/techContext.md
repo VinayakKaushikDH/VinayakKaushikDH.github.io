@@ -10,7 +10,7 @@ Prerequisites: a modern browser and any static file server for local development
 
 ## German trainer
 
-Run `npm --prefix shadowing run dev` from the repository root with Node 22. [Echo](shadowing/README.md) runs independently of the lab and Pages. Only the optional coaching action needs the Codex CLI.
+Run `npm --prefix shadowing run dev` from the repository root with Node 22. [Echo](shadowing/README.md) runs independently of the lab and Pages. Optional [Word check](shadowing/README.md#word-check-and-codex) uses a local Vosk installation. Only the optional drill needs the Codex CLI.
 
 ## Browser lab
 

@@ -11,7 +11,7 @@ Research reviewed 2026-12-25. These are feasibility findings and proposed experi
 3. [Select across both tracks](https://manual.audacityteam.org/man/audacity_selection.html), leaving room for your delay. Solo the original, then your take. Zoom into one difference and replay it in context. Mute the last take before recording another.
 4. Repeat once without the original playing. This separates speaking from the demands of listening and keeping up.
 
-For the trainer, keep the reference above the current take, with one time scale, one playhead and a linked selection. Offer alternating playback and solo before mixing voices. Keep the end of the take even if it runs past the selection. Let the listener adjust both selection edges by ear.
+For the trainer, keep the reference above the current take, with one time scale, one playhead and a linked selection. The learner chose simultaneous playback for Compare and separate solo shortcuts. Capture one reference-length window. Flag sound near the cutoff and keep the original timing available when comparing aligned starts.
 
 ## Three different kinds of delay
 

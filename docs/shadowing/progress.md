@@ -2,6 +2,16 @@
 
 Keep the latest entry first. For each working session, record what changed, how it was checked, what is unresolved and the next useful test. Keep recordings, personal results and private paths outside this public repository.
 
+## 2026-12-25 · Simultaneous comparison and word practice
+
+**Changed.** Compare now mixes the voices together, including loops and word selections. The guide gets quieter in Shadow. Added independent levels, automatic gain on the take, headphone monitoring, stereo separation and a countdown. The worklet ends at the exact decoded reference frame count. An early cancel preserves the previous take.
+
+**Analysis.** [The audio comparison](../../shadowing/public/analysis.js) estimates relative pitch, highlights an ending, a timing difference or a quiet stretch and links it to replay. Vosk supplied the reference word boundaries. Optional local Word check matches recognized words in order. The Codex request includes estimated timing and melody and asks for a German drill. See [setup and data flow](README.md#word-check-and-codex).
+
+**Verified.** Six Node tests and Chromium checks passed. Browser checks used simulated microphone input, intercepted Web Audio scheduling and checked frame counts, joint starts, looped regions, matched words, stereo placement, cancellation and permission handling. Inspected desktop and mobile layouts. The live loopback recognizer recovered all 13 words across both unmodified reference files. The installed Codex CLI used synthetic timing differences to suggest a _dabei_ drill. ESLint passed.
+
+**Still open.** Test the balance, microphone latency and cutoff with actual headphones and learner speech. Reference self-recognition gives no estimate of accuracy on a learner. Check a new speaker’s word boundaries by ear and watch for pitch jumps before drawing conclusions.
+
 ## 2026-12-25 · Echo proof of concept
 
 **Built.** The [local trainer](../../shadowing/server.js) serves two CC0 speech clips from [Thorsten-Voice Mini](sample-check.md), IDs 38 and 35. The [practice screen](../../shadowing/public/app.js) supports listening, recording during or after the model, linked waveform selection, A/B replay, looping and optional start alignment. The CLI gives one timing cue after a preview and confirmation. See [run instructions](README.md).

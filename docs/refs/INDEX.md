@@ -125,6 +125,8 @@ Collected 25 December 2026. Start with the [research map](../shadowing/README.md
 
 ### Local speech analysis
 
+- [Vosk models](https://alphacephei.com/vosk/models) — The 45 MB German model [vosk-model-small-de-0.15](https://alphacephei.com/vosk/models/vosk-model-small-de-0.15.zip) powers Echo’s optional offline word timings.
+
 - [Praat silence detection](https://praat.org/manual/Sound__To_TextGrid__silences____.html) — Intensity and minimum interval settings affect pause labels.
 - [Trouvain et al. (2016), IFCASL](https://www.coli.uni-saarland.de/moebius/documents/trouvain_etal_lrec2016.pdf) — German and French learner speech exposes alignment errors and audible pauses.
 - [Praat filtered autocorrelation](https://praat.org/manual/pitch_analysis_by_filtered_autocorrelation.html) — Pitch tracking depends on voicing decisions, range and octave costs.
