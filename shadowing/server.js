@@ -1,0 +1,100 @@
+import { createServer } from "node:http"
+import { randomUUID } from "node:crypto"
+import { spawn } from "node:child_process"
+import { readFile, mkdtemp, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { evidence, phrases } from "./public/practice.js"
+
+const files = new Map([
+  ["/", "text/html"], ["/icon.svg", "image/svg+xml"], ["/style.css", "text/css"], ["/app.js", "text/javascript"],
+  ["/practice.js", "text/javascript"], ["/capture.js", "text/javascript"],
+  ...phrases.map(p => ["/" + p.id + ".wav", "audio/wav"]),
+])
+
+export async function coach(data, signal) {
+  const directory = await mkdtemp(join(tmpdir(), "shadowing-"))
+  try {
+    const sentence = phrases.find(p => p.id === data.id).de
+    const prompt = `Coach a German learner practicing "${sentence}". Respond in English, at most 45 words.
+Offer one comparison and one concrete listening or retry cue for this phrase. No score, markdown or heading.
+These are rough energy estimates. spanMs is first to last activity including gaps. quietMs is the longest
+internal quiet stretch of at least 180 ms, zero if none. Small differences are normal. Shadow means
+speaking along, Repeat means speaking after. No audio, words, pitch, stress or pronunciation were assessed.
+Never infer a problem at a particular word. Do not use tools. Data: ${JSON.stringify(data)}`
+    return await new Promise((resolve, reject) => {
+      const child = spawn("codex", [
+        "--ask-for-approval", "never", "exec", "--ephemeral", "--skip-git-repo-check",
+        "--sandbox", "read-only", "--no-read-memories", "--no-subagents", "--web-search", "disabled",
+        "--disable", "shell_tool", "--disable", "apps", "--disable", "plugins", "--color", "never", "-",
+      ], { cwd: directory, stdio: ["pipe", "pipe", "ignore"], signal, timeout: 60000 })
+      let answer = ""
+      child.on("error", reject)
+      child.stdin.on("error", reject)
+      child.stdout.setEncoding("utf8")
+      child.stdout.on("data", chunk => {
+        answer += chunk
+        if (answer.length > 2000) child.kill()
+      })
+      child.on("close", code => {
+        if (code === 0 && answer.trim() && answer.length <= 2000) resolve(answer.trim())
+        else reject(new Error("Codex did not return a cue."))
+      })
+      child.stdin.end(prompt)
+    })
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+}
+
+export function trainer(analyze = coach) {
+  const token = randomUUID()
+  let busy = false
+  return createServer(async (req, res) => {
+    const host = "127.0.0.1:" + req.socket.localPort
+    const fail = code => res.writeHead(code).end()
+    res.setHeader("Cache-Control", "no-store")
+    res.setHeader("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
+    res.setHeader("X-Content-Type-Options", "nosniff")
+    if (req.headers.host !== host) return fail(403)
+    try {
+      if (req.method === "GET" && files.has(req.url)) {
+        const path = req.url === "/" ? "/index.html" : req.url
+        const file = await readFile(new URL("./public" + path, import.meta.url))
+        res.writeHead(200, { "Content-Type": files.get(req.url) })
+        return res.end(req.url === "/" ? file.toString().replace("SESSION_TOKEN", token) : file)
+      }
+      if (req.method !== "POST" || req.url !== "/coach") return fail(404)
+      if (req.headers.origin !== "http://" + host || req.headers["x-session"] !== token) return fail(403)
+      if (req.headers["content-type"] !== "application/json") return fail(415)
+      let body = ""
+      for await (const chunk of req) {
+        body += chunk
+        if (body.length > 512) return fail(413)
+      }
+      const { id, mode, reference, take } = JSON.parse(body) ?? {}
+      const data = evidence(id, mode, reference, take)
+      if (!data) return fail(400)
+      if (busy) return fail(429)
+      busy = true
+      const controller = new AbortController()
+      res.on("close", () => controller.abort())
+      try {
+        const cue = await analyze(data, controller.signal)
+        res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ cue }))
+      } finally {
+        busy = false
+      }
+    } catch (error) {
+      if (!res.destroyed) fail(error instanceof SyntaxError ? 400 : 502)
+    }
+  })
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const server = trainer()
+  server.listen(Number(process.env.PORT ?? 8048), "127.0.0.1", () => {
+    console.log("Echo · http://127.0.0.1:" + server.address().port)
+  })
+}
