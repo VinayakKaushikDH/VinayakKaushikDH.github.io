@@ -7,25 +7,6 @@ export function markKey(control, key, label = labels[key] ?? key) {
   control.setAttribute("aria-keyshortcuts",key)
 }
 
-// Keep native range semantics for keyboard and assistive tech. On a dial,
-// relative dragging avoids a jump when the pointer first touches the knob.
-export function setupDial(input, levels) {
-  let drag
-  input.oninput = levels
-  input.onpointerdown = event => {
-    event.preventDefault()
-    input.focus({preventScroll:true})
-    input.setPointerCapture(event.pointerId)
-    drag = {value:+input.value, x:event.clientX, y:event.clientY}
-  }
-  input.onpointermove = event => {
-    if (!drag || !input.hasPointerCapture(event.pointerId)) return
-    input.value = drag.value + event.clientX - drag.x + drag.y - event.clientY
-    levels()
-  }
-  input.onlostpointercapture = () => { drag = null }
-}
-
 function keyOverlay() {
   const button = $("help")
   let held
@@ -108,8 +89,8 @@ export function shortcuts({ escape, stop, trim }) {
   markKey($("ref"), "R")
   markKey($("clear"), "Escape")
   markKey($("help"), "?")
-  markKey($("guideKnob"), "Shift+ArrowDown Shift+ArrowUp","⇧ ↓ ↑")
-  markKey($("voiceKnob"), "ArrowDown ArrowUp","↓ ↑")
+  markKey($("guideLevel"), "Shift+ArrowDown Shift+ArrowUp","⇧ ↓ ↑")
+  markKey($("voiceLevel"), "ArrowDown ArrowUp","↓ ↑")
   for (const [key,id] of Object.entries({ Escape:"closeLibrary", F2:"random", F4:"resetFilters", PageUp:"backPage", PageDown:"morePage" })) {
     markKey($(id),key)
   }

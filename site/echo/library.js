@@ -128,8 +128,10 @@ export function createLibrary(catalog, choose, stopPlayback, localSession) {
   $("save").onclick = () => toggle(catalog[current])
   function showPosition() {
     const row = catalog[current]
-    const group = row.topic === "Demo" ? "Demo" : "A1 · " + row.topic
-    $("number").textContent = group + "  " + count(queue.indexOf(current)+1) + " / " + count(queue.length)
+    const level = document.createElement("b")
+    level.textContent = row.topic === "Demo" ? "Demo" : "A1"
+    $("number").replaceChildren(level, row.topic === "Demo" ? "Practice" : row.topic)
+    $("position").textContent = count(queue.indexOf(current)+1) + " / " + count(queue.length)
   }
   function showSource(row) {
     const target = $("credit")

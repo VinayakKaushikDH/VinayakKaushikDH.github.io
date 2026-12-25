@@ -12,70 +12,82 @@
   <script type="module" src="./app.js"></script>
 </head>
 <body>
-  <header>
-    <button id="browse" disabled data-icon="books">Library <b id="libraryCount"></b></button>
-    <div class="brand">
-      <img src="./echo.webp" width="300" height="100" alt="Echo">
-      <span>German practice</span>
-    </div>
-    <button id="help" aria-label="Hold question mark for shortcuts" aria-keyshortcuts="?" aria-pressed="false">Hold <strong>?</strong> <span>for keys</span></button>
-  </header>
   <main inert>
-    <section class="prompt">
-      <div id="number"></div>
-      <nav aria-label="Choose phrase">
-        <button id="prev" aria-label="Previous phrase" data-icon="left"></button>
-        <h1 lang="de" id="sentence"></h1>
-        <button id="next" aria-label="Next phrase" data-icon="right"></button>
-      </nav>
-      <div class="phraseActions">
-        <button id="translation" data-icon="translate" title="Toggle English translation"><span>Show translation</span></button>
-        <button class="star" id="save" aria-label="Save phrase">☆</button>
-      </div>
-    </section>
     <div class="receiver">
       <i class="screws" aria-hidden="true"></i>
-      <div class="tools">
-        <div class="switch" role="group" aria-label="Recording mode">
-          <button id="shadow" aria-pressed="true" data-icon="shadow" title="Speak along with the reference">Shadow</button>
-          <button id="repeat" aria-pressed="false" data-icon="repeat" title="Listen first, then speak">Repeat</button>
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 165 32" role="img" aria-label="Echo">
+            <path fill="#ff8045" d="M0 11h5v10H0zm8-6h5v22H8zm8-5h5v32h-5zm8 5h5v22h-5zm8 6h5v10h-5z"/>
+            <path fill="currentColor" fill-rule="evenodd" d="M47 2h25v6H55v5h15v6H55v5h17v6H47zM84 2h18v6H87q-3 0-3 3v10q0 3 3 3h15v6H84q-8 0-8-8V10q0-8 8-8M106 2h8v11h11V2h8v28h-8V19h-11v11h-8zM145 2h12q8 0 8 8v12q0 8-8 8h-12q-8 0-8-8V10q0-8 8-8m3 6q-3 0-3 3v10q0 3 3 3h6q3 0 3-3V11q0-3-3-3z"/>
+          </svg>
+          <span>German<br>Shadowing</span>
         </div>
-        <button id="clear" hidden>Clear</button>
-        <button id="align" hidden aria-pressed="false" title="Line up estimated speech starts for playback">Align starts</button>
-        <button id="split" aria-pressed="false" title="Headphones · reference left, your voice right">Split L/R</button>
-        <button id="melody" aria-pressed="false" title="Compare relative pitch">Melody</button>
-        <button id="loop" aria-pressed="false" data-icon="loop" title="Repeat playback">Loop</button>
+        <button id="browse" disabled data-icon="books">Library <b id="libraryCount"></b></button>
+        <button id="help" aria-label="Hold question mark for shortcuts" aria-keyshortcuts="?" aria-pressed="false">Hold <strong>?</strong> <span>for keys</span></button>
+      </header>
+      <div class="display">
+        <section class="prompt">
+          <div class="lcdTop">
+            <div id="number"></div>
+            <div class="edit">
+              <button id="clear" hidden>Clear</button>
+              <button id="align" hidden aria-pressed="false" title="Line up estimated speech starts for playback">Align starts</button>
+            </div>
+            <span id="position"></span>
+            <button class="star" id="save" aria-label="Save phrase">☆</button>
+          </div>
+          <nav aria-label="Choose phrase">
+            <button id="prev" aria-label="Previous phrase" data-icon="left"></button>
+            <h1 lang="de" id="sentence"></h1>
+            <button id="next" aria-label="Next phrase" data-icon="right"></button>
+          </nav>
+          <button id="translation" data-icon="translate" title="Toggle English translation"><span>Show translation</span></button>
+        </section>
+        <section class="studio" aria-label="Waveform comparison">
+          <div class="time"><span id="clock">0.00 s</span><div id="ruler"></div></div>
+          <div class="tracks">
+            <div class="labels">
+              <div class="channel">
+                <button id="ref" data-icon="play"><span>Reference<small id="refTime"></small></span></button>
+                <label class="volume" id="guideLevel">
+                  <input id="guideVolume" type="range" min="0" max="100" value="55" aria-label="Reference volume">
+                  <output for="guideVolume">55%</output>
+                </label>
+              </div>
+              <div class="channel">
+                <button id="self" data-icon="play"><span>Your take<small id="takeTime"></small></span></button>
+                <label class="volume" id="voiceLevel">
+                  <input id="voiceVolume" type="range" min="0" max="100" value="95" aria-label="Your take volume">
+                  <output for="voiceVolume">95%</output>
+                </label>
+              </div>
+            </div>
+            <div id="plot" aria-label="Drag to select a time range. J and K move the start, U and I move the end.">
+              <canvas id="wave"></canvas>
+              <div id="placeholder">Your recording will appear here</div>
+              <div id="selection" hidden></div>
+              <div id="cursor"></div>
+              <kbd class="startKey">Start · J K</kbd><kbd class="endKey">End · U I</kbd>
+            </div>
+          </div>
+        </section>
       </div>
-      <section class="studio" aria-label="Waveform comparison">
-        <div class="time"><span id="clock">0.00 s</span><div id="ruler"></div></div>
-        <div class="tracks">
-          <div class="labels">
-            <button id="ref" data-icon="play"><span>Reference<small id="refTime"></small></span></button>
-            <button id="self" data-icon="play"><span>Your take<small id="takeTime"></small></span></button>
-          </div>
-          <div id="plot" aria-label="Drag to select a time range. J and K move the start, U and I move the end.">
-            <canvas id="wave"></canvas>
-            <div id="placeholder">Your recording will appear here</div>
-            <div id="selection" hidden></div>
-            <div id="cursor"></div>
-            <kbd class="startKey">Start · J K</kbd><kbd class="endKey">End · U I</kbd>
-          </div>
+      <div class="controls">
+        <div class="switch" role="group" aria-label="Recording mode">
+          <button id="shadow" aria-pressed="true" title="Speak along with the reference">Shadow</button>
+          <button id="repeat" aria-pressed="false" title="Listen first, then speak">Repeat</button>
         </div>
-      </section>
-      <div class="transport">
-        <label class="dial" id="guideKnob"><span>Guide</span><i></i>
-          <input id="guideVolume" type="range" min="0" max="100" value="55" aria-label="Reference volume">
-          <output for="guideVolume">55%</output>
-        </label>
-        <div class="grille"></div>
-        <button id="listen" data-icon="play">Listen</button>
-        <button id="record" data-icon="mic">Record</button>
-        <button id="compare" data-icon="compare" disabled>Compare</button>
-        <div class="grille"></div>
-        <label class="dial" id="voiceKnob"><span>Voice</span><i></i>
-          <input id="voiceVolume" type="range" min="0" max="100" value="95" aria-label="Your voice volume">
-          <output for="voiceVolume">95%</output>
-        </label>
+        <div class="transport">
+          <button id="listen" data-icon="play">Listen</button>
+          <button id="record" data-icon="mic">Record</button>
+          <button id="compare" data-icon="compare" disabled>Compare</button>
+        </div>
+        <div class="tools">
+          <button id="split" data-icon="split" aria-pressed="false" title="Headphones · reference left, your voice right">Split L/R</button>
+          <button id="melody" data-icon="melody" aria-pressed="false" title="Compare relative pitch">Melody</button>
+          <button id="loop" data-icon="loop" aria-pressed="false" title="Repeat playback">Loop</button>
+        </div>
       </div>
       <div class="status">
         <label id="monitorLabel" title="Hear the live microphone through headphones"><input type="checkbox" id="monitor"> Hear myself</label>

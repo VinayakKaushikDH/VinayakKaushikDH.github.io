@@ -1,7 +1,7 @@
 import { createLibrary } from "./library.js"
 import { prepareGuide, voiceGain, resample, melody, wordMatches, focusFor } from "./analysis.js"
 import { phrases, measure } from "./practice.js"
-import { shortcuts, setupDial, markKey } from "./keys.js"
+import { shortcuts, markKey } from "./keys.js"
 
 const $ = id => document.getElementById(id)
 // Only the local Node server injects a session token for optional recognition.
@@ -17,8 +17,8 @@ const paths = {
   play: "M6 4l13 8-13 8z", stop: "M5 5h14v14H5z",
   mic: "M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4M9 22h6",
   translate: "M2 5h12M8 3v2M12 5Q10 14 3 16M5 9q2 4 6 6m1 6 5-12 5 12m-8-4h6",
-  shadow: "M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4",
-  repeat: "M3 5l9 7-9 7zM16 5v14m5-14v14",
+  melody: "M2 15h4l3-10 5 15 3-10 2 5h3",
+  split: "M10 4v16l-6-5H2V9h2zM14 4v16l6-5h2V9h-2z",
   loop: "M17 2l4 4-4 4m4-4H7a4 4 0 0 0-4 4v1m4 11-4-4 4-4m-4 4h14a4 4 0 0 0 4-4v-1",
   compare: "M3 7h17m-4-4 4 4-4 4m5 6H4m4-4-4 4 4 4",
   trash: "M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7",
@@ -70,13 +70,11 @@ function levels() {
   monitorBus.gain.setTargetAtTime(shadow && $("monitor").checked ? voice * .45 : 0, context.currentTime, .008)
   for (const id of ["guideVolume", "voiceVolume"]) {
     const input = $(id)
-    const knob = input.parentElement
-    knob.style.setProperty("--angle", (input.value * 2.7 - 135) + "deg")
-    knob.querySelector("output").value = input.value + "%"
+    input.style.setProperty("--level", input.value + "%")
+    input.parentElement.querySelector("output").value = input.value + "%"
   }
 }
-setupDial($("guideVolume"), levels)
-setupDial($("voiceVolume"), levels)
+$("guideVolume").oninput = $("voiceVolume").oninput = levels
 levels()
 $("melody").onclick = () => {
   pitchView = !pitchView
@@ -94,7 +92,7 @@ $("align").onclick = () => {
 const seconds = n => n.toFixed(2) + " s"
 const hint = message => { $("hint").textContent = message }
 const defaultHint = () => mode === "Shadow"
-  ? "Speak along · " + seconds(duration()) + " · Select a word to hear it."
+  ? "Speak along · " + seconds(duration())
   : "Listen first · then repeat for " + seconds(duration()) + "."
 
 function update() {
@@ -104,11 +102,13 @@ function update() {
   $("listen").disabled = $("ref").disabled = !ready || locked
   $("self").disabled = $("compare").disabled = !take() || locked
   $("record").classList.toggle("live", !!capture)
+  $("record").setAttribute("aria-pressed", !!capture)
   $("words").setAttribute("aria-pressed", wordsEnabled)
   $("record").disabled = !ready || pending
   $("record").innerHTML = icon(capture ? "stop" : "mic") + (capture ? "Cancel" : "Record")
   for (const [id, label] of [["listen","Listen"],["compare","Compare"]]) {
     const active = playback?.button === id
+    $(id).setAttribute("aria-pressed", active)
     $(id).innerHTML = icon(active ? "stop" : $(id).dataset.icon) + (active ? "Stop" : label)
   }
   $("shadow").setAttribute("aria-pressed", mode === "Shadow")
@@ -117,6 +117,9 @@ function update() {
   if ($("sentence").langIndex !== index) {
     $("sentence").langIndex = index
     $("sentence").replaceChildren()
+    const length = phrase().de.length
+    $("sentence").classList.toggle("long", length > 23)
+    $("sentence").classList.toggle("veryLong", length > 37)
     phrase().de.split(" ").forEach((word, i) => {
       const button = document.createElement("button")
       markKey(button, String(i+1))
@@ -227,7 +230,7 @@ function draw() {
   ctx.scale(ratio, ratio)
   const step = [.25,.5,1,2,5].find(s => s * width / duration() > 57) ?? 5
   $("ruler").replaceChildren()
-  ctx.fillStyle = "#25524788"
+  ctx.fillStyle = "#582a0538"
   for (let s = 0; s < duration(); s += step) {
     const x = width * s / duration()
     ctx.fillRect(Math.floor(x), 0, 1, height * 2)
@@ -237,24 +240,27 @@ function draw() {
     tick.textContent = s.toFixed(step === .25 ? 2 : 1) + "s"
     $("ruler").append(tick)
   }
-  for (const y of [.5,1,1.5]) ctx.fillRect(0, y * height, width, 1)
+  for (const y of [.5,1,1.5]) {
+    if (y === 1.5 && !take() && !capture) continue
+    ctx.fillRect(0, y * height, width, 1)
+  }
   ctx.save()
   ctx.translate(width * shift(false) / duration(),0)
   ctx.globalAlpha = pitchView ? .17 : 1
-  if (reference()) drawTrack(ctx, reference().getChannelData(0), reference().sampleRate, height / 2, height, width, "#7ef6ce")
+  if (reference()) drawTrack(ctx, reference().getChannelData(0), reference().sampleRate, height / 2, height, width, "#301e10")
   ctx.restore()
   ctx.save()
   ctx.translate(width * shift(true) / duration(),0)
   ctx.globalAlpha = pitchView && !capture ? .17 : 1
   const samples = capture ? capture.samples.subarray(0, capture.length) : take()?.buffer?.getChannelData(0)
-  if (samples) drawTrack(ctx, samples, context.sampleRate, height * 1.5, height, width, "#ffb972")
+  if (samples) drawTrack(ctx, samples, context.sampleRate, height * 1.5, height, width, "#8c3110")
   ctx.restore()
   if (pitchView && contours.has(index)) {
     const orig = contours.get(index).points
     const mine = capture ? [] : take()?.pitch.points ?? []
     for (const [y,ghost] of [[height/2,false],[height*1.5,true]]) {
-      contour(ctx, orig, y, height, width, shift(false), ghost ? "#7ef6ce55" : "#7ef6ce")
-      contour(ctx, mine, y, height, width, shift(true), ghost ? "#ffb972" : "#ffb97255")
+      contour(ctx, orig, y, height, width, shift(false), ghost ? "#301e1055" : "#301e10")
+      contour(ctx, mine, y, height, width, shift(true), ghost ? "#8c3110" : "#8c311055")
     }
   }
   showRange()

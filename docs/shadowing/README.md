@@ -35,7 +35,7 @@ Press **L** and choose **First conversations** under topics. Pick a sentence to 
 
 1. Put on headphones. **R** plays the reference. Click a German word to isolate it. **T** reveals the translation. Use **Esc** to clear the selection.
 2. Choose **Shadow** to speak along, or **Repeat** to wait for the reference to finish. Press **Space** and allow microphone access. Watch the countdown. Recording stops at exactly the reference length in both modes. Space during capture cancels the attempt and keeps your previous take.
-3. **C** plays both voices together. **Y** plays yours alone. Drag the dials up or down to balance them. **Split L/R** places the guide on the left and you on the right during comparison. In Shadow the guide gets quieter automatically. **Hear myself** optionally feeds the live mic to headphones. Keep the volume low and turn monitoring off if you hear a distracting delay.
+3. **C** plays both voices together. **Y** plays yours alone. Use the small slider beside each waveform to balance them. **Split L/R** places the guide on the left and you on the right during comparison. In Shadow the guide gets quieter automatically. **Hear myself** optionally feeds the live mic to headphones. Keep the volume low and turn monitoring off if you hear a distracting delay.
 4. Drag across the waveforms and press **C**. Use **Loop** to repeat the section. **Align starts** delays the earlier voice for comparison within the same window. The end may move out of view. Switch back for the full recording.
 5. Turn on **Melody**. Each bright line shows pitch relative to that voice’s median. A faint line shows the other voice. Listen to the rise on _hören_. Use **Hear it** to replay the suggested focus. A blank stretch means the pitch estimate was unavailable.
 6. Delete the latest take with the trash button or refresh to clear all takes. The trainer keeps one take per phrase in memory.
@@ -44,7 +44,7 @@ Press **L** and choose **First conversations** under topics. Pick a sentence to 
 
 **Word check** is available only through the local server. Enable it for the current tab. The browser sends the current take and subsequent takes as mono 16 kHz PCM to the loopback server. A [German Vosk model](https://alphacephei.com/vosk/models) returns a transcript and approximate word boundaries. Echo keeps audio in memory. Toggle the check off to stop future requests.
 
-Click a matched word to hear both versions start together. Mint bars show reference durations and amber bars show estimated durations in your take. A dash means no confident match. Those buttons use the same timeline section on both tracks. A recognition miss alone says little about pronunciation.
+Click a matched word to hear both versions start together. Amber bars show reference durations and ivory bars show estimated durations in your take. A dash means no confident match. Those buttons use the same timeline section on both tracks. A recognition miss alone says little about pronunciation.
 
 For a fresh checkout, use `sh shadowing/setup-words.sh` from the repository root with `uv`, curl, shasum and unzip installed. This installs Vosk into `shadowing/.venv` and downloads the small German model into `shadowing/.cache`. Both directories are ignored. The model was set up locally during development.
 

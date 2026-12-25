@@ -2,6 +2,12 @@
 
 Keep the latest entry first. For each working session, record what changed, how it was checked, what is unresolved and the next useful test. Keep learner recordings, personal results and private paths outside this public repository.
 
+## 2026-12-25 · Sentence and waveform display
+
+Replaced the illustrated stage with a quiet background and a graphite case. The two handheld radio references informed the amber display and orange record key. German text and both waveforms take priority. Compact playback controls sit below the display. Each track has a volume slider. Hold **?** for the same keyboard controls. The app serves Space Grotesk locally with its license.
+
+A phone preview split _Sehenswürdigkeiten_ across lines. Moving the navigation arrows below the sentence freed the full display width on narrow screens. Added a browser check for wrapping and horizontal overflow at 320, 390, 768 and 1,280 pixels. Test with a real microphone and check the contrast of both pitch traces during a longer practice session.
+
 ## 2026-12-25 · Paper theater and keyboard controls
 
 Replaced the studio skin with a painted theater, winged lettermark, brass radio controls and a green waveform display. The backdrop and lettering are original generated illustrations. The supplied Victorian scene guided the art direction. Both versions use the same art and controls.

@@ -77,12 +77,12 @@ try {
     assert.equal(await page.inputValue("#voiceVolume"),"90")
     await press("Shift+ArrowUp")
     assert.equal(await page.inputValue("#guideVolume"),"60")
-    const knob = await page.locator("#guideVolume").boundingBox()
-    await page.mouse.move(knob.x + knob.width/2,knob.y + knob.height/2)
+    const volume = await page.locator("#guideVolume").boundingBox()
+    await page.mouse.move(volume.x + volume.width*.6,volume.y + volume.height/2)
     await page.mouse.down()
-    await page.mouse.move(knob.x + knob.width/2,knob.y + knob.height/2 - 15)
+    await page.mouse.move(volume.x + volume.width*.8,volume.y + volume.height/2)
     await page.mouse.up()
-    assert.equal(await page.inputValue("#guideVolume"),"75")
+    assert(Number(await page.inputValue("#guideVolume")) > 75)
     await press("1")
     await page.waitForSelector("#selection:visible")
     await press("Escape")
@@ -173,7 +173,25 @@ try {
     await page.click("#random")
     await page.waitForSelector("#record:enabled")
     assert.equal(await page.textContent("#sentence"),selected.de)
-    console.log(rows.length, "entries, filter, saved, reload, attribution, playback and mobile checks passed.")
+    // Give long German compounds the full width of the phone screen.
+    await press("l")
+    await page.click("#resetFilters")
+    const longest = rows.reduce((a,b) => a.de.length > b.de.length ? a : b)
+    await page.fill("#search",longest.de)
+    await press("Enter")
+    await page.waitForSelector("#record:enabled")
+    assert.equal(await page.textContent("#sentence"),longest.de)
+    await press("t")
+    for (const width of [320,390,768,1280]) {
+      await page.setViewportSize({width,height:800})
+      assert(await page.evaluate(async () => {
+        await document.fonts.ready
+        return document.documentElement.scrollWidth <= innerWidth &&
+          [...document.querySelectorAll("#sentence button")].every(word =>
+            word.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(word).lineHeight)) + 1)
+      }), "word wrap or overflow at " + width)
+    }
+    console.log(rows.length, "entries, keyboard, playback, long sentences and mobile checks passed.")
     if (process.env.DECODE_ALL) {
       const bad = await page.evaluate(async rows => {
         const { prepareGuide } = await import("./analysis.js")
