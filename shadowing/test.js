@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { measure, evidence } from "./public/practice.js"
-import { voiceGain, melody, wordMatches } from "./public/analysis.js"
+import { measure } from "./public/practice.js"
+import { voiceGain, melody, wordMatches, focusFor } from "./public/analysis.js"
 import { readCatalog, digest } from "./library/catalog.js"
 import { trainer } from "./server.js"
 
@@ -12,26 +12,19 @@ test("activity excludes edge silence and detects internal pauses", () => {
   pcm.fill(.4, 800, 1400)
   assert.deepEqual(measure(pcm, 1000), { gap: .4, start: .2, spanMs: 1200, quietMs: 400 })
 })
-test("coach receives bounded measurements for known clips only", async t => {
-  const m = { spanMs: 1000, quietMs: 200, ending:null }
-  assert.equal(evidence(35, "Shadow", m, {spanMs: -10, quietMs: 0}), null)
-  let calls = 0
-  const server = trainer(async data => {
-    calls++
-    assert.deepEqual(data, { id: 35, mode: "Repeat", reference: m, take: m, cut:false, words:null })
-    return "cue"
-  })
+test("local comparison can suggest a replay without recognition", () => {
+  const phrase = { times:[0,300,700] }
+  assert.equal(focusFor(phrase, {}), null)
+  const comparison = { reference:{quietMs:0}, take:{quietMs:300, gap:.5} }
+  assert.deepEqual(focusFor(phrase, {comparison}).range, [.32,.98])
+  assert.equal(focusFor(phrase, {comparison, cut:true}).word, 1)
+})
+test("server serves only catalogued recordings and has no coaching endpoint", async t => {
+  const server = trainer()
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve))
   t.after(() => server.close())
   const origin = "http://127.0.0.1:" + server.address().port
-  const html = await (await fetch(origin)).text()
-  const token = html.match(/name="session" content="([^"]+)"/)[1]
-  function send(extra, headers = {}) {
-    return fetch(origin + "/coach", {
-      method: "POST", headers: { origin, "content-type": "application/json", "x-session": token, ...headers },
-      body: JSON.stringify({ id: 35, mode: "Repeat", reference: m, take: m, ...extra }),
-    })
-  }
+  assert.equal((await fetch(origin + "/coach", { method:"POST" })).status,404)
   assert.equal((await fetch(origin + "/server.js")).status, 404)
   assert.equal((await fetch(origin + "/audio/999999999.mp3")).status, 404)
   const { entries, total } = await (await fetch(origin + "/library")).json()
@@ -44,13 +37,6 @@ test("coach receives bounded measurements for known clips only", async t => {
     assert.equal(audio.headers.get("content-type"),"audio/mpeg")
     assert.equal(digest(Buffer.from(await audio.arrayBuffer())),catalog.find(item => item.id === row.id).sha256)
   }
-  assert.equal((await send({}, {origin:"https://example.org"})).status,403)
-  assert.equal((await send({}, {"x-session":"missing"})).status,403)
-  assert.equal((await send({id: 55})).status,400)
-  assert.equal((await send({mode:"other"})).status,400)
-  assert.equal((await send({text:"a".repeat(513)})).status,413)
-  assert.equal((await send({take: {...m, extra:"ignored"}})).status,200)
-  assert.equal(calls,1)
 })
 test("boost quiet takes with peak headroom, leave silence alone", () => {
   const x = new Float32Array(16000)
@@ -75,7 +61,7 @@ test("only map confident words in order", () => {
 })
 test("local word endpoint checks origin, type and sample bounds before recognition", async t => {
   let calls = 0
-  const server = trainer(undefined, async bytes => {
+  const server = trainer(async bytes => {
     calls++
     assert.equal(bytes.length,80000)
     return []
@@ -92,6 +78,7 @@ test("local word endpoint checks origin, type and sample bounds before recogniti
     })
   }
   assert.equal((await send(80000, {origin:"https://example.org"})).status,403)
+  assert.equal((await send(80000, {"x-session":"missing"})).status,403)
   assert.equal((await send(80000, {"content-type":"audio/wav"})).status,415)
   assert.equal((await send(80001)).status,400)
   assert.equal((await send(175000)).status,413)

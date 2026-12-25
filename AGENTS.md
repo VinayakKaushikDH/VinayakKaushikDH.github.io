@@ -183,7 +183,7 @@ Run `/remember` to curate updates at the end of a session.
 ## Known Preferences
 
 - For the German trainer, start with [the shadowing research](docs/shadowing/README.md). Keep project notes in `docs/shadowing/` and update [the progress log](docs/shadowing/progress.md) each session that touches the trainer.
-- In Echo, Compare plays both voices together. Keep separate solo shortcuts and favor the learner in the mix. Match every take to the reference length. Give the learner a specific passage to replay and practice.
+- Keep Echo independent of the Codex CLI. Compare plays both voices together. Keep separate solo shortcuts and favor the learner in the mix. Match every take to the reference length. Give the learner a specific passage to replay and practice.
 - Preserve the approved Threads artwork when revising the story. When asked to work on wording together, stay with the text until implementation is requested.
 - Show the many forms patterns take in ordinary life, including habits, desires, feelings, reactions and beliefs. Describe the struggle to change in concrete terms. Keep the ten scenes near the original 260 words in total. Leave romance out of the central scene. Keep the Buddhist-inspired voice clear and avoid invented family drama, cryptic aphorisms and lectures.
 - Let the camera follow attention. Vary the framing from a single drop to a screen full of currents and back. Express coexistence through the moving threads without a literal yin-yang symbol.

@@ -3,11 +3,8 @@ import assert from "node:assert/strict"
 import { resolve } from "node:path"
 import { trainer } from "./server.js"
 
-let received, wordBytes
-const server = trainer(async data => {
-  received = data
-  return "Test cue"
-}, async pcm => {
+let wordBytes
+const server = trainer(async pcm => {
   wordBytes = pcm.length
   return [{ word:"kann", start:0.11, end:0.55, conf:.97 }]
 })
@@ -66,7 +63,7 @@ try {
   await page.waitForFunction(() => document.getElementById("transcript").textContent.includes("kann"))
   assert(wordBytes > 79000 && wordBytes < 80500)
   await page.click("#melody")
-  await page.waitForSelector("#coach:enabled")
+  await page.waitForSelector("#focus:visible")
   await screenshot("recorded")
   await page.click("#timing button:first-child")
   await page.waitForFunction(() => document.getElementById("hint").textContent.includes("estimated word match"))
@@ -96,14 +93,9 @@ try {
   assert.equal(loops[2].when,loops[3].when)
   await page.keyboard.press("Escape")
   assert(!await page.isVisible("#selection"))
-  await page.click("#coach")
-  assert.equal(received, undefined)
-  await page.click("#send")
-  await page.waitForFunction(() => document.getElementById("cue").textContent === "Test cue")
-  assert.equal(received.mode, "Shadow")
-  assert.deepEqual(Object.keys(received.take), ["spanMs", "quietMs", "ending"])
-  assert.equal(received.words[0],440)
-  assert(!JSON.stringify(received).includes("kann"))
+  await page.click("#focus")
+  await page.waitForSelector("#selection:visible")
+  await page.keyboard.press("Escape")
   await page.click("#next")
   await page.waitForSelector("#record:enabled")
   assert(!await page.isVisible("#review"))
@@ -123,7 +115,7 @@ try {
   await screenshot("mobile")
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await page.click("#prev")
-  assert.equal(await page.textContent("#cue"), "Test cue")
+  assert.match(await page.textContent("#transcript"), /kann/)
   await page.click("#discard")
   assert(!await page.isVisible("#review"))
   await page.evaluate(() => {

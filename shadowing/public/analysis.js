@@ -94,9 +94,9 @@ export function wordMatches(phrase, result) {
 }
 
 export function focusFor(phrase, take) {
-  const { data, matches } = take
-  if (!data) return null
-  const { reference: a, take: b } = data
+  const { comparison, matches } = take
+  if (!comparison) return null
+  const { reference: a, take: b } = comparison
   const last = phrase.times.length - 2
   if (take.cut) return { word: last, text: "Sound reaches the cutoff. Check the last word. Try starting as soon as the countdown ends." }
   const differences = (matches ?? []).map((w,i) => {
@@ -115,7 +115,7 @@ export function focusFor(phrase, take) {
     return {word: last, text: "The model’s pitch " + direction(a.ending) + " at the end. Yours " + direction(b.ending) + ". Hum both endings, then say the sentence."}
   }
   if (b.quietMs > a.quietMs + 100) {
-    return {range: [Math.max(0, take.gap - .18), take.gap + b.quietMs / 1000 + .18], text: "Check this " + b.quietMs + " ms quiet stretch. Can you connect the sounds on either side?"}
+    return {range: [Math.max(0, b.gap - .18), b.gap + b.quietMs / 1000 + .18], text: "Check this " + b.quietMs + " ms quiet stretch. Can you connect the sounds on either side?"}
   }
   return {word: last, text: phrase.id === 38 ? "Listen for the beat on WEI in weiterhelfen. Keep the final syllable light." : phrase.id === 35 ? "Listen to the rounded vowel in hören. Try holding an e sound and rounding your lips." : "Replay the ending. Try matching its strongest syllable, then say the whole sentence again."}
 }

@@ -1,8 +1,10 @@
-# What can the local Codex CLI analyze?
+# Archived experiment with the Codex CLI
+
+Echo removed the CLI integration on December 25, 2026. This note preserves the original investigation. See the [current practice guide](README.md) for local analysis.
 
 Checked on 25 December 2026 on an Apple Silicon Mac with Node 22.23.2, FFmpeg 9.0.2 and codex-cli 0.180.0. I inspected `codex --version`, `codex exec --help` and `codex features list`. This was a capability check. No learner audio, prompt or model request went through the CLI.
 
-**Use Codex for the coaching analysis.** Give it reliable observations, ask which one matters for the learner’s goal, and get one explanation and a retry exercise. The installed [CLI](https://developers.openai.com/codex/cli/reference) accepts text via standard input and has an image option. I found no audio attachment option in `exec`. Passing a WAV path does not establish that the model heard speech. An image of two waveforms loses much of the information needed to distinguish vowels.
+The experiment used Codex to turn measurements into a suggested exercise. The installed [CLI](https://developers.openai.com/codex/cli/reference) accepts text via standard input and has an image option. I found no audio attachment option in `exec`. Passing a WAV path does not establish that the model heard speech. An image of two waveforms loses much of the information needed to distinguish vowels.
 
 ## What stays on the Mac?
 

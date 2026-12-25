@@ -27,24 +27,3 @@ export function measure(samples, rate) {
   if (active < 12) return null
   return { gap, start: first * .01, spanMs: (last - first + 1) * 10, quietMs: quiet >= 18 ? quiet * 10 : 0 }
 }
-
-export function evidence(id, mode, reference, take, catalog = phrases) {
-  if (!catalog.some(p => p.id === id) || !["Shadow", "Repeat"].includes(mode)) return null
-  const valid = m => m && [m.spanMs, m.quietMs].every(n => Number.isInteger(n) && n >= 0 && n <= 13000)
-    && m.spanMs >= 120 && m.quietMs <= m.spanMs - 120
-  if (!valid(reference) || !valid(take)) return null
-  const timing = ({ spanMs, quietMs, ending }) => ({
-    spanMs, quietMs, ending: Number.isFinite(ending) && Math.abs(ending) <= 22 ? ending : null,
-  })
-  return { id, mode, reference: timing(reference), take: timing(take) }
-}
-
-// Rebuild the payload on both sides. No transcripts, paths or arbitrary text.
-export function report(data, words, cut, catalog = phrases) {
-  if (!data) return null
-  const phrase = catalog.find(p => p.id === data.id)
-  const length = phrase.times.length - 1
-  const checked = Array.isArray(words) && words.length === length &&
-    words.every(n => n === null || (Number.isInteger(n) && n > 0 && n <= 2600))
-  return {...data, cut: cut === true, words: checked ? words : null}
-}

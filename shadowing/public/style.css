@@ -63,7 +63,7 @@ h1 { margin: 21px auto 10px; font-size: clamp(30px,4.25vw,46px); line-height: 1.
 .switch button[aria-pressed=true] { color: #f3f6fa; background: #262f3c; box-shadow: inset 0 1px 0 #ffffff0d }
 .tools svg { width: 17px }
 .spacer { flex: 1 }
-#loop[aria-pressed=true], #align[aria-pressed=true], #clear, #coach { color: var(--blue) }
+#loop[aria-pressed=true], #align[aria-pressed=true], #clear { color: var(--blue) }
 .studio { background: var(--panel); border: 1px solid #2c3643; border-radius: 18px; box-shadow: 0 15px 48px #00000024; overflow: hidden }
 .time { height: 38px; border-bottom: 1px solid var(--line); background: #171e28; color: #8998ae; font: 11px ui-monospace, monospace }
 #clock { width: var(--label); padding-left: 23px; color: #bbc8d8 }
@@ -93,12 +93,10 @@ kbd { font: 11px ui-monospace, monospace; padding: 3px 5px; border: 1px solid #f
 #hint { text-align: center; color: var(--muted); font-size: 13px; margin: 18px 0; min-height: 20px }
 #review { flex-wrap: wrap; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 18px }
 #summary { margin-right: auto; font-size: 14px }
-#cue { width: 100%; margin: 0; padding: 14px 0 4px; border-top: 1px solid var(--line); color: #c9d6e5 }
 dialog { width: min(440px,92vw); background: var(--panel); color: white; border: 1px solid #394655; padding: 26px; border-radius: 18px }
 dialog::backdrop { background: #020407bb }
 dialog h2 { margin: 0; font-size: 21px }
 dialog p { color: #b9c5d6; font-size: 14px }
-#preview { white-space: pre-line; background: #0d1219; padding: 12px; border-radius: 8px }
 form { justify-content: flex-end; gap: 10px }
 form button:last-child { background: var(--blue); color: #0c1219; padding: 9px 16px }
 @media (max-width: 690px) {
@@ -187,7 +185,6 @@ form button:last-child { background: var(--blue); color: #0c1219; padding: 9px 1
 }
 #sentence button:disabled { opacity:1 }
 
-#cue { white-space:pre-line }
 @media (max-width:690px) {
   main { padding-top:18px }
   .prompt { margin-bottom:14px }

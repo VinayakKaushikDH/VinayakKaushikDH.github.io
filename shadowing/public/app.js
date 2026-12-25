@@ -1,6 +1,6 @@
 import { createLibrary } from "./library.js"
 import { prepareGuide, voiceGain, resample, melody, wordMatches, focusFor } from "./analysis.js"
-import { phrases, measure, evidence, report } from "./practice.js"
+import { phrases, measure } from "./practice.js"
 
 const $ = id => document.getElementById(id)
 const paths = {
@@ -16,7 +16,6 @@ const paths = {
   compare: "M3 7h17m-4-4 4 4-4 4m5 6H4m4-4-4 4 4 4",
   keys: "M2 5h20v14H2zM6 9h.2M10 9h.2M14 9h.2M18 9h.2M6 12h.2M10 12h.2M14 12h.2M18 12h.2M8 15h8",
   trash: "M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7",
-  spark: "M10 3q0 9 8 10-8 1-8 9-1-8-8-9 7-1 8-10zM19 2v6m-3-3h6",
 }
 const icon = name => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + paths[name] + '"/></svg>'
 for (const el of document.querySelectorAll("[data-icon]")) el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon))
@@ -119,13 +118,13 @@ function update() {
   $("translation").querySelector("span").textContent = translated ? phrase().en : "Show translation"
   $("refTime").textContent = ready ? seconds(reference().duration) : "—"
   $("takeTime").textContent = capture ? "…" : take() ? seconds(take().buffer.duration) : "—"
-  $("align").hidden = !take()?.data || locked
+  $("align").hidden = !take()?.comparison || locked
   $("align").setAttribute("aria-pressed", !!take()?.aligned)
   $("review").hidden = !take() || locked
   $("placeholder").hidden = !!take() || !!capture
   if (take()) {
     showTimings(take().matches)
-    const { data, cue, request, focus, transcript, checking } = take()
+    const { focus, transcript } = take()
     $("summary").textContent = focus ? focus.text : "Too little signal. Try moving closer to the microphone."
     if (focus?.word != null) {
       const label = document.createElement("strong")
@@ -133,11 +132,8 @@ function update() {
       $("summary").prepend(label)
     }
     $("focus").hidden = !focus
-    $("coach").disabled = !data || !!request || !!checking
     $("transcript").hidden = !transcript
     $("transcript").textContent = transcript || ""
-    $("cue").hidden = !cue
-    $("cue").textContent = cue || ""
   }
   levels()
   draw()
@@ -460,7 +456,6 @@ function cancelTake() {
   update()
 }
 function forget() {
-  take()?.request?.abort()
   take()?.checking?.abort()
   takes.delete(index)
 }
@@ -478,17 +473,19 @@ function finish() {
   const original = measure(reference().getChannelData(0), rate)
   const recorded = measure(normalized, rate)
   const pitch = melody(normalized, rate)
-  const data = original && recorded && evidence(phrase().id, mode,
-    { ...original, ending: contours.get(index).ending }, { ...recorded, ending: pitch.ending })
-  const lag = data ? recorded.start - original.start : 0
-  const cut = !!data && recorded.start + recorded.spanMs / 1000 > duration() - .04
+  const comparison = original && recorded && {
+    reference: { ...original, ending: contours.get(index).ending },
+    take: { ...recorded, ending: pitch.ending },
+  }
+  const lag = comparison ? recorded.start - original.start : 0
+  const cut = !!comparison && recorded.start + recorded.spanMs / 1000 > duration() - .04
   forget()
-  const current = { buffer, gain, data, lag, pitch, cut, gap: recorded?.gap }
+  const current = { buffer, gain, comparison, lag, pitch, cut }
   current.focus = focusFor(phrase(), current)
   takes.set(index, current)
   hint("Compare both voices together · R for reference · Y for yours")
   update()
-  if (wordsEnabled && data) checkWords()
+  if (wordsEnabled && comparison) checkWords()
 }
 $("record").onclick = record
 document.addEventListener("visibilitychange", () => {
@@ -525,18 +522,11 @@ $("words").onclick = () => {
     update()
     return
   }
-  confirmFeature("Check words on this Mac", "For this tab, send the current and future takes to the local Echo server on 127.0.0.1. Vosk estimates German words and timings in memory. No audio goes to Codex. Click Word check again to stop.", () => {
+  confirmFeature("Check words on this Mac", "For this tab, send the current and future takes to the local Echo server on 127.0.0.1. Vosk estimates German words and timings in memory. Click Word check again to stop.", () => {
     wordsEnabled = true
     update()
-    if (take()?.data && !take().matches) checkWords()
+    if (take()?.comparison && !take().matches) checkWords()
   })
-}
-async function post(path, type, body, signal) {
-  const response = await fetch(path, { method:"POST", body, signal,
-    headers: { "Content-Type": type, "X-Session": document.querySelector('meta[name="session"]').content },
-  })
-  if (!response.ok) throw new Error()
-  return response.json()
 }
 async function checkWords() {
   const current = take(), target = phrase()
@@ -546,7 +536,12 @@ async function checkWords() {
   try {
     const pcm = resample(current.buffer.getChannelData(0), context.sampleRate, 16000)
     const raw = Int16Array.from(pcm, n => Math.round(n * current.gain * 32767))
-    const result = await post("/words", "application/octet-stream", raw, current.checking.signal)
+    const response = await fetch("/words", {
+      method: "POST", body: raw, signal: current.checking.signal,
+      headers: { "Content-Type": "application/octet-stream", "X-Session": document.querySelector('meta[name="session"]').content },
+    })
+    if (!response.ok) throw new Error()
+    const result = await response.json()
     current.matches = wordMatches(target, result)
     current.focus = focusFor(target, current)
     const count = current.matches.filter(Boolean).length
@@ -560,34 +555,6 @@ async function checkWords() {
   }
 }
 
-$("coach").onclick = () => {
-  const { data, matches, cut } = take()
-  const words = matches?.map(w => w ? Math.round((w.end - w.start) * 1000) : null)
-  const payload = report(data, words, cut)
-  const describe = m => m.spanMs + " ms span, " + m.quietMs + " ms gap, pitch " + (m.ending == null ? "unknown" : m.ending + " st")
-  const labels = phrase().de.split(" ")
-  const lines = [phrase().de, data.mode, "Reference · " + describe(data.reference), "You · " + describe(data.take),
-    cut ? "Activity at cutoff" : "No activity at cutoff"]
-  const times = phrase().times
-  labels.forEach((word,i) => lines.push(word + " · " + (times[i+1]-times[i]) + " / " + (payload.words?.[i] ?? "—") + " ms"))
-  $("preview").textContent = lines.join("\n")
-  $("consent").returnValue = ""
-  $("consent").onclose = () => { if ($("consent").returnValue === "send") askCoach(take(), payload) }
-  $("consent").showModal()
-}
-async function askCoach(current, payload) {
-  current.request = new AbortController()
-  current.cue = "Codex is preparing a practice drill…"
-  update()
-  try {
-    current.cue = (await post("/coach", "application/json", JSON.stringify(payload), current.request.signal)).cue
-  } catch {
-    current.cue = "No drill returned. Check that Codex is signed in and try again."
-  } finally {
-    current.request = null
-    update()
-  }
-}
 async function change(next) {
   stopPlayback()
   range = selectedWord = null

@@ -18,7 +18,7 @@ Ask a speaker to record each reply in context. The words are identical. Bold mar
 3. Alternate the original and the take. Select the same word in each. Listen for syllable length, pitch movement and how lightly the following words pass. Pick one thing to change. Keep the two takes for a blind comparison.
 4. Switch to a new prompt such as _Fliegst du am Montag nach Wien?_ Correct just the day in your own words, with no model. Later, play the reply alone to a listener and ask which detail changed. Without a listener, record a self-assessment separately.
 
-The waveform helps locate the word and inspect pauses. The tallest peak need not be the focus. A perfect transcript could describe either reply. Codex can ask the listener question or point to a marked interval. Without evidence about prominence it should leave the answer open.
+The waveform helps locate the word and inspect pauses. The tallest peak need not be the focus. A perfect transcript could describe either reply. Replay the marked interval and ask a listener which detail changed.
 
 [De Paolis, Lorenzen and Baumann (2026)](https://www.isca-archive.org/speechprosody_2026/paolis26_speechprosody.pdf) found German first-language speakers relied heavily on prosody to identify and correct information in a picture task. Italian learners of German used syntax more often. This is a reason to practice the distinction. It does not show that this exercise works for every learner.
 

@@ -1,6 +1,6 @@
 # German shadowing and pronunciation trainer
 
-**Echo** is a local proof of concept. Run it from the repository root with Node 22 and open [127.0.0.1:8048](http://127.0.0.1:8048). Basic practice needs only Node and a browser. Word check and Codex are optional.
+**Echo** is a local proof of concept. Run it from the repository root with Node 22 and open [127.0.0.1:8048](http://127.0.0.1:8048). Basic practice needs only Node and a browser. Word check is optional. All practice and analysis run locally.
 
 ```sh
 npm --prefix shadowing run dev
@@ -21,7 +21,7 @@ Press **L** and choose **First conversations** under topics. Pick a sentence to 
 5. Turn on **Melody**. Each bright line shows pitch relative to that voice’s median. A faint line shows the other voice. Listen to the rise on _hören_. Use **Hear it** to replay the suggested focus. A blank stretch means the pitch estimate was unavailable.
 6. Delete the latest take with the trash button or refresh to clear all takes. The trainer keeps one take per phrase in memory.
 
-## Word check and Codex
+## Word check
 
 **Word check** is an opt-in for this tab. The browser sends the current take and subsequent takes as mono 16 kHz PCM to the loopback server. A [German Vosk model](https://alphacephei.com/vosk/models) returns a transcript and approximate word boundaries. Echo keeps audio in memory. Toggle the check off to stop future requests.
 
@@ -29,13 +29,11 @@ Click a matched word to hear both versions start together. Cyan bars show refere
 
 For a fresh checkout, use `sh shadowing/setup-words.sh` from the repository root with `uv`, curl, shasum and unzip installed. This installs Vosk into `shadowing/.venv` and downloads the small German model into `shadowing/.cache`. Both directories are ignored. The model was set up locally during development.
 
-**Codex drill** previews the practice sentence, mode, estimated activity spans, gaps, final pitch changes, cutoff indicator and word lengths. Confirm to request a short exercise with the installed CLI. The app excludes microphone audio and the free transcript from this request. The CLI may use a hosted provider and add its own context.
-
 The tracks use independent vertical scales. Acoustic measurements are approximate. There is no device calibration or phoneme scoring. A late start can cut off the end of the phrase. See [progress and test notes](progress.md).
 
 ## Run the checks
 
-From `shadowing/`, run `npm test` for the catalog, measurement and server checks. Run `npm ci`, `npx playwright install chromium` if needed, then `npm run test:browser` and `npm run test:library`. The tests use a simulated microphone. The demo test stubs recognition and coaching. Set `PORT` to change the dev server port.
+From `shadowing/`, run `npm test` for the catalog, measurement and server checks. Run `npm ci`, `npx playwright install chromium` if needed, then `npm run test:browser` and `npm run test:library`. The tests use a simulated microphone. The demo test stubs recognition. Set `PORT` to change the dev server port.
 
 ## A follow-up exercise for new recordings
 
@@ -44,7 +42,7 @@ The two bundled clips are questions. For a future lesson, say _Ich fahre morgen 
 1. **Listen** to one short recording. Decide which word carries the correction. Reveal the text if needed.
 2. **Repeat** after the recording stops. Then **shadow** it through headphones, speaking slightly behind the voice while it continues. Keep these takes separate.
 3. **Compare** the reference above the take. Select a phrase across both waveforms. Play both voices together. Keep the real delay visible, with an option to line up the starts.
-4. **Retry one thing.** Ask Codex for one suggestion grounded in that take. A good prompt for the second reading is “Can you make _Köln_ stand out enough to correct someone who heard _Bonn_?” Keep the earlier take for comparison.
+4. **Retry one thing.** Replay the ending. Can you make _Köln_ stand out enough to correct someone who heard _Bonn_? Listen to the current take before recording again.
 5. **Speak without a model.** Change the trip and correct a different detail. Try again on another day. Check what a listener understood and how hard it was to follow.
 
 If one sound keeps getting in the way, step out of the sentence briefly. Check whether you can hear the difference between two recordings, try an articulation cue, then return to the whole phrase.
@@ -58,6 +56,5 @@ If one sound keeps getting in the way, step out of the sentence briefly. Check w
 | What should I practice in German?     | [German exercises](german.md) covers vowel contrasts, consonants, stress, regional variation and recording sources.            |
 | Can I try the two tracks today?       | [Audio comparison](audio.md) starts with Audacity instructions and explains browser capture, calibration, pitch and alignment. |
 | Is suitable audio available?          | [Two measured examples](sample-check.md) show how quiet margins affect timing.                                                 |
-| Can my CLI do the analysis?           | [Codex capabilities](codex.md) separates local acoustic measurements from interpretation and explains provider choices.        |
 
 The [reference index](../refs/INDEX.md#german-shadowing) collects the sources. The research supports trying shadowing for rhythm and flow. Individual sound corrections and claims about conversation need separate evidence. A useful test of progress is whether a listener understands the next unfamiliar sentence.

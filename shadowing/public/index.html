@@ -74,11 +74,9 @@
     <section id="review" hidden>
       <div id="summary"></div>
       <button id="focus" data-icon="play">Hear it</button>
-      <button id="coach" data-icon="spark">Codex drill</button>
       <button id="discard" data-icon="trash" aria-label="Delete take" title="Delete take"></button>
       <div id="timing" hidden></div>
       <p id="transcript" hidden></p>
-      <p id="cue" role="status" hidden></p>
     </section>
     <footer id="credit"></footer>
   </main>
@@ -121,7 +119,7 @@
     <p><strong>Shadow</strong> with headphones. Speak just behind the reference. In <strong>Repeat</strong>, wait for the reference to finish, then speak. A short countdown precedes your turn. The take ends exactly with the reference length. Space cancels early and keeps your previous take.</p>
     <p>Compare plays both voices together. Split L/R puts the reference in your left ear and your take in the right during comparison. Drag on either waveform or click a German word to choose a section. With Word check, matched words use estimated take boundaries. Otherwise check the same time window by ear. Align starts shifts the earlier voice for playback only. Record always uses the full sentence.</p>
     <p>Melody shows pitch relative to each voice’s median. A faint line shows the other voice. Gaps mean no reliable pitch. Volume sliders affect playback. Live monitoring can have a delay. Use headphones.</p>
-    <p>Word check sends takes to a recognizer running on this Mac, in memory. Transcripts are estimates. Codex sees only the previewed practice data.</p>
+    <p>Word check sends takes to a recognizer running on this Mac, in memory. Transcripts are estimates.</p>
     <p>R · reference &nbsp; Y · your take &nbsp; C · compare<br>Space · record or stop &nbsp; T · translation<br>← → · change phrase &nbsp; Esc · stop or clear<br>L · library &nbsp; B · save phrase</p>
     <p>Only the latest take per phrase stays in memory. Refresh to erase audio. Saved phrase IDs, filters and your place stay in this browser. The A1 library uses Tatoeba recordings for noncommercial practice. See each sentence for credits. The two demos come from Thorsten-Voice Mini, CC0.</p>
     <form method="dialog"><button>Close</button></form>
@@ -130,13 +128,6 @@
     <h2 id="confirmTitle"></h2>
     <p id="confirmText"></p>
     <form method="dialog"><button>Cancel</button><button id="enable" value="enable">Enable</button></form>
-  </dialog>
-  <dialog id="consent">
-    <h2>Practice with Codex</h2>
-    <p>The trainer sends the data below to Codex. Audio and the recognized transcript stay on your machine. The CLI may use a hosted model and include its own context.</p>
-    <p id="preview"></p>
-    <p>Gaps are at least 180 ms. Pitch changes are estimates in semitones. Word lengths show reference / take in milliseconds.</p>
-    <form method="dialog"><button>Cancel</button><button id="send" value="send">Send to Codex</button></form>
   </dialog>
 </body>
 </html>
