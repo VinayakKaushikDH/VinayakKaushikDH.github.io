@@ -5,24 +5,29 @@ import { readFile, mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { evidence, phrases } from "./public/practice.js"
+import { evidence, report, phrases } from "./public/practice.js"
 
 const files = new Map([
   ["/", "text/html"], ["/icon.svg", "image/svg+xml"], ["/style.css", "text/css"], ["/app.js", "text/javascript"],
-  ["/practice.js", "text/javascript"], ["/capture.js", "text/javascript"],
+  ["/analysis.js", "text/javascript"], ["/practice.js", "text/javascript"], ["/capture.js", "text/javascript"],
   ...phrases.map(p => ["/" + p.id + ".wav", "audio/wav"]),
 ])
 
 export async function coach(data, signal) {
   const directory = await mkdtemp(join(tmpdir(), "shadowing-"))
   try {
-    const sentence = phrases.find(p => p.id === data.id).de
-    const prompt = `Coach a German learner practicing "${sentence}". Respond in English, at most 45 words.
-Offer one comparison and one concrete listening or retry cue for this phrase. No score, markdown or heading.
-These are rough energy estimates. spanMs is first to last activity including gaps. quietMs is the longest
-internal quiet stretch of at least 180 ms, zero if none. Small differences are normal. Shadow means
-speaking along, Repeat means speaking after. No audio, words, pitch, stress or pronunciation were assessed.
-Never infer a problem at a particular word. Do not use tools. Data: ${JSON.stringify(data)}`
+    const phrase = phrases.find(p => p.id === data.id)
+    const targets = phrase.de.replace("?", "").split(" ").map((word,i) =>
+      [word, phrase.times[i+1] - phrase.times[i], data.words?.[i] ?? null])
+    const prompt = `You coach spoken German. Give a specific two-step drill for "${phrase.de}" in English (maximum 55 words).
+Pick one short German fragment. Show its stressed syllable in capitals and a precise way to rehearse it
+(e.g. build backwards from the ending, or hum the question contour). Ground it in one reliable difference.
+If none, give a listening experiment for this exact phrase. Avoid generic advice, scores or markdown.
+The recording stops at the reference length. cut means sound near that cutoff. spanMs is activity span,
+quietMs longest internal quiet over 180 ms, ending approximate final pitch change in semitones.
+Word triples are [target, reference ms, estimated take ms]. Only compare paired words differing by at least 110 ms.
+Null means unavailable. Word times are approximate. Never infer omissions, phoneme errors or heard speech.
+No tools. Measurements: ${JSON.stringify(data)}. Word triples: ${JSON.stringify(targets)}`
     return await new Promise((resolve, reject) => {
       const child = spawn("codex", [
         "--ask-for-approval", "never", "exec", "--ephemeral", "--skip-git-repo-check",
@@ -48,9 +53,26 @@ Never infer a problem at a particular word. Do not use tools. Data: ${JSON.strin
   }
 }
 
-export function trainer(analyze = coach) {
+export function recognize(pcm, signal) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(fileURLToPath(new URL("./.venv/bin/python", import.meta.url)), ["-I", "-B", "recognize.py"], {
+      cwd: new URL(".", import.meta.url), stdio: ["pipe", "pipe", "ignore"], signal, timeout: 15000,
+    })
+    let output = ""
+    child.on("error", reject)
+    child.stdin.on("error", reject)
+    child.stdout.on("data", chunk => { output += chunk })
+    child.on("close", code => {
+      if (code !== 0) return reject(new Error("Word check unavailable"))
+      try { resolve(JSON.parse(output)) } catch (error) { reject(error) }
+    })
+    child.stdin.end(pcm)
+  })
+}
+
+export function trainer(analyze = coach, transcribe = recognize) {
   const token = randomUUID()
-  let busy = false
+  const busy = new Set()
   return createServer(async (req, res) => {
     const host = "127.0.0.1:" + req.socket.localPort
     const fail = code => res.writeHead(code).end()
@@ -65,26 +87,34 @@ export function trainer(analyze = coach) {
         res.writeHead(200, { "Content-Type": files.get(req.url) })
         return res.end(req.url === "/" ? file.toString().replace("SESSION_TOKEN", token) : file)
       }
-      if (req.method !== "POST" || req.url !== "/coach") return fail(404)
+      if (req.method !== "POST" || !["/coach", "/words"].includes(req.url)) return fail(404)
       if (req.headers.origin !== "http://" + host || req.headers["x-session"] !== token) return fail(403)
-      if (req.headers["content-type"] !== "application/json") return fail(415)
-      let body = ""
+      const wordsOnly = req.url === "/words"
+      if (req.headers["content-type"] !== (wordsOnly ? "application/octet-stream" : "application/json")) return fail(415)
+      const chunks = []
+      let size = 0
       for await (const chunk of req) {
-        body += chunk
-        if (body.length > 512) return fail(413)
+        size += chunk.length
+        if (size > (wordsOnly ? 84000 : 512)) return fail(413)
+        chunks.push(chunk)
       }
-      const { id, mode, reference, take } = JSON.parse(body) ?? {}
-      const data = evidence(id, mode, reference, take)
-      if (!data) return fail(400)
-      if (busy) return fail(429)
-      busy = true
+      let data = Buffer.concat(chunks)
+      if (wordsOnly) {
+        if (size < 1000 || size % 2) return fail(400)
+      } else {
+        const { id, mode, reference, take, words, cut } = JSON.parse(data) ?? {}
+        data = report(evidence(id, mode, reference, take), words, cut)
+        if (!data) return fail(400)
+      }
+      if (busy.has(req.url)) return fail(429)
+      busy.add(req.url)
       const controller = new AbortController()
       res.on("close", () => controller.abort())
       try {
-        const cue = await analyze(data, controller.signal)
-        res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ cue }))
+        const result = wordsOnly ? await transcribe(data, controller.signal) : { cue: await analyze(data, controller.signal) }
+        res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(result))
       } finally {
-        busy = false
+        busy.delete(req.url)
       }
     } catch (error) {
       if (!res.destroyed) fail(error instanceof SyntaxError ? 400 : 502)

@@ -1,9 +1,20 @@
-// The render clock is shared with the scheduled reference. Keep the mic off the speakers.
+// End in audio frames even when animation timers are throttled.
 class Capture extends AudioWorkletProcessor {
+  constructor(options) {
+    super()
+    this.window = options.processorOptions
+  }
   process(inputs) {
+    const { start, end } = this.window
     const channel = inputs[0][0]
-    if (channel) this.port.postMessage({ frame: currentFrame, channel })
-    return true
+    const from = Math.max(start, currentFrame)
+    const to = Math.min(end, currentFrame + 128)
+    if (channel && to > from) {
+      this.port.postMessage({ offset: from - start, samples: channel.slice(from - currentFrame, to - currentFrame) })
+    }
+    if (to < end) return true
+    this.port.postMessage({ done: true })
+    return false
   }
 }
 registerProcessor("capture", Capture)

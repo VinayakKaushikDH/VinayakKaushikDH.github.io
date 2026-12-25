@@ -1,0 +1,121 @@
+// Display gain is independent of playback gain. Normalize speech using its louder
+// 10 ms frames, keeping headroom for transients and leaving silent input alone.
+export function voiceGain(samples, rate) {
+  const size = Math.round(rate / 100)
+  const levels = []
+  let peak = 0
+  for (let i = 0; i < samples.length; i += size) {
+    let power = 0
+    for (let j = i; j < Math.min(samples.length, i + size); j++) {
+      peak = Math.max(peak, Math.abs(samples[j]))
+      power += samples[j] ** 2
+    }
+    levels.push(Math.sqrt(power / size))
+  }
+  levels.sort((a,b) => b - a)
+  const loud = levels[Math.floor(levels.length * .10)]
+  return loud < .001 ? 1 : Math.min(40, .9 / peak, .135 / loud)
+}
+
+export function resample(samples, rate, target) {
+  const stride = rate / target
+  const result = new Float32Array(Math.floor(samples.length / stride))
+  for (let i = 0; i < result.length; i++) {
+    const start = Math.round(i * stride)
+    const end = Math.round((i + 1) * stride)
+    for (let j = start; j < end; j++) result[i] += samples[j] / (end - start)
+  }
+  return result
+}
+
+function median(values) {
+  const sorted = [...values].sort((a,b) => a - b)
+  return sorted[Math.floor(values.length / 2)]
+}
+
+// YIN-style cumulative normalized difference. Leave gaps for unvoiced frames.
+function frequency(x, start) {
+  let total = 0, best = 1, period = 0
+  for (let lag = 1; lag <= 120; lag++) {
+    let difference = 0
+    for (let i = start; i < start + 200; i++) difference += (x[i] - x[i + lag]) ** 2
+    total += difference
+    const d = total ? difference * lag / total : 1
+    if (lag < 19) continue
+    if (d < best) { best = d; period = lag }
+    else if (best < .18) break
+  }
+  return best < .24 ? 8000 / period : null
+}
+
+export function melody(samples, rate) {
+  const x = resample(samples, rate, 8000)
+  const raw = [null, null]
+  for (let i = 0; i + 320 <= x.length; i += 80) {
+    let power = 0
+    for (let j = i; j < i + 320; j++) power += x[j] ** 2
+    raw.push(power / 320 > .00004 ? frequency(x, i) : null)
+  }
+  const base = median(raw.filter(Boolean))
+  const points = raw.map((f,i) => {
+    if (!f) return null
+    const near = raw.slice(i-2, i+3).filter(n => n && Math.abs(Math.log2(n/f)) < .24)
+    if (near.length < 3) return null
+    const st = 12 * Math.log2(median(near) / base)
+    return Math.abs(st) <= 11 ? st : null
+  })
+  const voiced = points.filter(p => p !== null)
+  if (voiced.length < 16) return { points: [], ending: null }
+  // Ignore isolated voiced fragments after a gap or octave jump.
+  let tail = []
+  for (let i = points.length - 1; i >= 0 && tail.length < 24; i--) {
+    const v = points[i]
+    if (v === null || (tail.length && Math.abs(tail[0] - v) > 5)) {
+      if (tail.length >= 13) break
+      tail = []
+    }
+    if (v !== null) tail.unshift(v)
+  }
+  if (tail.length < 13) return { points, ending: null }
+  const ending = median(tail.slice(-6)) - median(tail.slice(0,6))
+  return { points, ending: Math.round(ending * 10) / 10 }
+}
+
+// Strict ordered matches only. A transcript difference is never a sound judgment.
+export function wordMatches(phrase, result) {
+  const expected = phrase.de.replace("?", "").toLowerCase().split(" ")
+  let next = 0
+  return expected.map(word => {
+    const i = result.findIndex((w,j) => j >= next && w.word === word && w.conf >= .65)
+    if (i < 0) return null
+    next = i + 1
+    return result[i]
+  })
+}
+
+export function focusFor(phrase, take) {
+  const { data, matches } = take
+  if (!data) return null
+  const { reference: a, take: b } = data
+  const last = phrase.times.length - 2
+  if (take.cut) return { word: last, text: "Sound reaches the cutoff. Check the last word. Try starting as soon as the countdown ends." }
+  const differences = (matches ?? []).map((w,i) => {
+    if (!w) return null
+    const target = phrase.times[i+1] - phrase.times[i]
+    const actual = Math.round(1000 * (w.end - w.start))
+    return { word: i, target, actual, delta: Math.abs(target - actual) }
+  }).filter(Boolean).sort((a,b) => b.delta - a.delta)
+  const biggest = differences[0]
+  if (biggest?.delta >= 110) {
+    const {word, target, actual} = biggest
+    return {word, text: "Estimated word length · " + target + " ms in the model, " + actual + " ms in yours. Try tapping the same beat."}
+  }
+  if (b.ending != null && a.ending != null && Math.abs(b.ending - a.ending) >= 2) {
+    const direction = n => n > 1 ? "rises" : n < -1 ? "falls" : "stays level"
+    return {word: last, text: "The model’s pitch " + direction(a.ending) + " at the end. Yours " + direction(b.ending) + ". Hum both endings, then speak the question."}
+  }
+  if (b.quietMs > a.quietMs + 100) {
+    return {range: [Math.max(0, take.gap - .18), take.gap + b.quietMs / 1000 + .18], text: "Check this " + b.quietMs + " ms quiet stretch. Can you connect the sounds on either side?"}
+  }
+  return {word: last, text: phrase.id === 38 ? "Listen for the beat on WEI in weiterhelfen. Keep the final syllable light." : "Listen to the rounded vowel in hören. Try holding an e sound and rounding your lips."}
+}
