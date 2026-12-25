@@ -2,6 +2,10 @@
 
 Keep the latest entry first. For each working session, record what changed, how it was checked, what is unresolved and the next useful test. Keep recordings, personal results and private paths outside this public repository.
 
+## 2026-12-25 · First prototype accepted
+
+The learner approved Echo as a first proof of concept. Preserve the two demo questions and the tested recording and comparison controls. The next priority is a large A1 German sentence library with clear recordings, matching text and usable synchronization. Evaluate Anki decks alongside other sources. Keep a record of where each sentence and recording came from.
+
 ## 2026-12-25 · Simultaneous comparison and word practice
 
 **Changed.** Compare now mixes the voices together, including loops and word selections. The guide gets quieter in Shadow. Added independent levels, automatic gain on the take, headphone monitoring, stereo separation and a countdown. The worklet ends at the exact decoded reference frame count. An early cancel preserves the previous take.
