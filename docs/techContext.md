@@ -12,6 +12,8 @@ Prerequisites: a modern browser and any static file server for local development
 
 [Echo](shadowing/README.md) shares its browser code, [A1 catalog](shadowing/library.md) and licensed reference audio between Pages and the local server. Pages serves `site/echo/` directly. Keep learner recordings, speech models and candidate clips outside `site/`.
 
+The Pages workflow adds `?rev=<commit>` to relative Echo script, stylesheet and font URLs during packaging. Keep imports and the recorder module in that set so cached assets from an earlier deployment cannot break the mobile grid.
+
 Run `npm --prefix shadowing run dev` from the repository root with Node 22 for local practice. Only this loopback server injects a session token for optional [Word check](shadowing/README.md#word-check). The public app downloads reference audio on demand and keeps microphone audio in the tab.
 
 ## Browser lab

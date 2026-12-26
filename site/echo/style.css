@@ -141,7 +141,6 @@ header { height:clamp(57px,7.3vh,72px); gap:18px; padding:0 10px 4px }
 .star { font:normal 25px/1 Arial,sans-serif; padding:4px 6px; flex:none }
 #save { margin-right:-5px }
 nav { justify-content:space-between; gap:14px }
-.line { flex:1; min-width:0; height:100%; display:grid; grid-template-columns:minmax(0,1fr); align-items:center }
 nav > button {
   flex:none;
   width:42px;
@@ -152,7 +151,11 @@ nav > button {
 nav svg { width:23px; height:23px; stroke-width:2.5 }
 #sentence {
   margin:0;
+  flex:1;
+  height:100%;
+  min-height:0;
   min-width:0;
+  align-content:safe center;
   font:600 clamp(48px,6.6vw,88px)/1.07 var(--type);
   letter-spacing:-.022em;
   text-wrap:balance;
@@ -394,8 +397,7 @@ form { justify-content:flex-end; gap:10px }
   #prev { grid-column:1 }
   #next { grid-column:3 }
   nav svg { width:17px }
-  .line { grid-column:1/-1; grid-row:2 }
-  #sentence { font-size:min(12.5vw,66px); line-height:1.1 }
+  #sentence { grid-column:1/-1; grid-row:2; font-size:min(12.5vw,66px); line-height:1.1 }
   #translation,#translation[aria-expanded=true] { font-size:15px; line-height:1.14; padding:2px; grid-row:3; grid-column:2; gap:4px }
   #translation svg { display:none }
   .time { font-size:10px; height:27px }
@@ -512,8 +514,7 @@ form { justify-content:flex-end; gap:10px }
   nav > button { grid-row:3; width:27px; height:28px; padding:2px }
   #prev { grid-column:1 }
   #next { grid-column:3 }
-  .line { grid-row:2; grid-column:1/-1 }
-  #sentence { font-size:44px }
+  #sentence { grid-row:2; grid-column:1/-1; font-size:44px }
   #translation,#translation[aria-expanded=true] { grid-area:3/2; font-size:12px; line-height:1.04; padding:0 }
   #translation svg { display:none }
   .studio { box-shadow:-1px 0 var(--line); padding-left:6px }

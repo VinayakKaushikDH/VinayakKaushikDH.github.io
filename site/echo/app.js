@@ -107,7 +107,6 @@ const defaultHint = () => take() ? "Compare both voices or select a word to repl
 
 // Fit whole words into the space above the tracks. Only measure on a new
 // sentence, a font change or a viewport resize, never on a playback frame.
-const line = document.querySelector(".line")
 function fitSentence() {
   const title = $("sentence")
   title.style.fontSize = ""
@@ -116,12 +115,12 @@ function fitSentence() {
   while (low < high) {
     const size = Math.ceil((low + high) / 2)
     title.style.fontSize = size + "px"
-    if (title.scrollWidth > line.clientWidth || title.offsetHeight > line.clientHeight) high = size - 1
+    if (title.scrollWidth > title.clientWidth || title.scrollHeight > title.clientHeight) high = size - 1
     else low = size
   }
   title.style.fontSize = low + "px"
 }
-new ResizeObserver(fitSentence).observe(line)
+new ResizeObserver(fitSentence).observe($("sentence"))
 document.fonts.ready.then(fitSentence)
 
 function update() {
@@ -461,13 +460,15 @@ $("loop").onclick = () => { loop = !loop; update() }
 
 async function openMicrophone() {
   const devices = navigator.mediaDevices
+  // Use Android's default input route from the first tap.
+  if (/Android/.test(navigator.userAgent)) return devices.getUserMedia({ audio: true })
   try {
     return await devices.getUserMedia({ audio: {
       channelCount: 1, autoGainControl: false, echoCancellation: false, noiseSuppression: false,
     } })
   } catch (error) {
     // Some mobile audio routes only open with browser processing enabled.
-    if (!["OverconstrainedError", "NotReadableError", "AbortError"].includes(error.name)) throw error
+    if (!["OverconstrainedError", "NotReadableError", "NotSupportedError", "AbortError"].includes(error.name)) throw error
     return devices.getUserMedia({ audio: true })
   }
 }
@@ -480,27 +481,50 @@ function micError(error) {
         ? "Allow mic access for this site in Chrome and for Chrome in Android settings."
         : "Microphone unavailable. Allow mic access in browser and device settings."
     case "NotFoundError": return "No microphone found. Connect a mic and retry."
+    case "NotSupportedError": return "This browser cannot start the mic. Open Echo directly in Chrome."
     case "NotReadableError":
     case "AbortError": return "Mic could not start. Close other recording apps and retry."
     default: return "Microphone unavailable (" + error.name + "). Retry recording."
   }
 }
 
+async function microphoneHelp(error) {
+  const message = micError(error)
+  hint(message)
+  if (!["NotAllowedError","SecurityError","NotSupportedError"].includes(error.name)) return
+  let state
+  try {
+    state = (await navigator.permissions.query({ name: "microphone" })).state
+  } catch { /* Microphone permission queries are optional. */ }
+  const blocked = state === "denied"
+  const site = location.hostname
+  let next = "Check microphone access for " + site + " in your browser and for the browser in your device settings."
+  if (/Android/.test(navigator.userAgent)) {
+    next = "In Chrome, open Settings → Site settings → Microphone. Allow sites to ask and unblock " + site +
+      ". In Android, open Settings → Apps → Chrome → Permissions and allow Microphone. Check that the device mic switch is on."
+  }
+  if (window.self !== window.top || error.name === "NotSupportedError") {
+    next = "Open " + location.host + location.pathname + " directly in Chrome or Safari and tap Record."
+  }
+  confirmFeature(blocked ? "Microphone blocked" : "Microphone didn’t open", next, record, "Try again")
+}
+
 async function record() {
   if (capture) return cancelTake()
   stopPlayback()
   if (!window.isSecureContext) return hint("Recording needs HTTPS. Open Echo on GitHub Pages.")
-  if (!navigator.mediaDevices?.getUserMedia || !context.audioWorklet)
+  if (!navigator.mediaDevices?.getUserMedia)
     return hint("Recording unsupported. Open Echo in an up-to-date browser.")
   range = selectedWord = null
   pending = true
-  update()
-  hint("Waiting for microphone…")
   let stream
   try {
-    // Start both requests in the Record gesture. A failed module load must be retryable.
+    // Ask immediately, before rendering or loading the recorder.
+    const request = openMicrophone()
     const resumed = context.resume().then(() => true, () => false)
-    stream = await openMicrophone()
+    update()
+    hint("Waiting for microphone…")
+    stream = await request
     if (!await resumed) throw new Error("Audio paused")
     if (!workletReady) {
       await context.audioWorklet.addModule("./capture.js")
@@ -547,7 +571,8 @@ async function record() {
   } catch (error) {
     if (capture) release()
     else stream?.getTracks().forEach(track => track.stop())
-    hint(stream ? "Recorder setup failed (" + error.name + "). Retry or reload Echo." : micError(error))
+    if (stream) hint("Recorder setup failed (" + error.name + "). Retry or reload Echo.")
+    else await microphoneHelp(error)
   } finally {
     pending = false
     update()
@@ -614,11 +639,17 @@ $("discard").onclick = () => {
   update()
 }
 
-function confirmFeature(title, text, enable) {
+function confirmFeature(title, text, enable, action = "Enable") {
   $("confirmTitle").textContent = title
   $("confirmText").textContent = text
+  $("enable").textContent = action
   $("confirm").returnValue = ""
-  $("confirm").onclose = () => { if ($("confirm").returnValue === "enable") enable() }
+  $("confirm").querySelector("form").onsubmit = event => {
+    if (event.submitter !== $("enable")) return
+    event.preventDefault()
+    $("confirm").close()
+    enable()
+  }
   $("confirm").showModal()
 }
 $("monitor").onchange = () => {

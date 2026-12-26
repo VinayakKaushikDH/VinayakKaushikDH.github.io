@@ -44,7 +44,7 @@ Select a word to highlight its estimated interval. The reference plays exactly t
 
 ### Microphone access on Android
 
-In Chrome, open **Settings → Site settings → Microphone**. Allow `vinayakkaushikdh.github.io` if it appears under blocked sites. In Android, check **Settings → Apps → Chrome → Permissions → Microphone** and the device microphone switch. Return to Echo and tap **Record**. See [Chrome’s site controls](https://support.google.com/chrome/answer/2693767?co=GENIE.Platform%3DAndroid&hl=en) and [Android app permissions](https://support.google.com/android/answer/9431959?hl=en).
+Tap **Record**. If Chrome blocks access without asking, open **Settings → Site settings → Microphone**. Allow `vinayakkaushikdh.github.io` if it appears under blocked sites. In Android, check **Settings → Apps → Chrome → Permissions → Microphone** and the device microphone switch. Return to Echo and tap **Try again**. See [Chrome’s site controls](https://support.google.com/chrome/answer/2693767?co=GENIE.Platform%3DAndroid&hl=en) and [Android app permissions](https://support.google.com/android/answer/9431959?hl=en).
 
 ## Word check
 

@@ -2,6 +2,12 @@
 
 Keep the latest entry first. For each working session, record what changed, how it was checked, what is unresolved and the next useful test. Keep learner recordings, personal results and private paths outside this public repository.
 
+## 2026-12-26 · Mobile upgrade and microphone permission
+
+Reproduced the vertical sentence by loading new markup with the previous stylesheet. The wrapper landed in a 34 px arrow column. The heading now spans the grid directly. Pages adds a release ID to script, stylesheet, worklet and font requests. Tested _Wie alt bist du?_ at 405 × 698 with the old asset URLs serving stale files.
+
+Android now requests the default microphone directly on tap. When Chrome blocks access, Echo shows the relevant settings and a retry button. Full Chromium with a simulated microphone recorded after a denied permission changed to granted. A physical phone is still needed to verify the Android prompt.
+
 ## 2026-12-25 · Stable practice view, microphone retries and word selection
 
 Switched to Source Sans 3. The sentence fits above the tracks or beside them in phone landscape. The local timing strip starts with reference durations. Recording, translation and delayed Word check results leave the graphs and controls in place.

@@ -173,6 +173,22 @@ try {
     await page.click("#random")
     await page.waitForSelector("#record:enabled")
     assert.equal(await page.textContent("#sentence"),selected.de)
+    if (rows.some(row => row.id === 480)) {
+      await page.setViewportSize({width:405,height:698})
+      await press("l")
+      await page.click("#resetFilters")
+      await page.fill("#search","Wie alt bist du?")
+      await press("Enter")
+      await page.waitForSelector("#record:enabled")
+      assert.equal(await page.textContent("#sentence"),"Wie alt bist du?")
+      assert(await page.evaluate(async () => {
+        await document.fonts.ready
+        const title = document.getElementById("sentence")
+        return title.clientWidth > innerWidth * .75 &&
+          [...title.children].every(word => word.offsetTop === title.firstElementChild.offsetTop) &&
+          document.documentElement.scrollHeight <= innerHeight
+      }), "the phone sentence must span the display and fit on one line")
+    }
     // Give long German compounds the full width of the phone screen.
     await press("l")
     await page.click("#resetFilters")

@@ -50,7 +50,7 @@ try {
           rect("#plot").height < 80 || rect("#sentence").bottom > rect("#translation").top ||
           rect("#plot").bottom > rect("#record").top || rect("#credit").bottom > innerHeight + .1)
         throw Error("Practice view does not fit " + innerWidth + " × " + innerHeight)
-      return [".line","#plot","#listen","#record","#compare","#timing","#credit"].map(selector => {
+      return ["#sentence","#plot","#listen","#record","#compare","#timing","#credit"].map(selector => {
         const {x,y,width,height} = rect(selector)
         return [x,y,width,height]
       })
@@ -177,6 +177,8 @@ try {
   })
   await page.click("#record")
   await page.waitForFunction(() => document.getElementById("hint").textContent.includes("Microphone unavailable"))
+  await page.waitForSelector("#confirm[open]")
+  await page.click("#cancel")
   assert(await page.isEnabled("#listen"))
   // Use a fresh mobile tab so recorder initialization has to run again.
   const phone = await browser.newPage({ viewport:{ width:360,height:640 }, isMobile:true,
@@ -188,7 +190,7 @@ try {
     const open = devices.getUserMedia.bind(devices)
     window.requests = []
     devices.getUserMedia = async options => {
-      window.requests.push(options.audio)
+      window.requests.push({audio:options.audio, active:navigator.userActivation.isActive})
       if (window.requests.length === 1) throw new DOMException("Denied","NotAllowedError")
       if (options.audio !== true) throw new DOMException("Failed","NotReadableError")
       return open(options)
@@ -201,12 +203,13 @@ try {
   })
   await phone.tap("#record")
   await phone.waitForSelector("#hint:has-text('Android settings')")
-  assert.equal(await phone.evaluate(() => window.requests.length),1)
-  await phone.tap("#record")
+  await phone.waitForSelector("#confirm[open]")
+  assert.deepEqual(await phone.evaluate(() => window.requests),[{audio:true, active:true}])
+  await phone.tap("#enable")
   await phone.waitForSelector("#hint:has-text('Recorder setup failed')")
   await phone.tap("#record")
   await phone.waitForSelector("#review:visible")
-  assert.equal(await phone.evaluate(() => window.requests.at(-1)),true)
+  assert.equal(await phone.evaluate(() => window.requests.every(r => r.active && r.audio === true)),true)
   assert.equal(await phone.textContent("#refTime"),await phone.textContent("#takeTime"))
   await phone.close()
   assert.deepEqual(errors, [])
