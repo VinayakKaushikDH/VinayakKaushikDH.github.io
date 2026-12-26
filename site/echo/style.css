@@ -95,6 +95,9 @@ header { height:clamp(57px,7.3vh,72px); gap:18px; padding:0 10px 4px }
   letter-spacing:1.45px;
 }
 #browse,#help { font-size:14px; font-weight:600 }
+#delay { width:58px; padding:6px 0; font-size:14px; color:var(--muted); white-space:nowrap }
+#delay.active { color:#ffb27b }
+#resetDelay { margin-right:auto }
 #browse {
   color:var(--paper);
   padding:5px 12px;
@@ -375,6 +378,7 @@ form { justify-content:flex-end; gap:10px }
   header { height:56px; padding:0 8px 4px; gap:11px }
   .brand { gap:7px }
   .brand svg { width:91px }
+  #delay { width:43px; font-size:12px }
   .brand span { display:none }
   #browse,#help { font-size:13px }
   #browse { padding:5px 8px; gap:5px }
@@ -446,6 +450,8 @@ form { justify-content:flex-end; gap:10px }
 }
 @media(max-width:360px) {
   :root { --label:82px }
+  header { gap:8px }
+  #help { font-size:0; gap:0 }
   .brand svg { width:83px }
   #browse svg { display:none }
   .labels button { font-size:12px }

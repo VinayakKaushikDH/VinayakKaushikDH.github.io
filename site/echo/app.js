@@ -1,5 +1,5 @@
 import { createLibrary } from "./library.js"
-import { prepareGuide, voiceGain, resample, melody, wordMatches, focusFor } from "./analysis.js"
+import { prepareGuide, voiceGain, resample, melody, wordMatches, focusFor, delayProbe, measureDelay } from "./analysis.js"
 import { phrases, measure } from "./practice.js"
 import { shortcuts, markKey } from "./keys.js"
 
@@ -49,6 +49,7 @@ const takes = new Map()
 const library = createLibrary(phrases, change, stopPlayback, session)
 let index = 0, mode = "Shadow", translated = false, loop = false
 let range = null, playback = null, capture = null, pending = false, workletReady
+let calibration = null
 const phrase = () => phrases[index]
 const reference = () => sourceBuffers.get(index)
 const take = () => takes.get(index)
@@ -60,7 +61,7 @@ const shift = voice => {
 function levels() {
   const ref = $("guideVolume").value / 100
   const voice = $("voiceVolume").value / 100
-  const shadow = capture && mode === "Shadow"
+  const shadow = capture && !capture.testing && mode === "Shadow"
   const mix = playback?.button === "compare"
   const spread = split && mix ? 1 : 0
   pans[0].pan.setTargetAtTime(-spread, context.currentTime, .008)
@@ -87,10 +88,18 @@ $("align").onclick = () => {
   stopPlayback()
   range = selectedWord = null
   take().aligned = !take().aligned
-  hint(take().aligned ? "Estimated speech starts aligned for playback." : "Original timing including device delay.")
+  hint(take().aligned ? "Estimated speech starts aligned for playback." : timingSummary())
   update()
 }
 const seconds = n => n.toFixed(2) + " s"
+const milliseconds = frames => Math.round(frames * 1000 / context.sampleRate) + " ms"
+function timingSummary() {
+  const current = take()
+  if (!current?.comparison) return "Compare both voices or select a word to replay."
+  const ms = Math.round(current.lag * 1000)
+  const onset = ms ? "First sound ≈ " + Math.abs(ms) + " ms " + (ms > 0 ? "later" : "earlier") : "First sounds line up"
+  return onset + (current.correction == null ? " · uncalibrated" : " · " + milliseconds(current.correction) + " compensated")
+}
 let hintTimer
 function hint(message) {
   clearTimeout(hintTimer)
@@ -101,7 +110,7 @@ function hint(message) {
     hintTimer = setTimeout(() => hint(defaultHint()), 5000)
   }
 }
-const defaultHint = () => take() ? "Compare both voices or select a word to replay." : mode === "Shadow"
+const defaultHint = () => take() ? timingSummary() : mode === "Shadow"
   ? "Speak along · " + seconds(duration())
   : "Listen first · then repeat for " + seconds(duration()) + "."
 
@@ -126,7 +135,9 @@ document.fonts.ready.then(fitSentence)
 function update() {
   const locked = !!capture || pending
   const ready = !!reference()
-  for (const id of ["prev", "next", "browse", "save", "shadow", "repeat", "loop", "words", "monitor"]) $(id).disabled = locked
+  for (const id of ["prev", "next", "browse", "save", "shadow", "repeat", "loop", "words", "monitor", "delay"]) $(id).disabled = locked
+  $("delay").textContent = calibration ? milliseconds(calibration.frames) : "Delay"
+  $("delay").classList.toggle("active", !!calibration)
   $("listen").disabled = $("ref").disabled = !ready || locked
   $("self").disabled = $("compare").disabled = !take() || locked
   $("record").classList.toggle("live", !!capture)
@@ -488,7 +499,7 @@ function micError(error) {
   }
 }
 
-async function microphoneHelp(error) {
+async function microphoneHelp(error, retry) {
   const message = micError(error)
   hint(message)
   if (!["NotAllowedError","SecurityError","NotSupportedError"].includes(error.name)) return
@@ -506,12 +517,49 @@ async function microphoneHelp(error) {
   if (window.self !== window.top || error.name === "NotSupportedError") {
     next = "Open " + location.host + location.pathname + " directly in Chrome or Safari and tap Record."
   }
-  confirmFeature(blocked ? "Microphone blocked" : "Microphone didn’t open", next, record, "Try again")
+  confirmFeature(blocked ? "Microphone blocked" : "Microphone didn’t open", next, retry, "Try again")
 }
 
-async function record() {
+function setCalibration(value) {
+  calibration = value
+  update()
+  hint(value ? "Next Shadow take · " + milliseconds(value.frames) + " delay correction" : "Delay correction off.")
+}
+$("resetDelay").onclick = () => setCalibration(null)
+function clearDeviceDelay() {
+  if (calibration) setCalibration(null)
+}
+navigator.mediaDevices?.addEventListener("devicechange", clearDeviceDelay)
+context.addEventListener("sinkchange", clearDeviceDelay)
+$("delay").onclick = () => {
+  stopPlayback()
+  const current = take()?.comparison ? "Last take · " + timingSummary() + ". " : ""
+  const setting = calibration ? "Shadow correction · " + milliseconds(calibration.frames) + ". " : ""
+  confirmFeature("Measure audio delay", current + setting +
+    "Set a comfortable volume. Place one earpiece near your mic or use speakers. Stay quiet for four short sounds. The test stays in this tab and leaves your take intact.",
+    () => record(true), "Test delay")
+  $("resetDelay").hidden = !calibration
+}
+function finishTest(samples, route) {
+  const result = measureDelay(samples, context.sampleRate)
+  update()
+  hint(defaultHint())
+  if (!result) {
+    confirmFeature("No reliable measurement",
+      "The mic missed a sound or the timing varied. Move the earpiece closer, check the volume and try again. Your settings haven’t changed.",
+      () => record(true), "Retry")
+    return
+  }
+  const delay = milliseconds(result.frames)
+  confirmFeature("Audio delay · " + delay,
+    "All four measurements were within " + milliseconds(result.residual) + " of this estimate. Apply it to future Shadow takes in this tab? Retest after changing devices.",
+    () => setCalibration({ frames:result.frames, route }), "Use " + delay)
+}
+
+async function record(testing = false) {
   if (capture) return cancelTake()
   stopPlayback()
+  if (testing && !$("guideVolume").valueAsNumber) return hint("Raise the reference volume before testing delay.")
   if (!window.isSecureContext) return hint("Recording needs HTTPS. Open Echo on GitHub Pages.")
   if (!navigator.mediaDevices?.getUserMedia)
     return hint("Recording unsupported. Open Echo in an up-to-date browser.")
@@ -536,16 +584,28 @@ async function record() {
       return
     }
     const mic = context.createMediaStreamSource(stream)
-    const ref = reference()
     const rate = context.sampleRate
-    const lead = mode === "Shadow" ? .85 : .12
+    const settings = stream.getAudioTracks()[0].getSettings()
+    const route = JSON.stringify([settings.deviceId,settings.sampleRate,settings.echoCancellation,
+      settings.noiseSuppression,settings.autoGainControl,context.sinkId,rate])
+    if (calibration && calibration.route !== route) setCalibration(null)
+    let ref = reference()
+    if (testing) {
+      const probe = delayProbe(rate)
+      ref = context.createBuffer(1,probe.length,rate)
+      ref.copyToChannel(probe,0)
+    }
+    const lead = testing || mode === "Shadow" ? .85 : .12
     const guideStart = Math.ceil((context.currentTime + lead) * rate)
-    const start = guideStart + (mode === "Repeat" ? ref.length + Math.round(.55 * rate) : 0)
+    const repeat = !testing && mode === "Repeat"
+    const correction = !testing && !repeat ? calibration?.frames : null
+    // Let late microphone frames arrive without changing the saved take length.
+    const start = guideStart + (repeat ? ref.length + Math.round(.55 * rate) : correction ?? 0)
     const node = new AudioWorkletNode(context, "capture", {
       processorOptions: { start, end: start + ref.length }
     })
     const session = capture = {
-      stream, mic, node, source: playBuffer(ref, guideStart / rate, 0, ref.duration),
+      stream, mic, node, testing, correction, route, source: playBuffer(ref, guideStart / rate, 0, ref.duration),
       samples: new Float32Array(ref.length), length: 0,
     }
     node.port.onmessage = ({ data }) => {
@@ -555,24 +615,26 @@ async function record() {
       session.length += data.samples.length
     }
     mic.connect(node).connect(context.destination)
-    if ($("monitor").checked && mode === "Shadow") mic.connect(monitorBus)
+    if (!testing && $("monitor").checked && mode === "Shadow") mic.connect(monitorBus)
     stream.getAudioTracks()[0].onended = () => { if (capture === session) cancelTake() }
     const deadline = Date.now() + 1000 * (start/rate - context.currentTime + ref.duration + 1)
     session.timer = setInterval(() => {
       const t = context.currentTime - start/rate
       const playing = context.currentTime - guideStart/rate
       if (t > ref.duration + .5 || Date.now() > deadline) return cancelTake()
-      $("takeTime").textContent = t < 0 ? "Wait…" : seconds(Math.max(0, ref.duration - t))
-      hint(t >= 0 ? "Recording · stops automatically" :
-        mode === "Repeat" && playing < ref.duration ? "Listen first…" : "Get ready · " + seconds(-t))
-      cursor(t < 0 ? Math.max(0, Math.min(playing,ref.duration)) : t)
+      if (testing) return hint("Measuring delay · stay quiet")
+      const guide = mode === "Shadow" ? playing : t
+      $("takeTime").textContent = guide < 0 ? "Wait…" : seconds(Math.max(0, ref.duration - guide))
+      hint(guide >= 0 ? "Recording · stops automatically" :
+        mode === "Repeat" && playing < ref.duration ? "Listen first…" : "Get ready · " + seconds(-guide))
+      cursor(guide < 0 ? Math.max(0, Math.min(playing,ref.duration)) : Math.min(guide,ref.duration))
       if (t >= 0) draw()
     }, 40)
   } catch (error) {
     if (capture) release()
     else stream?.getTracks().forEach(track => track.stop())
     if (stream) hint("Recorder setup failed (" + error.name + "). Retry or reload Echo.")
-    else await microphoneHelp(error)
+    else await microphoneHelp(error, () => record(testing))
   } finally {
     pending = false
     update()
@@ -599,11 +661,12 @@ function forget() {
   takes.delete(index)
 }
 function finish() {
-  const { samples, length } = release()
+  const { samples, length, testing, correction, route } = release()
   if (length !== samples.length) {
     hint("Microphone signal interrupted. Try again.")
     return update()
   }
+  if (testing) return finishTest(samples, route)
   const rate = context.sampleRate
   const buffer = context.createBuffer(1, samples.length, rate)
   buffer.copyToChannel(samples, 0)
@@ -619,14 +682,14 @@ function finish() {
   const lag = comparison ? recorded.start - original.start : 0
   const cut = !!comparison && recorded.start + recorded.spanMs / 1000 > duration() - .04
   forget()
-  const current = { buffer, gain, comparison, lag, pitch, cut }
+  const current = { buffer, gain, comparison, lag, pitch, cut, correction }
   current.focus = focusFor(phrase(), current)
   takes.set(index, current)
   hint(defaultHint())
   update()
   if (wordsEnabled && comparison) checkWords()
 }
-$("record").onclick = record
+$("record").onclick = () => record()
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && capture) cancelTake()
 })
@@ -640,6 +703,7 @@ $("discard").onclick = () => {
 }
 
 function confirmFeature(title, text, enable, action = "Enable") {
+  $("resetDelay").hidden = true
   $("confirmTitle").textContent = title
   $("confirmText").textContent = text
   $("enable").textContent = action

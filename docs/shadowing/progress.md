@@ -2,6 +2,14 @@
 
 Keep the latest entry first. For each working session, record what changed, how it was checked, what is unresolved and the next useful test. Keep learner recordings, personal results and private paths outside this public repository.
 
+## 2026-12-26 · Recording delay and waveform verification
+
+Added **Delay** (**V**) to measure the round trip from speaker to microphone. Accepting a result shifts the capture window for future Shadow takes. The saved length, existing takes and Repeat mode stay unchanged. **Align starts** remains a separate playback option.
+
+In Chromium, the [loopback test](../../shadowing/latency-browser-test.js) fed _Ich wohne hier_ through the capture worklet. With zero delay, a simulated 150 ms delay, and the same delay compensated, all 58,213 samples matched the expected signal. Adding 40 ms after calibration preserved that 40 ms. The waveform envelope differed by at most 0.75 pixel in this run. Unit tests cover noisy, inverted, absent and unstable returns.
+
+The browser test substitutes a signal for the hardware path. Next, measure with the actual earpiece and microphone, repeat the test to check stability, then shadow the same sentence with live monitoring off.
+
 ## 2026-12-26 · Mobile upgrade and microphone permission
 
 Reproduced the vertical sentence by loading new markup with the previous stylesheet. The wrapper landed in a 34 px arrow column. The heading now spans the grid directly. Pages adds a release ID to script, stylesheet, worklet and font requests. Tested _Wie alt bist du?_ at 405 × 698 with the old asset URLs serving stale files.

@@ -33,6 +33,65 @@ function median(values) {
   return sorted[Math.floor(values.length / 2)]
 }
 
+// Four short frequency sweeps make a distinct timing marker even when
+// the speaker and microphone change its level or invert its polarity.
+const markers = [.18, .83, 1.48, 2.13]
+const sweepSeconds = .024
+export function delayProbe(rate) {
+  const samples = new Float32Array(Math.round(2.75 * rate))
+  for (const time of markers) {
+    const start = Math.round(time * rate)
+    for (let i = 0; i < sweepSeconds * rate; i++) {
+      const t = i / rate
+      const phase = 2 * Math.PI * (500 * t + 1300 * t * t / sweepSeconds)
+      samples[start+i] = .36 * Math.sin(phase) * Math.sin(Math.PI * t / sweepSeconds) ** 2
+    }
+  }
+  return samples
+}
+
+function findSweep(samples, marker, start, end) {
+  let best = .42, position = -1
+  const energy = marker.reduce((sum,v) => sum + v*v, 0)
+  for (let i = start; i <= end; i++) {
+    let dot = 0, power = 0
+    for (let j = 0; j < marker.length; j++) {
+      const v = samples[i+j]
+      dot += marker[j] * v
+      power += v * v
+    }
+    if (power < marker.length * 1e-8) continue
+    const score = Math.abs(dot) / Math.sqrt(energy * power)
+    if (score > best) { best = score; position = i }
+  }
+  return position
+}
+
+export function measureDelay(samples, rate) {
+  const probe = delayProbe(rate)
+  if (samples.length !== probe.length) return null
+  const coarse = resample(samples, rate, 8000)
+  const template = resample(probe, rate, 8000)
+  const offsets = []
+  for (const time of markers) {
+    const first = Math.round(time * 8000)
+    const marker = template.subarray(first, first + sweepSeconds * 8000)
+    const found = findSweep(coarse, marker, first, first + 4400)
+    if (found < 0) return null
+    const start = Math.round(time * rate)
+    const center = Math.round(found * rate / 8000)
+    const radius = Math.ceil(rate * .001)
+    const fine = probe.subarray(start, start + Math.round(sweepSeconds * rate))
+    const exact = findSweep(samples, fine, Math.max(start, center-radius), center+radius)
+    if (exact < 0) return null
+    offsets.push(exact - start)
+  }
+  // Estimate from three returns and verify against a fourth independent return.
+  const frames = median(offsets.slice(0,3))
+  const residual = Math.max(...offsets.map(n => Math.abs(n-frames)))
+  return residual <= rate * .008 ? { frames, residual } : null
+}
+
 // YIN-style cumulative normalized difference. Leave gaps for unvoiced frames.
 function frequency(x, start) {
   let total = 0, best = 1, period = 0
@@ -98,7 +157,7 @@ export function focusFor(phrase, take) {
   if (!comparison) return null
   const { reference: a, take: b } = comparison
   const last = phrase.times.length - 2
-  if (take.cut) return { word: last, text: "The ending may be cut off. Start earlier." }
+  if (take.cut) return { word: last, text: "The ending may be cut off. Check the timing." }
   const differences = (matches ?? []).map((w,i) => {
     if (!w) return null
     const target = phrase.times[i+1] - phrase.times[i]

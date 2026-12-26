@@ -24,6 +24,7 @@
           </svg>
           <span>German<br>Shadowing</span>
         </div>
+        <button id="delay" title="Measure speaker and microphone delay">Delay</button>
         <button id="browse" disabled data-icon="books">Library <b id="libraryCount"></b></button>
         <button id="help" aria-label="Hold question mark for shortcuts" aria-keyshortcuts="?" aria-pressed="false">Hold <strong>?</strong> <span>for keys</span></button>
       </header>
@@ -146,7 +147,11 @@
   <dialog id="confirm">
     <h2 id="confirmTitle"></h2>
     <p id="confirmText"></p>
-    <form method="dialog"><button id="cancel">Cancel</button><button id="enable" autofocus value="enable">Enable</button></form>
+    <form method="dialog">
+      <button id="resetDelay" hidden>Reset</button>
+      <button id="cancel">Cancel</button>
+      <button id="enable" autofocus value="enable">Enable</button>
+    </form>
   </dialog>
 </body>
 </html>

@@ -12,16 +12,17 @@ npm --prefix shadowing run dev
 
 Hold **?** to see bindings directly on the controls. Release it to hide them. On a touchscreen, hold the **?** button. Tab and Enter also work.
 
-| Action                                              | Keys                                 |
-| --------------------------------------------------- | ------------------------------------ |
-| Library, save, translate, change phrase             | L, B, T, ← or →                      |
-| Shadow, repeat after listening                      | S, D                                 |
-| Listen, record or stop, play your take, compare     | R, Space, Y, C                       |
-| Isolate a word or clear the selection               | 1–8, Esc                             |
-| Move the start or end by 50 ms                      | J/K for the start, U/I for the end   |
-| Loop, split stereo, show pitch, align starts        | O, X, M, A                           |
-| Change voice or guide volume                        | ↑/↓ for voice, Shift + ↑/↓ for guide |
-| Monitor, local Word check, replay feedback, discard | H, W, F, Backspace                   |
+| Action                                              | Keys                                     |
+| --------------------------------------------------- | ---------------------------------------- |
+| Library, save, translate, change phrase             | L, B, T, ← or →                          |
+| Shadow, repeat after listening                      | S, D                                     |
+| Listen, record or stop, play your take, compare     | R, Space, Y, C                           |
+| Isolate a word or clear the selection               | 1–8, Esc                                 |
+| Move the start or end by 50 ms                      | J/K for the start, U/I for the end       |
+| Loop, split stereo, show pitch, align starts        | O, X, M, A                               |
+| Change voice or guide volume                        | ↑/↓ for voice, Shift + ↑/↓ for guide     |
+| Monitor, local Word check, replay feedback, discard | H, W, F, Backspace                       |
+| Measure or reset device delay                       | V, then Enter to test or Delete to reset |
 
 In the library, type a search and press Enter to practice the first result. Use ↓ and ↑ to move through results, B to save and Enter to choose. Keys 1–4 focus the filters. Use / to return to search, Page Up and Page Down to turn pages, F2 to pick a random phrase, F4 to reset and Esc to close.
 
@@ -42,6 +43,12 @@ Press **L** and choose **First conversations** under topics. Pick a sentence to 
 
 Select a word to highlight its estimated interval. The reference plays exactly that interval. Your take uses the same window unless Word check found a match. In that case the two highlights and playheads follow their own recordings. Both start playing together. Use **Esc** to clear the selection.
 
+### Check a delay
+
+Turn off **Hear myself** if you hear a delayed copy of your voice. To measure the recording delay, press **V** or choose **Delay**. Keep the same microphone and output. Hold one earpiece near the microphone or use speakers. Choose **Test delay** and stay quiet for four short sounds. The test stays in the tab and leaves the current take intact.
+
+Accept a stable result to compensate future **Shadow** takes. The header shows the measured delay. Record again with **Align starts** off to check the timing. The first sound estimate includes background noise and any natural lag. It cannot measure hardware latency by itself. Retest after changing devices. Open the delay control again to reset it.
+
 ### Microphone access on Android
 
 Tap **Record**. If Chrome blocks access without asking, open **Settings → Site settings → Microphone**. Allow `vinayakkaushikdh.github.io` if it appears under blocked sites. In Android, check **Settings → Apps → Chrome → Permissions → Microphone** and the device microphone switch. Return to Echo and tap **Try again**. See [Chrome’s site controls](https://support.google.com/chrome/answer/2693767?co=GENIE.Platform%3DAndroid&hl=en) and [Android app permissions](https://support.google.com/android/answer/9431959?hl=en).
@@ -54,11 +61,13 @@ The local player shows reference durations in amber before you record. Word chec
 
 For a fresh checkout, use `sh shadowing/setup-words.sh` from the repository root with `uv`, curl, shasum and unzip installed. This installs Vosk into `shadowing/.venv` and downloads the small German model into `shadowing/.cache`. Both directories are ignored. The model was set up locally during development.
 
-The tracks use independent vertical scales. Acoustic measurements are approximate. There is no device calibration or phoneme scoring. A late start can cut off the end of the phrase. See [progress and test notes](progress.md).
+The tracks use independent vertical scales. Acoustic measurements are approximate. There is no phoneme scoring. A late start can cut off the end of the phrase. See [progress and test notes](progress.md).
 
 ## Run the checks
 
 From `shadowing/`, run `npm test` for the catalog, measurement and server checks. Run `npm ci`, `npx playwright install chromium` if needed, then `npm run test:browser` and `npm run test:library`. The tests use a simulated microphone. The demo test stubs recognition. Set `PORT` to change the dev server port.
+
+Run `node latency-browser-test.js` to isolate the waveform check. It feeds scheduled German speech back through the capture worklet, checks the recorded samples and measures the drawn envelope. Set `ECHO_URL` to check a static build.
 
 To check the static app, [preview the site](../../README.md) and run `ECHO_URL=http://127.0.0.1:8046/echo/ npm run test:library` from `shadowing/`. The test blocks requests other than GETs under the supplied URL and checks recording, comparison and library navigation.
 

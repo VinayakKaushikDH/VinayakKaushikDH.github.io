@@ -80,7 +80,7 @@ export function shortcuts({ escape, stop, trim }) {
     L:"browse", B:"save", T:"translation", ArrowLeft:"prev", ArrowRight:"next",
     S:"shadow", D:"repeat", X:"split", M:"melody", O:"loop", A:"align",
     R:"listen", Y:"self", C:"compare", Space:"record", W:"words",
-    F:"focus", Backspace:"discard", H:"monitor",
+    F:"focus", Backspace:"discard", H:"monitor", V:"delay",
   }
   for (const [key,id] of Object.entries(actions)) {
     markKey($(id),key)
@@ -103,6 +103,7 @@ export function shortcuts({ escape, stop, trim }) {
   })
   markKey($("search").parentElement,"/","/ Search · ↓ Results")
   markKey($("cancel"),"Escape")
+  markKey($("resetDelay"),"Delete")
   markKey($("enable"),"Enter")
   // Reserve native Space/arrow behavior when the user explicitly tabs to a control.
   let tabbed = false
@@ -113,7 +114,10 @@ export function shortcuts({ escape, stop, trim }) {
     if (event.isComposing || event.metaKey) return
     if (reveal(event) || event.altKey || event.ctrlKey) return
     if ($("collection").open) return libraryKeys(event)
-    if ($("confirm").open) return
+    if ($("confirm").open) {
+      if (event.key === "Delete" && !$("resetDelay").hidden) $("resetDelay").click()
+      return
+    }
     if (document.querySelector("main").inert) return
     const {key, target} = event
     if (key === "Escape") {

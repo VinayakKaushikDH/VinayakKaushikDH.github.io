@@ -1,6 +1,6 @@
 # Listening with two waveforms
 
-Research reviewed 2026-12-25. These are feasibility findings and proposed experiments. No microphone, browser or model benchmarks have run.
+Research reviewed 2026-12-25. The [progress log](progress.md) records browser tests and remaining hardware checks.
 
 **Use the waveforms to find moments worth hearing again.** A gap, a longer phrase ending or a change in pace is easier to locate than to describe. The same word can look quite different across speakers, microphones and recording levels. A similar outline cannot establish that someone heard _Höhle_ instead of _Hölle_.
 
@@ -15,15 +15,17 @@ For the trainer, keep the reference above the current take, with one time scale,
 
 ## Three different kinds of delay
 
-| What happened                                      | What to show                                                                                                                                      |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The audio system introduced latency.               | Keep raw samples. Subtract a measured round trip only in the comparison view. Label uncalibrated recordings.                                      |
-| The speaker followed the model with a natural lag. | In **Shadow**, preserve this delay. Offer **Align starts** to compare rhythm by shifting the whole take once. Preserve internal pauses and drift. |
-| The speaker waited until the model finished.       | In **Listen and repeat**, compare from each first speech onset. Exclude the wait between turns.                                                   |
+| What happened                                      | What to show                                                                                                                                                 |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The audio system introduced latency.               | With consent, open the next Shadow capture window later by the measured round trip. Save one unmodified reference-length block. Leave previous takes intact. |
+| The speaker followed the model with a natural lag. | In **Shadow**, preserve this delay. Offer **Align starts** to compare rhythm by shifting the whole take once. Preserve internal pauses and drift.            |
+| The speaker waited until the model finished.       | In **Listen and repeat**, compare from each first speech onset. Exclude the wait between turns.                                                              |
 
 [Audacity's calibration exercise](https://github.com/audacity/audacity-support/blob/main/troubleshooting/solving-recording-problems/latency-compensation.md) records a known click from an earpiece near the microphone. For a browser experiment, schedule several spaced clicks at comfortable volume through the actual playback route. Measure the recorded minus scheduled times. Subtract their median once and verify against a fresh sequence. For example, 420 ms between matching onsets with 120 ms of device delay leaves about 300 ms of following lag. Never infer device delay from the learner's speech.
 
 Recheck after changing devices, rates or processing. If the clicks disappear, vary widely or [drift over time](https://manual.audacityteam.org/man/faq_recording_troubleshooting.html), withhold absolute lag. Browser [output latency](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/outputLatency) estimates only part of the path. Manual alignment and listening still work.
+
+Echo uses four 24 ms sweeps, each 650 ms apart. A normalized correlation search at 8 kHz locates each return within 550 ms. A second search at the original rate refines the frame offset. Take the median of the first three offsets and reject the measurement if any return is missing or differs by more than 8 ms. Echo cancellation can remove the test signal. A stable measurement estimates one audio route and can change between sessions.
 
 ## What a localhost browser can measure
 

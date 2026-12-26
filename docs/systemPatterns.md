@@ -4,6 +4,8 @@
 
 Keep word selection and playback on the same timeline in `site/echo/app.js`. A matched take has its own bounds. Freeze them for the current playback and apply each track’s alignment delay only when converting between display time and buffer time.
 
+Apply a verified device offset once at the start of Shadow capture. Keep it separate from speech onset alignment so the waveform, playback, word timings and pitch use the same recorded samples.
+
 ## Story navigation
 
 - `site/looper/index.html` maps ten scroll positions to seven movements. Use the zero-based scene index for navigation and the `movement` array for the displayed number.

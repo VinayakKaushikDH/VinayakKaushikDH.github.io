@@ -4,11 +4,11 @@ class Capture extends AudioWorkletProcessor {
     super()
     this.window = options.processorOptions
   }
-  process(inputs) {
+  process(inputs, outputs) {
     const { start, end } = this.window
     const channel = inputs[0][0]
     const from = Math.max(start, currentFrame)
-    const to = Math.min(end, currentFrame + 128)
+    const to = Math.min(end, currentFrame + outputs[0][0].length)
     if (channel && to > from) {
       this.port.postMessage({ offset: from - start, samples: channel.slice(from - currentFrame, to - currentFrame) })
     }

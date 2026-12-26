@@ -1,9 +1,28 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { measure } from "../site/echo/practice.js"
-import { voiceGain, melody, wordMatches, focusFor } from "../site/echo/analysis.js"
+import { voiceGain, melody, wordMatches, focusFor, delayProbe, measureDelay } from "../site/echo/analysis.js"
 import { readCatalog, digest } from "./library/catalog.js"
 import { trainer } from "./server.js"
+
+test("delay measurement finds a quiet inverted return at different sample rates", () => {
+  for (const rate of [44100,48000,96000]) {
+    const probe = delayProbe(rate)
+    const frames = Math.round(.15 * rate) + 7
+    const echoed = probe.map((_,i) => -.12 * (probe[i-frames] ?? 0) + .002 * Math.sin(i*.07))
+    assert.deepEqual(measureDelay(echoed,rate),{frames,residual:0})
+  }
+})
+test("delay measurement rejects silence, incomplete returns and unstable latency", () => {
+  const rate = 48000
+  const probe = delayProbe(rate)
+  assert.equal(measureDelay(new Float32Array(probe.length),rate),null)
+  const missing = probe.slice()
+  missing.fill(0,rate*2)
+  assert.equal(measureDelay(missing,rate),null)
+  const drift = probe.map((_,i) => probe[i-(i>2*rate ? 960 : 0)])
+  assert.equal(measureDelay(drift,rate),null)
+})
 
 test("activity excludes edge silence and detects internal pauses", () => {
   const pcm = new Float32Array(2000)

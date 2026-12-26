@@ -118,6 +118,7 @@ Collected 25 December 2026. Start with the [research map](../shadowing/README.md
 - [Audacity overdubbing](https://manual.audacityteam.org/man/tutorial_multi_track_overdubbing.html) — Record on a fresh track while hearing the original.
 - [Selecting Audacity audio](https://manual.audacityteam.org/man/audacity_selection.html) — Audition the same interval across multiple tracks.
 - [Audacity latency compensation](https://github.com/audacity/audacity-support/blob/main/troubleshooting/solving-recording-problems/latency-compensation.md) — Measure and verify round-trip delay with recorded clicks.
+- [Audacity’s calibration exercise](https://support.audacityteam.org/troubleshooting/solving-recording-problems/latency-compensation) — The user guide describes an acoustic loopback with an earpiece near the microphone.
 - [Audacity recording troubleshooting](https://manual.audacityteam.org/man/faq_recording_troubleshooting.html) — Distinguish a fixed offset from progressive drift.
 
 ### Hosting and interface assets
@@ -136,6 +137,7 @@ Collected 25 December 2026. Start with the [research map](../shadowing/README.md
 - [MDN MediaStreamTrack.getSettings](https://developer.mozilla.org/en-US/docs/Web/API/MediaStreamTrack/getSettings) — Check active capture settings after requesting constraints.
 - [MDN AudioBufferSourceNode.start](https://developer.mozilla.org/en-US/docs/Web/API/AudioBufferSourceNode/start) — Schedule reference playback in context time.
 - [MDN AudioWorklet currentFrame](https://developer.mozilla.org/en-US/docs/Web/API/AudioWorkletGlobalScope/currentFrame) — Locate captured blocks in the audio render timeline.
+- [MDN AudioWorkletProcessor.process](https://developer.mozilla.org/en-US/docs/Web/API/AudioWorkletProcessor/process) — Read the actual render block length when clipping to the capture window.
 - [MDN MediaRecorder dataavailable](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder/dataavailable_event) — Chunk intervals can vary and mislead timing estimates.
 - [MDN HTMLMediaElement.preservesPitch](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/preservesPitch) — Slow listening can retain pitch.
 - [Web Audio buffer playback](https://www.w3.org/TR/webaudio/#dom-audiobuffersourcenode-playbackrate) — Buffer playback rate affects pitch and duration.
