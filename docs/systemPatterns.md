@@ -10,6 +10,8 @@ Apply a verified device offset once at the start of Shadow capture. Keep it sepa
 
 Keep non-sentence practice items in a separate catalog from `a1.tsv`. Their audio and source metadata may not follow the Tatoeba schema. Add each source clip to the explicit local-server allowlist, and set its exact display and capture duration from the decoded reference before practice starts.
 
+Start practice capture immediately after microphone and worklet setup. Schedule the reference about 25 ms ahead to reach the next audio render quantum; reserve the longer lead-in for the delay probe. Save small preferences in local storage and take samples plus analysis in IndexedDB, keyed by the catalog item ID. Restore takes only when their phrase is selected so a large practice history does not load all audio into memory. Keep local Word check opt-in session-only even though completed results persist with their take.
+
 ## Story navigation
 
 - `site/looper/index.html` maps ten scroll positions to seven movements. Use the zero-based scene index for navigation and the `movement` array for the displayed number.

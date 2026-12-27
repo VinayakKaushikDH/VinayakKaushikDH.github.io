@@ -14,7 +14,9 @@ Prerequisites: a modern browser and any static file server for local development
 
 The Pages workflow adds `?rev=<commit>` to relative Echo script, stylesheet and font URLs during packaging. Keep imports and the recorder module in that set so cached assets from an earlier deployment cannot break the mobile grid.
 
-Run `npm --prefix shadowing run dev` from the repository root with Node 22 for local practice. Only this loopback server injects a session token for optional [Word check](shadowing/README.md#word-check). The public app downloads reference audio on demand and keeps microphone audio in the tab.
+Echo stores take samples and analysis in IndexedDB and preferences in local storage. Keep Word check opt-in for each tab; completed word results persist with their take.
+
+Run `npm --prefix shadowing run dev` from the repository root with Node 22 for local practice. Only this loopback server injects a session token for optional [Word check](shadowing/README.md#word-check). The public app downloads reference audio on demand and saves takes and preferences in this browser on this device.
 
 To check Echo’s permission recovery in Playwright, launch with `channel: "chromium"` and `--use-fake-device-for-media-stream`. Omit `--use-fake-ui-for-media-stream` so you can observe the denial, grant `microphone` for the Pages origin with `context.grantPermissions()`, then tap **Try again**.
 

@@ -19,7 +19,7 @@ export function createLibrary(catalog, choose, stopPlayback, localSession) {
   let queue = [], results = [], current, page = 0
   function persist() {
     try {
-      if (catalog[current].topic !== "Demo") prefs = { filter:active, id:catalog[current].id }
+      if (current != null && catalog[current].topic !== "Demo") prefs = { filter:active, id:catalog[current].id }
       localStorage.setItem(store, JSON.stringify({ ...prefs, saved:[...saved] }))
     } catch { /* The session remains usable without local storage. */ }
   }
@@ -109,9 +109,11 @@ export function createLibrary(catalog, choose, stopPlayback, localSession) {
     $("results").scrollTop = 0
   }
   function search() {
+    active = controls()
     results = filterBy(controls())
     page = 0
     list()
+    persist()
   }
   $("browse").onclick = () => {
     stopPlayback()

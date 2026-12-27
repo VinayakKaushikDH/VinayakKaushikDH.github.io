@@ -6,7 +6,7 @@ The [catalog](../../site/echo/a1.tsv) contains 3,421 distinct German sentences, 
 
 Open [Echo](https://vinayakkaushikdh.github.io/echo/), press **L** and choose a topic. **First conversations** has 37 handpicked phrases, from _Guten Tag!_ to _Auf Wiedersehen!_ Try _Was kostet das?_ followed by _Wo ist die Kasse?_ and _Ich möchte zahlen._ Select one result and use the arrow keys to stay in that set.
 
-Search in either language. Searching for `fuss` finds _Fuß_. Combine topic, voice, questions and word count. There are 1,088 short phrases of two or three words, 2,012 of four or five and 321 of six to eight. Use **Random phrase** to pick from the current results. A star saves the sentence ID. Reloading clears recordings and retains the practice set.
+Search in either language. Searching for `fuss` finds _Fuß_. Combine topic, voice, questions and word count. There are 1,088 short phrases of two or three words, 2,012 of four or five and 321 of six to eight. Use **Random phrase** to pick from the current results. A star saves the sentence ID. Reloading keeps saved phrases, filters and takes in local browser storage.
 
 ## German alphabet topic
 

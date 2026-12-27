@@ -2,6 +2,7 @@ import { createLibrary } from "./library.js"
 import { prepareGuide, voiceGain, resample, melody, wordMatches, focusFor, delayProbe, measureDelay } from "./analysis.js"
 import { phrases, measure } from "./practice.js"
 import { shortcuts, markKey } from "./keys.js"
+import { loadSavedTake, removeTakeLocally, saveTakeLocally, readProgress, writeProgress } from "./storage.js"
 
 const $ = id => document.getElementById(id)
 // Only the local Node server injects a session token for optional recognition.
@@ -9,7 +10,6 @@ const session = location.hostname === "127.0.0.1" && document.querySelector('met
 if (session) {
   $("words").hidden = false
   $("timing").hidden = false
-  $("privacy").hidden = true
 }
 const paths = {
   books: "M3 4v16h4V4zM10 4v16h3V4zM16 5l3-1 3 15-3 1z",
@@ -40,20 +40,78 @@ $("split").onclick = () => {
   split = !split
   $("split").setAttribute("aria-pressed", split)
   hint(split ? "Compare · reference left, your voice right. Use headphones." : "Compare · both voices centered.")
+  saveProgress()
   levels()
 }
 const contours = new Map()
-let pitchView = false, wordsEnabled = false, selectedWord = null
+const savedProgress = readProgress()
+let pitchView = savedProgress.pitchView === true, wordsEnabled = false
+let selectedWord = Number.isInteger(savedProgress.selectedWord) && savedProgress.selectedWord >= 0
+  ? savedProgress.selectedWord : null
 const sourceBuffers = new Map()
 const takes = new Map()
 const library = createLibrary(phrases, change, stopPlayback, session)
-let index = 0, mode = "Shadow", translated = false, loop = false
-let range = null, playback = null, capture = null, pending = false, workletReady
-let calibration = null
+let index = 0, mode = savedProgress.mode === "Repeat" ? "Repeat" : "Shadow"
+let translated = savedProgress.translated === true, loop = savedProgress.loop === true
+let range = Array.isArray(savedProgress.range) && savedProgress.range.length === 2 &&
+  savedProgress.range.every(Number.isFinite) ? savedProgress.range : null
+let playback = null, capture = null, pending = false
+let workletReady = context.audioWorklet.addModule("./capture.js").then(() => true, () => false)
+let calibration = savedProgress.calibration?.frames > 0 && typeof savedProgress.calibration.route === "string"
+  ? savedProgress.calibration : null
+split = savedProgress.split === true
+if (Number.isFinite(+savedProgress.guideVolume)) $("guideVolume").value = Math.max(0, Math.min(100, +savedProgress.guideVolume))
+if (Number.isFinite(+savedProgress.voiceVolume)) $("voiceVolume").value = Math.max(0, Math.min(100, +savedProgress.voiceVolume))
+$("monitor").checked = savedProgress.monitor === true
 const phrase = () => phrases[index]
 const reference = () => sourceBuffers.get(index)
 const take = () => takes.get(index)
 const duration = () => reference()?.duration ?? 1
+function saveProgress() {
+  return writeProgress({
+    id: phrase().id,
+    mode,
+    translated,
+    loop,
+    split,
+    pitchView,
+    selectedWord,
+    range,
+    calibration,
+    guideVolume:$("guideVolume").value,
+    voiceVolume:$("voiceVolume").value,
+    monitor:$("monitor").checked,
+  })
+}
+function saveTake(item, state) {
+  const record = {
+    id:item.id,
+    sampleRate:state.buffer.sampleRate,
+    samples:state.buffer.getChannelData(0),
+    gain:state.gain,
+    comparison:state.comparison,
+    lag:state.lag,
+    pitch:state.pitch,
+    cut:state.cut,
+    correction:state.correction,
+    focus:state.focus,
+    matches:state.matches,
+    transcript:state.transcript,
+    aligned:state.aligned,
+  }
+  return saveTakeLocally(record)
+}
+async function restoreTake(at) {
+  if (takes.has(at)) return
+  const item = phrases[at]
+  const record = await loadSavedTake(item.id)
+  if (!record || !record.samples?.length || !Number.isFinite(record.sampleRate)) return
+  const samples = record.samples instanceof Float32Array ? record.samples : new Float32Array(record.samples)
+  const buffer = context.createBuffer(1, samples.length, record.sampleRate)
+  buffer.copyToChannel(samples, 0)
+  const { id, sampleRate, samples:storedSamples, ...state } = record
+  takes.set(at, { ...state, buffer })
+}
 const shift = voice => {
   if (capture || !take()?.aligned) return 0
   return Math.max(0, voice ? -take().lag : take().lag)
@@ -77,17 +135,21 @@ function levels() {
   }
 }
 $("guideVolume").oninput = $("voiceVolume").oninput = levels
+$("guideVolume").onchange = $("voiceVolume").onchange = saveProgress
 levels()
 $("melody").onclick = () => {
   pitchView = !pitchView
   $("melody").setAttribute("aria-pressed", pitchView)
   hint(pitchView ? "Relative pitch · faint line shows the other voice." : defaultHint())
+  saveProgress()
   draw()
 }
 $("align").onclick = () => {
   stopPlayback()
   range = selectedWord = null
   take().aligned = !take().aligned
+  saveTake(phrase(), take()).catch(() => hint("Couldn’t save this alignment on the device."))
+  saveProgress()
   hint(take().aligned ? "Estimated speech starts aligned for playback." : timingSummary())
   update()
 }
@@ -153,6 +215,8 @@ function update() {
   $("shadow").setAttribute("aria-pressed", mode === "Shadow")
   $("repeat").setAttribute("aria-pressed", mode === "Repeat")
   $("loop").setAttribute("aria-pressed", loop)
+  $("split").setAttribute("aria-pressed", split)
+  $("melody").setAttribute("aria-pressed", pitchView)
   if ($("sentence").langIndex !== index) {
     $("sentence").langIndex = index
     $("sentence").replaceChildren()
@@ -302,7 +366,7 @@ function draw() {
   ctx.translate(width * shift(true) / duration(),0)
   ctx.globalAlpha = pitchView && !capture ? .17 : 1
   const samples = capture ? capture.samples.subarray(0, capture.length) : take()?.buffer?.getChannelData(0)
-  if (samples) drawTrack(ctx, samples, context.sampleRate, height * 1.5, height, width, "#8c3110")
+  if (samples) drawTrack(ctx, samples, capture ? context.sampleRate : take().buffer.sampleRate, height * 1.5, height, width, "#8c3110")
   ctx.restore()
   if (pitchView && contours.has(index)) {
     const orig = contours.get(index).points
@@ -375,8 +439,9 @@ $("plot").onpointermove = event => {
   range = Math.abs(t - anchor) < .05 ? null : [Math.min(t, anchor), Math.max(t, anchor)]
   showRange()
 }
-$("plot").onlostpointercapture = () => { anchor = null }
-$("clear").onclick = () => { stopPlayback(); range = selectedWord = null; showRange() }
+$("plot").onpointerup = () => { anchor = null; saveProgress() }
+$("plot").onlostpointercapture = () => { anchor = null; saveProgress() }
+$("clear").onclick = () => { stopPlayback(); range = selectedWord = null; showRange(); saveProgress() }
 new ResizeObserver(draw).observe($("plot"))
 
 function playBuffer(buffer, when, offset, length, voice = false) {
@@ -407,9 +472,11 @@ function selectWord(i) {
   if (take()?.aligned && (end + shift(false) > duration() || (match && match.end + shift(true) > duration()))) {
     take().aligned = false
     $("align").setAttribute("aria-pressed", false)
+    saveTake(phrase(), take()).catch(() => hint("Couldn’t save this alignment on the device."))
   }
   range = [start + shift(false), Math.min(duration(), end + shift(false))]
   draw()
+  saveProgress()
   play(take() ? "compare" : "listen")
 }
 $("focus").onclick = () => {
@@ -417,8 +484,10 @@ $("focus").onclick = () => {
   if (focus.word != null) return selectWord(focus.word)
   stopPlayback()
   take().aligned = false
+  saveTake(phrase(), take()).catch(() => hint("Couldn’t save this alignment on the device."))
   selectedWord = null
   range = [focus.range[0], Math.min(duration(), focus.range[1])]
+  saveProgress()
   play("compare")
 }
 
@@ -467,7 +536,7 @@ async function play(button) {
 $("ref").onclick = $("listen").onclick = () => play("listen")
 $("self").onclick = () => play("self")
 $("compare").onclick = () => play("compare")
-$("loop").onclick = () => { loop = !loop; update() }
+$("loop").onclick = () => { loop = !loop; saveProgress(); update() }
 
 async function openMicrophone() {
   const devices = navigator.mediaDevices
@@ -522,6 +591,7 @@ async function microphoneHelp(error, retry) {
 
 function setCalibration(value) {
   calibration = value
+  saveProgress()
   update()
   hint(value ? "Next Shadow take · " + milliseconds(value.frames) + " delay correction" : "Delay correction off.")
 }
@@ -564,6 +634,7 @@ async function record(testing = false) {
   if (!navigator.mediaDevices?.getUserMedia)
     return hint("Recording unsupported. Open Echo in an up-to-date browser.")
   range = selectedWord = null
+  saveProgress()
   pending = true
   let stream
   try {
@@ -574,9 +645,9 @@ async function record(testing = false) {
     hint("Waiting for microphone…")
     stream = await request
     if (!await resumed) throw new Error("Audio paused")
-    if (!workletReady) {
-      await context.audioWorklet.addModule("./capture.js")
-      workletReady = true
+    if (!await workletReady) {
+      workletReady = context.audioWorklet.addModule("./capture.js").then(() => true, () => false)
+      if (!await workletReady) throw new Error("AudioWorklet unavailable")
     }
     if (document.hidden) {
       stream.getTracks().forEach(track => track.stop())
@@ -595,7 +666,7 @@ async function record(testing = false) {
       ref = context.createBuffer(1,probe.length,rate)
       ref.copyToChannel(probe,0)
     }
-    const lead = testing || mode === "Shadow" ? .85 : .12
+    const lead = testing ? .85 : .025
     const guideStart = Math.ceil((context.currentTime + lead) * rate)
     const repeat = !testing && mode === "Repeat"
     const correction = !testing && !repeat ? calibration?.frames : null
@@ -626,7 +697,7 @@ async function record(testing = false) {
       const guide = mode === "Shadow" ? playing : t
       $("takeTime").textContent = guide < 0 ? "Wait…" : seconds(Math.max(0, ref.duration - guide))
       hint(guide >= 0 ? "Recording · stops automatically" :
-        mode === "Repeat" && playing < ref.duration ? "Listen first…" : "Get ready · " + seconds(-guide))
+        mode === "Repeat" && playing < ref.duration ? "Listen first…" : "Starting…")
       cursor(guide < 0 ? Math.max(0, Math.min(playing,ref.duration)) : Math.min(guide,ref.duration))
       if (t >= 0) draw()
     }, 40)
@@ -685,8 +756,14 @@ function finish() {
   const current = { buffer, gain, comparison, lag, pitch, cut, correction }
   current.focus = focusFor(phrase(), current)
   takes.set(index, current)
-  hint(defaultHint())
+  hint("Saving take on this device…")
   update()
+  saveTake(phrase(), current).then(() => {
+    if (take() === current) hint("Take saved on this device.")
+  }).catch(() => {
+    if (take() === current) hint("Take is in memory, but couldn’t be saved on this device.")
+  })
+  saveProgress()
   if (wordsEnabled && comparison) checkWords()
 }
 $("record").onclick = () => record()
@@ -694,12 +771,18 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden && capture) cancelTake()
 })
 window.addEventListener("pagehide", () => { if (capture) release(); stopPlayback() })
-$("discard").onclick = () => {
+$("discard").onclick = async () => {
   stopPlayback()
-  forget()
-  range = selectedWord = null
-  hint(defaultHint())
-  update()
+  try {
+    await removeTakeLocally(phrase().id)
+    forget()
+    range = selectedWord = null
+    saveProgress()
+    hint(defaultHint())
+    update()
+  } catch {
+    hint("Couldn’t remove the saved take from this device.")
+  }
 }
 
 function confirmFeature(title, text, enable, action = "Enable") {
@@ -717,10 +800,11 @@ function confirmFeature(title, text, enable, action = "Enable") {
   $("confirm").showModal()
 }
 $("monitor").onchange = () => {
-  if (!$("monitor").checked) return levels()
+  if (!$("monitor").checked) { saveProgress(); return levels() }
   $("monitor").checked = false
   confirmFeature("Use headphones first", "This plays your live microphone during Shadow. Start with low headphone volume to avoid feedback. Bluetooth can add a delay.", () => {
     $("monitor").checked = true
+    saveProgress()
     levels()
   })
 }
@@ -744,7 +828,7 @@ async function checkWords() {
   current.transcript = "Checking words locally…"
   update()
   try {
-    const pcm = resample(current.buffer.getChannelData(0), context.sampleRate, 16000)
+    const pcm = resample(current.buffer.getChannelData(0), current.buffer.sampleRate, 16000)
     const raw = Int16Array.from(pcm, n => Math.round(n * current.gain * 32767))
     const response = await fetch("./words", {
       method: "POST", body: raw, signal: current.checking.signal,
@@ -762,16 +846,24 @@ async function checkWords() {
   } finally {
     current.checking = null
     update()
+    if (takes.get(phrases.indexOf(target)) === current) {
+      saveTake(target, current).catch(() => {
+        if (takes.get(phrases.indexOf(target)) === current) hint("Word check finished, but couldn’t update the saved take.")
+      })
+    }
   }
 }
 
-async function change(next) {
+async function change(next, restoring = false) {
   stopPlayback()
-  range = selectedWord = null
-  translated = false
+  if (!restoring) {
+    range = selectedWord = null
+    translated = false
+  }
   index = next
   library.select(index)
   const key = index
+  saveProgress()
   update()
   hint("Loading reference…")
   try {
@@ -794,16 +886,23 @@ async function change(next) {
       sourceBuffers.set(key, audio)
       contours.set(key, melody(audio.getChannelData(0), audio.sampleRate))
     }
-    if (key === index) { update(); hint(defaultHint()) }
   } catch {
     if (key === index) hint("Couldn’t load the recording. Reload to try again.")
+    return
   }
+  try {
+    await restoreTake(key)
+  } catch {
+    if (key === index) hint("Couldn’t restore this take from local storage.")
+    return
+  }
+  if (key === index) { update(); hint(defaultHint()) }
 }
 $("prev").onclick = () => change(library.step(-1))
 $("next").onclick = () => change(library.step(1))
-$("translation").onclick = () => { translated = !translated; update() }
+$("translation").onclick = () => { translated = !translated; saveProgress(); update() }
 for (const value of ["Shadow", "Repeat"]) {
-  $(value.toLowerCase()).onclick = () => { mode = value; update(); hint(defaultHint()) }
+  $(value.toLowerCase()).onclick = () => { mode = value; saveProgress(); update(); hint(defaultHint()) }
 }
 shortcuts({
   escape() {
@@ -824,10 +923,20 @@ shortcuts({
     range = edge === "start"
       ? [bound(start + direction * .05, 0, end - .05), end]
       : [start, bound(end + direction * .05, start + .05, duration())]
+    saveProgress()
     showRange()
     hint("Selection · " + seconds(range[0]) + " – " + seconds(range[1]))
   },
 })
 const initial = await library.load()
+const restoreView = savedProgress.id === phrases[initial].id
+if (!restoreView) {
+  range = selectedWord = null
+  translated = false
+} else if (selectedWord != null && selectedWord >= phrases[initial].times.length - 1) {
+  selectedWord = null
+  range = null
+}
 document.querySelector("main").inert = false
-change(initial)
+await change(initial, true)
+saveProgress()

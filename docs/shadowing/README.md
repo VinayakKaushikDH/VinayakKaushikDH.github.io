@@ -1,6 +1,6 @@
 # German shadowing and pronunciation trainer
 
-[Open Echo on GitHub Pages](https://vinayakkaushikdh.github.io/echo/) and allow microphone access when you want to record. The public app downloads each reference as needed. Your voice stays in this tab. The browser handles waveform, timing and pitch comparisons.
+[Open Echo on GitHub Pages](https://vinayakkaushikdh.github.io/echo/) and allow microphone access when you want to record. The public app downloads each reference as needed. Takes and practice settings are saved in this browser on this device. The browser handles waveform, timing and pitch comparisons.
 
 For offline practice or optional Word check, run this from the repository root with Node 22 and open [127.0.0.1:8048](http://127.0.0.1:8048).
 
@@ -37,11 +37,11 @@ For letter names, choose **German alphabet**. It has separate reference clips fo
 ## Try the trainer
 
 1. Put on headphones. **R** plays the reference. Click a German word to isolate it. **T** reveals the translation. Use **Esc** to clear the selection.
-2. Choose **Shadow** to speak along, or **Repeat** to wait for the reference to finish. Press **Space** and allow microphone access. Watch the countdown. Recording stops at exactly the reference length in both modes. Space during capture cancels the attempt and keeps your previous take.
+2. Choose **Shadow** to speak along, or **Repeat** to listen before speaking. Press **Space** to start without a countdown; the reference begins as soon as the microphone is ready. Recording stops at exactly the reference length in both modes. Space during capture cancels the attempt and keeps your previous take.
 3. **C** plays both voices together. **Y** plays yours alone. Use the small slider beside each waveform to balance them. **Split L/R** places the guide on the left and you on the right during comparison. In Shadow the guide gets quieter automatically. **Hear myself** optionally feeds the live mic to headphones. Keep the volume low and turn monitoring off if you hear a distracting delay.
 4. Drag across the waveforms and press **C**. Use **Loop** to repeat the section. **Align starts** delays the earlier voice for comparison within the same window. The end may move out of view. Switch back for the full recording.
 5. Turn on **Melody**. Each bright line shows pitch relative to that voice’s median. A faint line shows the other voice. Listen to the rise on _hören_. Use **Hear it** to replay the suggested focus. A blank stretch means the pitch estimate was unavailable.
-6. Delete the latest take with the trash button or refresh to clear all takes. The trainer keeps one take per phrase in memory.
+6. Delete the latest take with the trash button. Echo saves one take per phrase in local browser storage, along with your saved phrases, library filters, playback settings, calibration and current selection. Refreshing the page keeps your progress.
 
 Select a word to highlight its estimated interval. The reference plays exactly that interval. Your take uses the same window unless Word check found a match. In that case the two highlights and playheads follow their own recordings. Both start playing together. Use **Esc** to clear the selection.
 
@@ -57,7 +57,7 @@ Tap **Record**. If Chrome blocks access without asking, open **Settings → Site
 
 ## Word check
 
-**Word check** is available only through the local server. Enable it for the current tab. The browser sends the current take and subsequent takes as mono 16 kHz PCM to the loopback server. A [German Vosk model](https://alphacephei.com/vosk/models) returns a transcript and approximate word boundaries. Echo keeps audio in memory. Toggle the check off to stop future requests.
+**Word check** is available only through the local server. Enable it for the current tab. The browser sends the current take and subsequent takes as mono 16 kHz PCM to the loopback server. A [German Vosk model](https://alphacephei.com/vosk/models) returns a transcript and approximate word boundaries. Echo saves takes and results in local browser storage. Toggle the check off to stop future requests.
 
 The local player shows reference durations in amber before you record. Word check adds ivory bars for your estimated durations. A missing ivory bar means there is no confident match. A recognition miss alone says little about pronunciation.
 

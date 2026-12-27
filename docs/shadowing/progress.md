@@ -2,6 +2,12 @@
 
 Keep the latest entry first. For each working session, record what changed, how it was checked, what is unresolved and the next useful test. Keep learner recordings, personal results and private paths outside this public repository.
 
+## 2026-12-27 · Immediate capture and local progress
+
+Removed the 850 ms practice lead-in. Echo preloads the capture worklet and schedules the model about 25 ms ahead, leaving the longer lead-in for the deliberate device-delay test.
+
+Echo now saves one take per phrase in IndexedDB, including samples, alignment, word results and replay focus. It restores a take when that phrase is selected. Local storage preserves the current phrase, library filters and saved IDs, playback mode and levels, monitor, calibration and view selection. Word check remains opt-in for each tab. Format and duration metadata were inspected; browser refresh and recording checks remain to be run.
+
 ## 2026-12-27 · German alphabet library topic
 
 Added **German alphabet** as its own topic with 30 references: A–Z, Ä, Ö, Ü and ß. Each item links to its Wikimedia Commons file page for creator and reuse terms. The local server serves only the listed letter audio paths. Echo sets a letter’s timing from the decoded reference, so capture ends at that clip’s actual length.
