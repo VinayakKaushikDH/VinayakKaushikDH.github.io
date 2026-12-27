@@ -45,18 +45,18 @@ Make **Sprechen** the first template. Recommend [Anki's sibling burying options]
 
 [Yanagisawa's small experiment](https://www.jstage.jst.go.jp/article/katejournal/30/0/30_11/_article/-char/en) found a production advantage from practicing production with invented words. It did not establish the best number of cards for a German beginner. Try the second direction because it tests understanding speech without spelling cues.
 
-### Production prompts for different kinds of words
+### What changes with the word type?
 
-These examples show the recall target. Every answer also includes the shared picture, pronunciation, audio, grammar and example described above. Verify the recordings before approval.
+The [six card designs](2026-12-27-german-cards-design.md) pair each speaking prompt with an existing human recording for listening. The examples include image briefs, IPA, relevant forms and a rule for grading each direction.
 
-| Target           | Vorderseite                                                                                                               | Rückseite                                                                                   | What counts as success         |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------ |
-| Concrete noun    | Bild eines einzelnen Schlüssels vor einem weißen Hintergrund. **Was ist das? Mit Artikel.**                               | **der Schlüssel** · die Schlüssel · Hier ist mein Schlüssel.                                | Say the noun with its article. |
-| Separable verb   | Bild einer Frau, die morgens aus dem Bett steigt. **Um sieben Uhr ___ ich \___.**                                         | **stehe … auf** · Um sieben Uhr stehe ich auf. · aufstehen                                  | Supply both parts of the verb. |
-| Opposite         | Bild von zwei Tassen. Links steigt Dampf auf, rechts schwimmen Eiswürfel. **Links ist der Tee heiß. Rechts ist er \___.** | **kalt** · Rechts ist der Tee kalt.                                                         | Say the adjective.             |
-| Fixed expression | **Ich warte ___ den Bus.**                                                                                                | **auf** · Ich warte auf den Bus. · auf etwas warten · Bild einer Person an der Haltestelle. | Recall the preposition.        |
-
-The picture descriptions stand in for generated images. The learner sees the pictures themselves. The last card assumes the learner understands _warten_. If that word is new, teach the action first.
+| Type          | Speaking target                           | Listening task                   |
+| ------------- | ----------------------------------------- | -------------------------------- |
+| Nomen         | _der Schlüssel_ with its article          | Identify the object.             |
+| Verben        | _Ich stehe früh auf_ with both verb parts | Picture the action.              |
+| Adjektive     | _kalt_ in contrast to _warm_              | Choose clothing for the weather. |
+| Adverbien     | _gestern_ relative to _heute_             | Locate the day.                  |
+| Präpositionen | _auf dem Tisch_ in answer to _Wo?_        | Show the spatial relationship.   |
+| Redemittel    | _Guten Abend!_ when arriving              | Identify the social situation.   |
 
 Reject a prompt like _Ich trinke ___._ Water, coffee and tea all fit. Even a picture of a glass may suggest _das Glas_ instead of _das Wasser_. Ask _Was trinkt sie?_ and show someone pouring from a tap and drinking. If two ordinary answers still fit, accept both explicitly or change the cue.
 
@@ -170,13 +170,13 @@ An Anki note holds the data from which Anki creates cards. Keep stable deck, not
 2. **Interruption.** Close the tab halfway through the second word. Resume tomorrow with the same draft, picture, queue order and focused item. Restore a backup into a clean browser and check the same state.
 3. **Meaning.** Approve the park bench and leave the financial sense open. Check that the counts agree and the second meaning still appears under **Offen**. Searching _ging_ finds _gehen_ without adding a duplicate.
 4. **Picture failure.** Retry a failed generation, move to another word and return. Confirm that the right draft gets the result, earlier choices survive and unapproved artwork stays out of the package.
-5. **Beginner review.** Try the four examples at phone size with no editor visible. Say what each asks for and check the answer without English. Revise any confusing cue. Inspect all exported fields and pictures for English and answer leaks.
+5. **Beginner review.** Try the six pairs at phone size with no editor visible. Say what each asks for and check the answer without English. Revise any confusing cue. Inspect all exported fields and pictures for English and answer leaks.
 6. **Recordings.** Test word only, sentence only, both and neither. Check that missing audio keeps the draft pending. Edit a sentence and verify that the old clip cannot play against the new text. Confirm no speech plays before revealing a production answer. Listen to both directions offline and check credits.
 7. **Real Anki import.** In a test profile, import three paired notes, study one card and record its due date, interval and review history. Import the same file twice. Then add two notes, replace one picture and correct one sentence. Import again. Expect one deck, five notes, ten cards, the revised content, working offline pictures and recordings and unchanged study progress. Repeat after restoring the builder backup.
 
 ## Decisions for the first trial
 
-- Try five meanings in both directions. Does listening reveal any words I can say but fail to recognize? Does the extra practice justify the review time?
+- Try the six sample meanings in both directions. Does listening reveal any words I can say but fail to recognize? Does the extra practice justify the review time?
 - Compare a bare word with a short sentence as a listening cue. Record how often we find usable human audio for each.
 - Which picture style makes the meaning clearest at small sizes? Compare a plain illustration and a realistic everyday scene using the same words.
 - Which generation service can handle German text and images privately at an acceptable cost? Decide before implementation. Confirm the target Anki client and whether the learner already has a deck to preserve.

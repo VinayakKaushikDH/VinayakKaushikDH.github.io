@@ -6,7 +6,7 @@ The third website project is a [German Anki deck builder](specs/2026-12-27-anki-
 
 ## Open Threads
 
-Review the German-only sample cards and original picture cues with the learner before choosing a generation service or export workflow.
+Review the [six speaking and listening pairs](specs/2026-12-27-german-cards-design.md) with the learner. Each has a candidate recording from Echo awaiting listening review.
 
 ## Next Steps
 
