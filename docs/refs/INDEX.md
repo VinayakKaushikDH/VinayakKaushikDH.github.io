@@ -34,9 +34,17 @@ See the [draft requirements](../specs/2026-12-27-anki-deck-builder-design.md) fo
 - [DAFlex](https://cental.uclouvain.be/cefrlex/daflex/) — German reading frequencies by CEFR level. The [CEFRLex downloads](https://cental.uclouvain.be/cefrlex/download/) omit German.
 - [CEFR Companion Volume, vocabulary range](https://rm.coe.int/cefr-companion-volume-with-new-descriptors-2020/16809ea0d4#page=131) — B2 includes topic range and collocations. See also the [A1 vocabulary benchmarks](#a1-sentence-selection).
 - [Karpicke and Roediger, 2008](https://pubmed.ncbi.nlm.nih.gov/18276894/) — Repeated retrieval improved delayed recall of foreign vocabulary in their study.
+- [Yanagisawa on productive and receptive retrieval](https://www.jstage.jst.go.jp/article/katejournal/30/0/30_11/_article/-char/en) — In a small picture and pseudoword experiment, productive practice helped most on the production test.
+
+### Card pronunciation and recorded examples
+
+- [Schlüssel in German Wiktionary](https://de.wiktionary.org/wiki/Schl%C3%BCssel) — Check IPA, inflection and the link to the [word recording by Jeuwre](https://commons.wikimedia.org/wiki/File:De-Schl%C3%BCssel.ogg) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- [German Lingua Libre recordings](https://commons.wikimedia.org/wiki/Category:Lingua_Libre_pronunciation-deu) — Search for other speakers and check each file's credits before reuse.
+- [Echo's catalog](../shadowing/library.md#credits-and-reuse) — Start with the local recordings before expanding to [Tatoeba](#speech-recordings-and-usage-rights).
 
 ### Anki interoperability
 
+- [Anki deck options](https://docs.ankiweb.net/manual/deck-options#burying) — Sibling burying can separate listening and speaking reviews. Audio settings control autoplay and replay.
 - [Importing packaged decks](https://docs.ankiweb.net/manual/importing/packaged-decks) — Note updates depend on modification times, note type compatibility and import options.
 - [Anki export formats](https://docs.ankiweb.net/manual/exporting) — A deck package can carry pictures and templates without replacing the collection.
 - [Anki media](https://docs.ankiweb.net/manual/media) — Use Anki's media checks to find missing pictures after import.

@@ -182,6 +182,7 @@ Run `/remember` to curate updates at the end of a session.
 
 ## Known Preferences
 
+- For the [German Anki builder](docs/specs/2026-12-27-anki-deck-builder-design.md), generate our own pictures and source existing human recordings. Never synthesize the audio. Include IPA, a usage example and relevant forms on every German-only card.
 - For the German trainer, start with [the shadowing research](docs/shadowing/README.md). Keep project notes in `docs/shadowing/` and update [the progress log](docs/shadowing/progress.md) each session that touches the trainer.
 - Keep Echo independent of the Codex CLI. Compare plays both voices together. Keep separate solo shortcuts and favor the learner in the mix. Match every take to the reference length. Give the learner a specific passage to replay and practice.
 - Keep Echo keyboard-driven. Hold `?` to show shortcuts on the controls and hide them on release. Keep the background quiet. Make the sentence and both waveforms the focus of the amber radio display. Keep the controls small and secondary.
