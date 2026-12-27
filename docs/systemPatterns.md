@@ -1,6 +1,8 @@
 # System Patterns
 
-## Echo playback
+## Echo recording and playback
+
+In `site/echo/app.js`, start `getUserMedia()` directly from both **Record** and **Try again**, before awaiting audio startup or loading the capture worklet. Report a worklet failure separately so a learner who already granted access knows to retry the recorder.
 
 Keep word selection and playback on the same timeline in `site/echo/app.js`. A matched take has its own bounds. Freeze them for the current playback and apply each track’s alignment delay only when converting between display time and buffer time.
 

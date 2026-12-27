@@ -8,7 +8,7 @@ Added **Delay** (**V**) to measure the round trip from speaker to microphone. Ac
 
 In Chromium, the [loopback test](../../shadowing/latency-browser-test.js) fed _Ich wohne hier_ through the capture worklet. With zero delay, a simulated 150 ms delay, and the same delay compensated, all 58,213 samples matched the expected signal. Adding 40 ms after calibration preserved that 40 ms. The waveform envelope differed by at most 0.75 pixel in this run. Unit tests cover noisy, inverted, absent and unstable returns.
 
-The browser test substitutes a signal for the hardware path. Next, measure with the actual earpiece and microphone, repeat the test to check stability, then shadow the same sentence with live monitoring off.
+The same loopback test passed on GitHub Pages with uploads blocked. It substitutes a signal for the hardware path. Next, measure with the actual earpiece and microphone, repeat the test to check stability, then shadow the same sentence with live monitoring off.
 
 ## 2026-12-26 · Mobile upgrade and microphone permission
 

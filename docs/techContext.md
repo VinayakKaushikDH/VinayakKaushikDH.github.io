@@ -16,6 +16,8 @@ The Pages workflow adds `?rev=<commit>` to relative Echo script, stylesheet and 
 
 Run `npm --prefix shadowing run dev` from the repository root with Node 22 for local practice. Only this loopback server injects a session token for optional [Word check](shadowing/README.md#word-check). The public app downloads reference audio on demand and keeps microphone audio in the tab.
 
+To check Echo’s permission recovery in Playwright, launch with `channel: "chromium"` and `--use-fake-device-for-media-stream`. Omit `--use-fake-ui-for-media-stream` so you can observe the denial, grant `microphone` for the Pages origin with `context.grantPermissions()`, then tap **Try again**.
+
 ## Browser lab
 
 Run these commands from `lab/`:
