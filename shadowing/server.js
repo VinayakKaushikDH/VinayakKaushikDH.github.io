@@ -5,6 +5,7 @@ import { spawn } from "node:child_process"
 import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { phrases } from "../site/echo/practice.js"
+import { alphabet } from "../site/echo/alphabet.js"
 
 const catalog = readCatalog()
 const entries = installed(catalog)
@@ -14,8 +15,9 @@ const library = JSON.stringify({ total: catalog.length, entries: entries.map(({s
 const files = new Map([
   ["/", "text/html"], ["/icon.svg", "image/svg+xml"], ["/style.css", "text/css"], ["/app.js", "text/javascript"],
   ["/keys.js", "text/javascript"], ["/source-sans-3.woff2", "font/woff2"],
-  ["/catalog.js", "text/javascript"], ["/library.js", "text/javascript"], ["/analysis.js", "text/javascript"], ["/practice.js", "text/javascript"], ["/capture.js", "text/javascript"],
+  ["/catalog.js", "text/javascript"], ["/library.js", "text/javascript"], ["/alphabet.js", "text/javascript"], ["/analysis.js", "text/javascript"], ["/practice.js", "text/javascript"], ["/capture.js", "text/javascript"],
   ...phrases.map(p => ["/" + p.id + ".wav", "audio/wav"]),
+  ...alphabet.map(row => ["/" + row.audioUrl.slice(2), row.audioUrl.endsWith(".mp3") ? "audio/mpeg" : "audio/ogg"]),
 ])
 
 export function recognize(pcm, signal) {

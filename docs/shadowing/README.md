@@ -32,6 +32,8 @@ The [A1 library](library.md) has 3,421 German recordings with English translatio
 
 Press **L** and choose **First conversations** under topics. Pick a sentence to practice just those 37. The arrows move through the filtered results. Press **B** to save a phrase. To review favorites across topics, open the library, reset the filters and choose **★ Saved**. This browser remembers your place, filters and saved IDs.
 
+For letter names, choose **German alphabet**. It has separate reference clips for A–Z, Ä, Ö, Ü and ß, with each Commons source linked below the practice controls.
+
 ## Try the trainer
 
 1. Put on headphones. **R** plays the reference. Click a German word to isolate it. **T** reveals the translation. Use **Esc** to clear the selection.

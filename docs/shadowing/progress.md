@@ -2,6 +2,12 @@
 
 Keep the latest entry first. For each working session, record what changed, how it was checked, what is unresolved and the next useful test. Keep learner recordings, personal results and private paths outside this public repository.
 
+## 2026-12-27 · German alphabet library topic
+
+Added **German alphabet** as its own topic with 30 references: A–Z, Ä, Ö, Ü and ß. Each item links to its Wikimedia Commons file page for creator and reuse terms. The local server serves only the listed letter audio paths. Echo sets a letter’s timing from the decoded reference, so capture ends at that clip’s actual length.
+
+Checked all 30 assets with FFprobe. They decode at 44.1 kHz; the set includes Vorbis and one Commons MP3 transcode. Reference durations range from 0.39 to 1.85 seconds. Browser playback and record/compare have not been checked yet. The recordings come from several contributors, so listen across the set for voice and level differences during that check.
+
 ## 2026-12-26 · Recording delay and waveform verification
 
 Added **Delay** (**V**) to measure the round trip from speaker to microphone. Accepting a result shifts the capture window for future Shadow takes. The saved length, existing takes and Repeat mode stay unchanged. **Align starts** remains a separate playback option.

@@ -8,6 +8,8 @@ Keep word selection and playback on the same timeline in `site/echo/app.js`. A m
 
 Apply a verified device offset once at the start of Shadow capture. Keep it separate from speech onset alignment so the waveform, playback, word timings and pitch use the same recorded samples.
 
+Keep non-sentence practice items in a separate catalog from `a1.tsv`. Their audio and source metadata may not follow the Tatoeba schema. Add each source clip to the explicit local-server allowlist, and set its exact display and capture duration from the decoded reference before practice starts.
+
 ## Story navigation
 
 - `site/looper/index.html` maps ten scroll positions to seven movements. Use the zero-based scene index for navigation and the `movement` array for the displayed number.

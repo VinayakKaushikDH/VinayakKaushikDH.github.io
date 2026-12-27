@@ -777,9 +777,13 @@ async function change(next) {
   try {
     if (!reference()) {
       const { id, topic } = phrase()
-      const response = await fetch(topic === "Demo" ? "./" + id + ".wav" : "./audio/" + id + ".mp3")
+      const response = await fetch(topic === "Demo" ? "./" + id + ".wav" : phrase().audioUrl ?? "./audio/" + id + ".mp3")
       if (!response.ok) throw new Error("Recording unavailable")
       const decoded = await context.decodeAudioData(await response.arrayBuffer())
+      if (phrase().audioUrl) {
+        phrase().ms = decoded.duration * 1000
+        phrase().times = [0, phrase().ms]
+      }
       const audio = topic === "Demo" ? decoded : prepareGuide(context, decoded)
       if (index !== key) return
       if (sourceBuffers.size >= 12) {

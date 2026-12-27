@@ -1,4 +1,5 @@
 import { parseCatalog } from "./catalog.js"
+import { alphabet } from "./alphabet.js"
 
 const $ = id => document.getElementById(id)
 const store = "echo.library.v1"
@@ -54,7 +55,7 @@ export function createLibrary(catalog, choose, stopPlayback, localSession) {
   }
   function mark(button, row) {
     button.setAttribute("aria-pressed", saved.has(row.id))
-    button.title = saved.has(row.id) ? "Remove from saved" : "Save phrase"
+    button.title = saved.has(row.id) ? "Remove from saved" : "Save item"
     button.setAttribute("aria-label",button.title)
     button.textContent = saved.has(row.id) ? "★" : "☆"
   }
@@ -129,7 +130,7 @@ export function createLibrary(catalog, choose, stopPlayback, localSession) {
   function showPosition() {
     const row = catalog[current]
     const level = document.createElement("b")
-    level.textContent = row.topic === "Demo" ? "Demo" : "A1"
+    level.textContent = row.topic === "Demo" ? "Demo" : row.topic === "German alphabet" ? "Letters" : "A1"
     $("number").replaceChildren(level, row.topic === "Demo" ? "Practice" : row.topic)
     $("position").textContent = count(queue.indexOf(current)+1) + " / " + count(queue.length)
   }
@@ -146,6 +147,10 @@ export function createLibrary(catalog, choose, stopPlayback, localSession) {
     }
     if (row.topic === "Demo") {
       target.append(link("Thorsten-Voice Mini · CC0", "https://huggingface.co/datasets/Thorsten-Voice/TV-24kHz-2025.12-Neutral-FT-Mini"))
+      return
+    }
+    if (row.sourceUrl) {
+      target.append(link("Wikimedia Commons · " + row.sourceFile, row.sourceUrl), " · author and license on source page")
       return
     }
     const root = "https://tatoeba.org/en/"
@@ -170,7 +175,8 @@ export function createLibrary(catalog, choose, stopPlayback, localSession) {
         } else {
           catalog.push(...parseCatalog(await response.text()))
         }
-      } catch { $("availability").textContent = "Couldn’t load the A1 catalog. The two demos are available." }
+      } catch { $("availability").textContent = "Couldn’t load the A1 catalog. The alphabet and two demos are available." }
+      catalog.push(...alphabet)
       const installed = catalog.filter(row => row.topic !== "Demo").length
       $("libraryCount").textContent = count(installed)
       if (total > installed) $("availability").textContent = count(installed) + " of " + count(total) + " installed. Run npm --prefix shadowing run library:install and restart Echo."

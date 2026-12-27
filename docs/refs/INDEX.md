@@ -91,6 +91,10 @@ Collected 25 December 2026. Start with the [research map](../shadowing/README.md
 - [Tatoeba FAQ](https://en.wiki.tatoeba.org/articles/show/faq) — Download etiquette and credit requirements for [CC BY 2.0 FR text](https://creativecommons.org/licenses/by/2.0/fr/). The selected recordings use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) or [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
 - [Python miniaudio](https://pypi.org/project/miniaudio/) — Decoded German MP3s to mono 16 kHz PCM for local recognition.
 
+### German alphabet recordings
+
+- [Wikimedia Commons: German letter pronunciation recordings](https://commons.wikimedia.org/wiki/Category:German_pronunciation_of_single_letters-letter_combinations) — Echo links each recording to its file page for creator and license details.
+
 ### Speech recordings and usage rights
 
 - [Thorsten-Voice 2025.12 Mini](https://huggingface.co/datasets/Thorsten-Voice/TV-24kHz-2025.12-Neutral-FT-Mini) — Sixty short CC0 German clips and transcripts offer a small starter corpus.
