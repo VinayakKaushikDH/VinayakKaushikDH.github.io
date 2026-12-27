@@ -66,8 +66,8 @@ span {
 main {
   display: grid;
   place-items: center;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  gap: clamp(2.5rem, 6vw, 6rem);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(2.5rem, 4vw, 4rem);
   padding: 2rem 0 5vh;
 }
 
@@ -90,7 +90,7 @@ a div {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   margin-top: .32em;
-  font: italic clamp(48px, min(7.5vw, 10svh), 104px)/1 Newsreader, Georgia, serif;
+  font: italic clamp(38px, min(4.8vw, 10svh), 78px)/1 Newsreader, Georgia, serif;
   letter-spacing: -.048em;
 }
 
@@ -109,4 +109,10 @@ a:is(:hover, :focus-visible) div {
 @media (prefers-reduced-motion: no-preference) {
   img { transition: transform .3s ease; }
   a:is(:hover, :focus-visible) img { transform: rotate(-2deg); }
+}
+
+@media (max-width: 930px) {
+  main { grid-template-columns: 1fr; }
+  a { max-width: 30rem; }
+  a div { font-size: clamp(42px, 11vw, 64px); }
 }

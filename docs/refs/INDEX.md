@@ -43,12 +43,20 @@ See the [draft requirements](../specs/2026-12-27-anki-deck-builder-design.md) fo
 - [German Lingua Libre recordings](https://commons.wikimedia.org/wiki/Category:Lingua_Libre_pronunciation-deu) — Search for other speakers and check each file's credits before reuse.
 - [Echo's catalog](../shadowing/library.md#credits-and-reuse) — Start with the local recordings before expanding to [Tatoeba](#speech-recordings-and-usage-rights).
 
+### Wortpost artwork
+
+- Three stamp sheets supplied by the learner on 27 December 2026 at 22.00.41, 22.00.53 and 22.01.14 — Cream perforations on green, blue engraved waves and a mixed album of illustrative and typographic stamps inspired the [collection](../../site/wortpost/index.html). The source screenshots were temporary and remain private.
+
 ### Anki interoperability
 
 - [Anki deck options](https://docs.ankiweb.net/manual/deck-options#burying) — Sibling burying can separate listening and speaking reviews. Audio settings control autoplay and replay.
 - [Importing packaged decks](https://docs.ankiweb.net/manual/importing/packaged-decks) — Note updates depend on modification times, note type compatibility and import options.
 - [Anki export formats](https://docs.ankiweb.net/manual/exporting) — A deck package can carry pictures and templates without replacing the collection.
 - [Anki media](https://docs.ankiweb.net/manual/media) — Use Anki's media checks to find missing pictures after import.
+
+- [genanki](https://github.com/kerrickstaley/genanki) — Writes the empty two-template deck used by the browser.
+- [sql.js](https://github.com/sql-js/sql.js) and [fflate](https://github.com/101arrowz/fflate) — SQLite and ZIP support for client-side Anki downloads. [esbuild](https://esbuild.github.io/) and [Terser](https://terser.org/) package the browser library.
+- [Anki Python library](https://pypi.org/project/anki/) — Import validation in a disposable collection.
 
 ## German shadowing
 

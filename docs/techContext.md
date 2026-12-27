@@ -87,3 +87,7 @@ pre-commit run --all-files
 - **Not a Python project**: remove the Python hooks (black, isort, autoflake, mypy, flake8, bandit, pyupgrade)
 - **Not a JS/TS project**: remove the eslint hook
 - **Proto files**: already excluded at the top-level `exclude` block
+
+## Wortpost
+
+[Wortpost checks and rebuilds](../wortpost/README.md) cover browser navigation and headless Anki imports. The export library and empty database ship with the static site. Regenerate them only when their inputs change.
