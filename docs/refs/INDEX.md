@@ -39,6 +39,7 @@ See the [draft requirements](../specs/2026-12-27-anki-deck-builder-design.md) fo
 ### Card pronunciation and recorded examples
 
 - [Schlüssel in German Wiktionary](https://de.wiktionary.org/wiki/Schl%C3%BCssel) — Check IPA, inflection and the link to the [word recording by Jeuwre](https://commons.wikimedia.org/wiki/File:De-Schl%C3%BCssel.ogg) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- [aufstehen](https://de.wiktionary.org/wiki/aufstehen), [kalt](https://de.wiktionary.org/wiki/kalt), [gestern](https://de.wiktionary.org/wiki/gestern), [auf](https://de.wiktionary.org/wiki/auf) and [guten Abend](https://de.wiktionary.org/wiki/guten_Abend) — German Wiktionary gives the dictionary pronunciations used in the [six card designs](../specs/2026-12-27-german-cards-design.md).
 - [German Lingua Libre recordings](https://commons.wikimedia.org/wiki/Category:Lingua_Libre_pronunciation-deu) — Search for other speakers and check each file's credits before reuse.
 - [Echo's catalog](../shadowing/library.md#credits-and-reuse) — Start with the local recordings before expanding to [Tatoeba](#speech-recordings-and-usage-rights).
 
