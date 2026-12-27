@@ -21,3 +21,7 @@ Keep non-sentence practice items in a separate catalog from `a1.tsv`. Their audi
 - Clip the color wash to the sphere and restore the canvas context before drawing thread strokes. Clipping both cuts the thick thread at the rim.
 - `practice()` and `soak()` store local blooms and lasting residue by position along the moving thread. Screen coordinates would leave stains behind or transfer them across unrelated strands at crossings.
 - `practiceFocus` changes stroke weight and opacity independently of `colorLife`. Keep that separation so the palette survives the transition into practice.
+
+## Wortpost
+
+In `site/wortpost/words.js`, array positions identify artwork, saved decisions and exported notes. Append entries and sort a copy for display. Reordering the source would attach existing progress to different words. Keep the two Anki template positions stable as well.

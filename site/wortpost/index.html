@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#075744" />
+    <title>Wortpost · Wörter sammeln</title>
+    <link rel="icon" href="post.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="../" aria-label="Wortpost · Zur Startseite"
+          ><img src="post.svg" alt="" />Wortpost</a
+        >
+        <nav aria-label="Ansicht">
+          <button data-tab="all">Sammlung</button>
+          <button data-tab="today">Heute <b id="count">0</b></button>
+          <button data-tab="deck">Mein Stapel</button>
+        </nav>
+        <button id="help"><span data-icon="keys"></span><span>Kürzel</span><kbd>?</kbd></button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="hero">
+        <h1></h1>
+        <div class="flight" aria-hidden="true">
+          <svg viewBox="0 0 430 125" preserveAspectRatio="none">
+            <path
+              d="M5 98C61 100 130 40 170 46S224 103 181 98C140 93 161 2 234 28S309 119 422 53"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-dasharray="6 9"
+            />
+          </svg>
+          <img src="lotte.svg" alt="" />
+        </div>
+      </div>
+      <section class="tools" aria-label="Wörter filtern">
+        <label id="search"
+          ><span data-icon="search"></span
+          ><input
+            id="query"
+            type="search"
+            autocomplete="off"
+            placeholder="Wort suchen …"
+            aria-label="Wort suchen"
+          /><kbd>/</kbd></label
+        >
+        <label class="picker" id="type"
+          ><span data-icon="filter"></span><span></span><span data-icon="down"></span
+          ><select aria-label="Wortart"></select
+        ></label>
+        <label class="picker" id="status"
+          ><span></span><span data-icon="down"></span
+          ><select aria-label="Status"></select
+        ></label>
+        <div class="right">
+          <span id="results" role="status"></span>
+          <div class="switch">
+            <button id="grid" data-icon="grid" title="Briefmarken" aria-label="Briefmarken"></button>
+            <button id="list" data-icon="list" title="Liste" aria-label="Liste"></button>
+          </div>
+        </div>
+      </section>
+      <div id="gallery"></div>
+      <div id="empty" hidden></div>
+      <aside id="tray" hidden></aside>
+      <footer><span>Wortpost · Deutsch A1</span><button id="credits">Quellen</button></footer>
+    </main>
+    <dialog id="panel" aria-labelledby="dialogtitle"></dialog>
+    <div id="notice" role="status" hidden></div>
+  </body>
+</html>
