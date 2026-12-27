@@ -10,6 +10,7 @@ I want to choose a few useful German words, make cards I understand without tran
 - Make it easy to see what is left, what I ignored and what I added.
 - Let me search and choose today's words first. Then help me make cards one word at a time.
 - Generate our own pictures for the exact meaning being learned. Keep the deck entirely in German.
+- Include a picture, existing human audio, IPA, sentence usage and relevant grammar on every card. Find recordings and review them. Never synthesize speech.
 - Make the whole workflow usable from the keyboard, including image direction, corrections, recovery and export.
 - Keep one growing deck. Anki handles study, scheduling and review history.
 
@@ -19,15 +20,38 @@ The rest of this document proposes how that should work. The sample cards, short
 
 **Give me one thing to recall and a fair way to check it.** First teach me the meaning in the builder. Show me the picture, the German expression and a short, natural example together. Then hide the answer and let me try the actual card before I approve it.
 
-Start with one card per meaning. Ask me to say the answer aloud before revealing it. A noun and its article count as one expression. Show the plural on the back for reference. Only test it separately if I choose to. A second card should practice a distinct difficulty I care about.
+### One meaning, two ways to recall it
 
-If naming the object is too hard, reverse the task for now. Show _der Schlüssel_ and ask me to picture it or point to one. Reveal the picture and an example so I can check myself. Let me switch tasks without automatically doubling my reviews.
+Create one Anki note per meaning. By default it produces two sibling cards, **Sprechen** and **Verstehen**. Approve the material once. Each direction has its own review history. Five new meanings create ten cards. Show that cost before approval and let me choose just one direction for a particular meaning.
 
-### Four cards to try together
+| Card          | Before reveal                                                                                            | What earns a pass                                                                          |
+| ------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **Sprechen**  | Show a picture of a single key. Ask _Was ist das? Mit Artikel._ Keep the audio, spelling and IPA hidden. | Say _der Schlüssel_ aloud. A wrong article needs another try.                              |
+| **Verstehen** | Play _Schlüssel_ with a replay control. Hide the picture, spelling and IPA.                              | Picture the right object or point to it before the reveal. No translation or article test. |
+
+Both answers show the same material. Put the expression and picture first, with pronunciation and usage beneath. Let me replay each available recording separately.
+
+> **der Schlüssel** · [ˈʃlʏsl̩]
+>
+> **Plural** · die Schlüssel
+>
+> Hier ist mein **Schlüssel**.
+
+The IPA describes the headword. The answer shows the article even when the [recording](https://commons.wikimedia.org/wiki/File:De-Schl%C3%BCssel.ogg) contains only _Schlüssel_. Use the [dictionary entry](https://de.wiktionary.org/wiki/Schl%C3%BCssel) to check pronunciation and forms. The plural and example support learning. Neither is an extra test.
+
+For verbs, show the infinitive, useful forms and any required pronoun or preposition. For adjectives, show a common contrast when helpful. For fixed expressions, show the whole phrase. Keep extra grammar below the example. For ambiguous audio such as _Bank_, use a recorded sentence that establishes the intended sense. Skip that direction if the only available cue gives away the answer or leaves the meaning unclear.
+
+Make **Sprechen** the first template. Recommend [Anki's sibling burying options](https://docs.ankiweb.net/manual/deck-options#burying) for new, review and interday learning cards so one answer is less likely to prime the other. The learner controls these settings in Anki. Avoid a fixed promise about which card will appear tomorrow.
+
+[Yanagisawa's small experiment](https://www.jstage.jst.go.jp/article/katejournal/30/0/30_11/_article/-char/en) found a production advantage from practicing production with invented words. It did not establish the best number of cards for a German beginner. Try the second direction because it tests understanding speech without spelling cues.
+
+### Production prompts for different kinds of words
+
+These examples show the recall target. Every answer also includes the shared picture, pronunciation, audio, grammar and example described above. Verify the recordings before approval.
 
 | Target           | Vorderseite                                                                                                               | Rückseite                                                                                   | What counts as success         |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------ |
-| Concrete noun    | Bild eines einzelnen Schlüssels vor einem weißen Hintergrund. **Was ist das? Mit Artikel.**                               | **der Schlüssel** · die Schlüssel · Ich finde meinen Schlüssel nicht.                       | Say the noun with its article. |
+| Concrete noun    | Bild eines einzelnen Schlüssels vor einem weißen Hintergrund. **Was ist das? Mit Artikel.**                               | **der Schlüssel** · die Schlüssel · Hier ist mein Schlüssel.                                | Say the noun with its article. |
 | Separable verb   | Bild einer Frau, die morgens aus dem Bett steigt. **Um sieben Uhr ___ ich \___.**                                         | **stehe … auf** · Um sieben Uhr stehe ich auf. · aufstehen                                  | Supply both parts of the verb. |
 | Opposite         | Bild von zwei Tassen. Links steigt Dampf auf, rechts schwimmen Eiswürfel. **Links ist der Tee heiß. Rechts ist er \___.** | **kalt** · Rechts ist der Tee kalt.                                                         | Say the adjective.             |
 | Fixed expression | **Ich warte ___ den Bus.**                                                                                                | **auf** · Ich warte auf den Bus. · auf etwas warten · Bild einer Person an der Haltestelle. | Recall the preposition.        |
@@ -56,17 +80,28 @@ Select across searches without losing earlier choices. Reorder or remove items b
 
 Keep the current expression, sense and position visible, for example **3 von 7 · die Bank · im Park**. Resolve ambiguous meanings before drafting. Put the proposed card in the center. Keep the editing controls and remaining words secondary.
 
-1. Propose a recall task, picture scene, answer, example and relevant forms for this sense. Let me edit any part or write it myself.
+1. Find recordings for the chosen sense. Propose a recorded example where possible. Check the IPA and relevant forms. Let me edit each field and choose the directions to practice.
 2. Generate an original picture from the agreed scene or attach one we generated separately. Show the result in the card at review size. Let me change the scene, compare versions, choose one or return to an earlier version. Keep my text edits intact.
-3. Preview just the front. Hide the headword, answer, prompts and any other clues Anki will hide. Reveal the back on demand. Let me revise, approve, defer or ignore. Show the number of cards that approval adds.
+3. Preview each chosen direction as it will appear and sound in Anki. Hide editor clues and reveal the back on demand. Let me revise, approve the pair, defer or ignore. Show the number of cards that approval adds.
 4. Save approval and move to the next word. When I finish, show what I added, deferred and left unfinished, with a direct route back to any draft.
+
+### Finding real recordings
+
+1. **Search in two groups.** For **Wort**, look up the German Wiktionary pronunciation and its Wikimedia Commons file, then search [Lingua Libre](https://commons.wikimedia.org/wiki/Category:Lingua_Libre_pronunciation-deu) for alternatives. For **Satz**, search the German side of [Echo's A1 catalog](../shadowing/library.md) first, then [Tatoeba's recorded sentences](https://tatoeba.org/en/downloads). Also allow a local human recording with source details.
+2. **Choose the example before making the picture.** Rank the right sense and spoken form first, then short natural sentences with familiar vocabulary. Prefer a full recording over a word cut from running speech. Never splice in a missing article. If there is no useful recorded sentence, write a simple example and keep the word audio.
+3. **Listen before accepting.** Show the exact transcript, speaker, regional variety if known, source and license for each candidate. Compare clips, replay and reject unclear, synthetic, clipped or mismatched speech. Check that the IPA matches the pronunciation heard. A database hit alone never approves a recording.
+4. **Preserve credits.** Check permission to package each file. Store the source link, ID, creator, license link and changes separately for text and sound. Include required attribution under **Quellen** in the export. Flag restrictions such as noncommercial use. Exclude candidates with unclear reuse terms.
+5. **Handle gaps.** Aim for both recordings. Require at least one approved human clip per card. A sentence alone works if the target is audible and clear in context. Label it **Satz**. Never imply that it is an isolated headword. If neither clip works, keep the draft under **Ton fehlt**, continue with the queue and retry later. Never export a silent card.
+6. **Keep matches current.** Editing a recorded sentence invalidates its audio match. Changing the headword or sense reopens pronunciation and recording review. Keep the last approved version available for export until the revision passes.
+
+For _Schlüssel_, compare [Jeuwre's word recording](https://commons.wikimedia.org/wiki/File:De-Schl%C3%BCssel.ogg) (CC BY-SA 4.0) with the sentence [Hier ist mein Schlüssel.](../../site/echo/audio/479879.mp3) (Tatoeba text 479879 by Espi, audio 36010 by gretelen, CC BY-NC 4.0 for the recording). These are candidates awaiting listening review.
 
 ### Directing the picture
 
 Describe the subject, action, setting and the detail that distinguishes this meaning. For _die Bank_ in a park, show the bench clearly, with its seat and backrest visible. Keep the park in the background. For the financial institution, use a different scene and a separate card.
 
 - Generate for the selected sense. Avoid stock search, written labels, logos, watermarks and distracting objects. Make the key detail readable at phone size.
-- Default to the front for an object or visible action. Use the back if the picture would give away the task. Allow a deliberate text-only choice when an image adds confusion. Never silently omit a failed image.
+- Default to the front for an object or visible action. Use the back if the picture would give away the task. For a grammar prompt, illustrate the example on the back. Keep the card in draft until the picture is ready.
 - Keep the chosen image until I approve a replacement. A change of meaning requires a fresh check of the text and picture. Revising the sentence alone must not trigger another image charge.
 - Show progress, allow cancellation and retry, and let me work on another word while waiting. A late result belongs to the originating draft and must never overwrite a newer choice. Disclose remote processing and any cost before generation. Keep provider secrets off the public site.
 
@@ -76,15 +111,16 @@ Show the total approved words, notes and cards, plus additions and changes since
 
 ## Keyboard behavior
 
-| Context                       | Proposed bindings                                                                                                                                                              |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Everywhere outside text entry | Hold `?` for hints on the controls. Release to hide. `Esc` backs out one level. `Tab` and `Shift+Tab` reach every control. `Enter` activates it.                               |
-| Word list                     | `/` searches. `↓` moves from search into results. `↑` and `↓` move the cursor. `Space` toggles selection and advances. `F` opens filters. `I` ignores or restores. `Z` undoes. |
-| Today                         | `H` opens the queue. `Shift+↑/↓` reorders. `Space` removes. `Enter` on a word resumes there.                                                                                   |
-| Draft                         | `E` edits text. `B` opens the picture editor. `V` previews. `S` defers. `I` ignores an open item.                                                                              |
-| Picture editor                | `E` edits the scene. `G` requests a new picture. `←/→` compares versions. `Enter` chooses the current one.                                                                     |
-| Preview                       | `Space` reveals the answer. `A` approves after reveal and advances. `E` returns to editing.                                                                                    |
-| Output                        | `X` opens export, backup and restore. `Enter` activates the focused choice. Preview the impact before restoring.                                                               |
+| Context                       | Proposed bindings                                                                                                                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Everywhere outside text entry | Hold `?` for hints on the controls. Release to hide. `Esc` backs out one level. `Tab` and `Shift+Tab` reach every control. `Enter` activates it.                                      |
+| Word list                     | `/` searches. `↓` moves from search into results. `↑` and `↓` move the cursor. `Space` toggles selection and advances. `F` opens filters. `I` ignores or restores. `Z` undoes.        |
+| Today                         | `H` opens the queue. `Shift+↑/↓` reorders. `Space` removes. `Enter` on a word resumes there.                                                                                          |
+| Draft                         | `E` edits text. `T` finds audio. `B` opens the picture editor. `V` previews. `S` defers. `I` ignores an open item.                                                                    |
+| Audio                         | `1/2` selects word or sentence. `↑/↓` moves through candidates. `Space` plays or stops. `Enter` accepts. `S` defers.                                                                  |
+| Picture editor                | `E` edits the scene. `G` requests a new picture. `←/→` compares versions. `Enter` chooses the current one.                                                                            |
+| Preview                       | `←/→` switches directions. `R` replays the audible cue. `Space` reveals. `1/2` replays word or sentence after reveal. `A` approves after review and advances. `E` returns to editing. |
+| Output                        | `X` opens export, backup and restore. `Enter` activates the focused choice. Preview the impact before restoring.                                                                      |
 
 Keep a visible focus ring and distinguish focus from selection. Announce count changes, saves and failures to assistive technology. Keep the next row under the cursor after ignoring a word. Return focus to the opener when a panel closes. Loading, image completion and autosave must never steal focus or move the controls.
 
@@ -117,13 +153,13 @@ Track each **meaning** independently under a stable headword. An inflection poin
 
 **Heute** is a queue. **Später** removes an item from today's queue and keeps its draft. Midnight never discards work. Repeating a selection cannot duplicate it. Ignoring an item must never delete an approved card.
 
-Save decisions, queue order, cursor, drafts, chosen pictures, approvals and export history across reloads. Propose private browser storage with a downloadable backup including media and stable IDs. Explain the risk of clearing browser data. Warn about storage failures before claiming a save. Validate backups before replacing anything. Keep personal decks out of the public repository.
+Save decisions, queue order, cursor, drafts, chosen pictures, recordings, credits, approvals and export history across reloads. Propose private browser storage with a downloadable backup including media and stable IDs. Explain the risk of clearing browser data. Warn about storage failures before claiming a save. Validate backups before replacing anything. Keep personal decks out of the public repository.
 
 ## One deck across imports
 
 An Anki note holds the data from which Anki creates cards. Keep stable deck, note type, field, template and note identities across edits, catalog updates, browser restores and exports. Give a genuinely new exercise its own identity. Keep modification times unchanged for unchanged content.
 
-- Bundle the approved pictures in the package so they work offline. Give changed image content a new filename and update the existing note. Exclude unused alternatives and drafts. Report missing media by word before export.
+- Bundle approved pictures and audio once per file so both directions work offline. Give changed media a new filename and update the existing note. Exclude unused alternatives and drafts. Report missing media by word before export.
 - Export without review history or scheduling. Target Anki Desktop first. Document the tested version and import settings. [Anki's package importer](https://docs.ankiweb.net/manual/importing/packaged-decks) considers note age, note type and user settings when updating. Keep the template stable and explain that editing the same content in Anki can cause conflicts.
 - Distinguish approved, included in a successful export and manually confirmed as imported. The builder cannot observe an external import or later deletion. A failed export must leave all changes pending.
 - Leave two-way sync, deletion from Anki, automatic grading, shared accounts and separate daily decks outside the first release.
@@ -135,11 +171,12 @@ An Anki note holds the data from which Anki creates cards. Keep stable deck, not
 3. **Meaning.** Approve the park bench and leave the financial sense open. Check that the counts agree and the second meaning still appears under **Offen**. Searching _ging_ finds _gehen_ without adding a duplicate.
 4. **Picture failure.** Retry a failed generation, move to another word and return. Confirm that the right draft gets the result, earlier choices survive and unapproved artwork stays out of the package.
 5. **Beginner review.** Try the four examples at phone size with no editor visible. Say what each asks for and check the answer without English. Revise any confusing cue. Inspect all exported fields and pictures for English and answer leaks.
-6. **Real Anki import.** In a test profile, import three one-card notes, study one and record its due date, interval and review history. Import the same file twice. Then add two notes, replace one picture and correct one sentence. Import again. Expect one deck, five notes, five cards, the revised content, working offline images and unchanged study progress. Repeat after restoring the builder backup.
+6. **Recordings.** Test word only, sentence only, both and neither. Check that missing audio keeps the draft pending. Edit a sentence and verify that the old clip cannot play against the new text. Confirm no speech plays before revealing a production answer. Listen to both directions offline and check credits.
+7. **Real Anki import.** In a test profile, import three paired notes, study one card and record its due date, interval and review history. Import the same file twice. Then add two notes, replace one picture and correct one sentence. Import again. Expect one deck, five notes, ten cards, the revised content, working offline pictures and recordings and unchanged study progress. Repeat after restoring the builder backup.
 
 ## Decisions for the first trial
 
-- Should the first card ask me to **say the German expression** from a picture, or **understand it** when I see the German word? Start with speaking for concrete words and try comprehension first when recall is too hard.
-- Should every card have a picture? Start with a generated picture by default and let the learner omit it for a grammar cue.
+- Try five meanings in both directions. Does listening reveal any words I can say but fail to recognize? Does the extra practice justify the review time?
+- Compare a bare word with a short sentence as a listening cue. Record how often we find usable human audio for each.
 - Which picture style makes the meaning clearest at small sizes? Compare a plain illustration and a realistic everyday scene using the same words.
 - Which generation service can handle German text and images privately at an acceptable cost? Decide before implementation. Confirm the target Anki client and whether the learner already has a deck to preserve.
