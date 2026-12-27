@@ -2,12 +2,12 @@
 
 ## Current Focus
 
-<!-- What is being worked on right now? -->
+The third website project is a [German Anki deck builder](specs/2026-12-27-anki-deck-builder-design.md). The requirements are a draft. Implementation has not started.
 
 ## Open Threads
 
-<!-- Unresolved decisions, pending answers, things to follow up on. -->
+Review the German-only sample cards and original picture cues with the learner before choosing a generation service or export workflow.
 
 ## Next Steps
 
-<!-- Ordered list of what comes next. -->
+Check candidate frequency data against everyday A1 needs before extending the catalog toward B2.
