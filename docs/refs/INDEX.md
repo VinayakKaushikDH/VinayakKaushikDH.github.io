@@ -24,6 +24,23 @@ Before touching this index, answer the gardener questions from AGENTS.md.
 The organisation below is mine to change. If a grouping has grown wrong, I fix it here.
 -->
 
+## German Anki deck builder
+
+See the [draft requirements](../specs/2026-12-27-anki-deck-builder-design.md) for the daily workflow and example cards.
+
+### Vocabulary selection and recall
+
+- [Shiberu German frequency list](https://shiberu.app/german-frequency-list) — Ranked dictionary forms, corpus mix and CC BY-SA 4.0 terms for a candidate frequency source.
+- [DAFlex](https://cental.uclouvain.be/cefrlex/daflex/) — German reading frequencies by CEFR level. The [CEFRLex downloads](https://cental.uclouvain.be/cefrlex/download/) omit German.
+- [CEFR Companion Volume, vocabulary range](https://rm.coe.int/cefr-companion-volume-with-new-descriptors-2020/16809ea0d4#page=131) — B2 includes topic range and collocations. See also the [A1 vocabulary benchmarks](#a1-sentence-selection).
+- [Karpicke and Roediger, 2008](https://pubmed.ncbi.nlm.nih.gov/18276894/) — Repeated retrieval improved delayed recall of foreign vocabulary in their study.
+
+### Anki interoperability
+
+- [Importing packaged decks](https://docs.ankiweb.net/manual/importing/packaged-decks) — Note updates depend on modification times, note type compatibility and import options.
+- [Anki export formats](https://docs.ankiweb.net/manual/exporting) — A deck package can carry pictures and templates without replacing the collection.
+- [Anki media](https://docs.ankiweb.net/manual/media) — Use Anki's media checks to find missing pictures after import.
+
 ## German shadowing
 
 Collected 25 December 2026. Start with the [research map](../shadowing/README.md). The learner supplied a Speaking Monkey screenshot of a German attempt. [Practice tools](../shadowing/practice.md) records the relevant interactions without publishing the image or personal scores.
