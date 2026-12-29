@@ -673,11 +673,11 @@ function sync() {
   const label = (id) => styles[id][0]
   $("#styleStatus").textContent = job?.label
     ? "In Arbeit · " + label(job.style)
-    : d.imageStyle
+    : styles[d.imageStyle]
       ? "Aktuelles Bild · " + label(d.imageStyle)
       : d.style
         ? "Für das nächste Bild"
-        : "17 Stile im Wechsel"
+        : Object.keys(styles).length + " Stile im Wechsel"
   $("#batchStatus").textContent = [
     !available() ? "Schlüssel eingeben oder lokalen Server starten" : "",
     data.today.length - activeCount - missing + " / " + data.today.length + " mit Text und Bild",

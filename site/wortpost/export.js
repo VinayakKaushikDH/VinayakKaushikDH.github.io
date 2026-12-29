@@ -145,6 +145,8 @@ export async function makeDeck(state) {
   }
 }
 
+// Older decks retain the original artwork and its provenance.
+const retiredStyles = new Set(["12", "17", "26", "66"])
 const invalid = () => {
   throw Error("Keine gültige Wortpost-Sicherung.")
 }
@@ -177,8 +179,13 @@ export function validate(state) {
         !/^(?:tv2[12]-[a-f0-9]{32}|(?:wm-)?\d+)$/.test(d.recording))
     )
       invalid()
+    if (retiredStyles.has(d.style)) delete d.style
     for (const id of [d.style, d.imageStyle])
-      if (id !== undefined && (typeof id !== "string" || !Object.hasOwn(styles, id))) invalid()
+      if (
+        id !== undefined &&
+        (typeof id !== "string" || (!Object.hasOwn(styles, id) && !retiredStyles.has(id)))
+      )
+        invalid()
     if (d.motif != null && (typeof d.motif !== "string" || d.motif.length > 400)) invalid()
     if (d.modified != null && !Number.isSafeInteger(d.modified)) invalid()
   }

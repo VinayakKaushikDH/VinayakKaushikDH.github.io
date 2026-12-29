@@ -304,7 +304,9 @@ async function checkJobs(browser) {
   await p.click("#issues button")
   await p.waitForFunction(() => document.querySelectorAll(".ticket[data-status=ready]").length === 3)
   const old = (await state()).drafts[100226].image
-  assert.equal(await p.locator("#artStyle option").count(), 18)
+  const choices = await p.locator("#artStyle option").evaluateAll((options) => options.map((o) => o.value))
+  assert.equal(choices.length, 14)
+  for (const id of ["12", "17", "26", "66"]) assert(!choices.includes(id))
   assert.equal(await p.locator('#artStyle option[value="114"]').textContent(), "Risografie-Comic")
   await p.keyboard.press("g")
   await p.keyboard.press("End")
@@ -331,6 +333,16 @@ async function checkJobs(browser) {
   await p.waitForSelector("#mint")
   assert.equal(await p.inputValue("[data-field=prompt]"), "Mein eigener Text")
   assert.equal(await p.inputValue("#artStyle"), "114")
+  await p.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("wortpost-v2"))
+    Object.assign(saved.drafts[saved.active], { style: "12", imageStyle: "17" })
+    localStorage.setItem("wortpost-v2", JSON.stringify(saved))
+  })
+  await p.reload()
+  await p.waitForSelector("#mint")
+  assert.equal(await p.inputValue("#artStyle"), "")
+  assert.equal(await p.innerText("#styleStatus"), "13 Stile im Wechsel")
+  assert.equal((await state()).drafts[100226].image, current.image)
   for (const width of [320, 390, 800, 1280]) {
     await p.setViewportSize({ width, height: 850 })
     assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))

@@ -17,9 +17,9 @@ Open [Wortpost](http://127.0.0.1:8055/wortpost/). Use the same browser profile, 
 
 Each word gets its own creature from the same whimsical world. The creature uses an unusual feature to act out the meaning. The text passes keep fantasy details in the motif so the question and examples stay useful in everyday German. **Bild gestalten** can recast an older scene with human actors while preserving the card text.
 
-**Bildstil** starts on **Zufällig**. The workshop shuffles the 17 references and uses each once per cycle. For a fixed style, open **Heute**, choose a word, press **G**, select its style and use **Bild gestalten**. Choosing a style leaves the current picture intact. The selection and the style used for the last generated picture travel with the draft.
+**Bildstil** starts on **Zufällig**. The workshop shuffles the 13 references and uses each once per cycle. For a fixed style, open **Heute**, choose a word, press **G**, select its style and use **Bild gestalten**. Choosing a style leaves the current picture intact. The selection and the style used for the last generated picture travel with the draft. A retired selection resets to **Zufällig** while the existing artwork stays intact.
 
-Both Luna and the direct Image API receive one uncaptioned reference and the matching print instructions. The renderer sees the target and motif, never a sheet of unrelated words. Rebuild the [17 panels](../site/wortpost/styles/) with `node wortpost/styles.cjs /path/to/Gemini_Generated_Image_476c9b84e85d81f7.jpeg` using the original 2,048 × 2,048 sheet and Playwright installed in `shadowing/`. The sprite importer expects the exact layout of that sheet.
+Both Luna and the direct Image API receive one uncaptioned reference and the matching print instructions. The renderer sees the target and motif, never a sheet of unrelated words. Rebuild the [active panels](../site/wortpost/styles/) with `node wortpost/styles.cjs /path/to/Gemini_Generated_Image_476c9b84e85d81f7.jpeg` using the original 2,048 × 2,048 sheet and Playwright installed in `shadowing/`. The sprite importer expects the exact layout of that sheet.
 
 ## Generation access
 
