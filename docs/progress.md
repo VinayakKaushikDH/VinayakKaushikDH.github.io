@@ -10,6 +10,7 @@
 - [x] Initial web app direction set: static HTML, CSS, and JavaScript
 - [x] Built the Wortpost word wall, stamp workshop and portable progress card. Checked repeat imports and scheduling with Anki 26.11.
 - [x] Added [Thorsten Voice, more Tatoeba sentences and Wiktionary pronunciations](refs/2026-12-29-wortpost-recording-coverage.md) to local Wortpost. Verified that word audio survives Anki export and recovery.
+- [x] Added 17 illustrated style choices in Wortpost and kept list controls in place when paging. Tested Luna with _der Regen_ and style 109.
 
 ## In Progress
 

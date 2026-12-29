@@ -90,4 +90,4 @@ pre-commit run --all-files
 
 [Wortpost checks and rebuilds](../wortpost/README.md) cover browser navigation and headless Anki imports. Use `127.0.0.1:8055` consistently for local work. Changing host or port changes browser storage. The server loads recording indexes at startup. Restart it after [rebuilding audio](../wortpost/README.md#rebuild-the-local-recording-indexes).
 
-An in-memory personal key selects direct API requests. Otherwise Wortpost uses fresh `gpt-6.2-sol` sessions for drafting and review, then `gpt-6-luna` with text-only style instructions for image generation. Read the CLI’s JSON thread ID to find that run’s PNG. A successful image job may return no path in its final message.
+An in-memory personal key selects direct API requests. Otherwise Wortpost uses fresh `gpt-6.2-sol` sessions for drafting and review, then `gpt-6-luna` with one `--image` style reference. Luna returned 1,254 × 1,254 when asked for 816 × 816. Keep the WebP budget check. Read the CLI’s JSON thread ID to find that run’s PNG. A successful image job may return no path in its final message.

@@ -903,7 +903,16 @@ h1 {
 .pages {
   margin: 20px auto;
   justify-content: center;
-  gap: 32px;
+  gap: clamp(10px, 3vw, 32px);
+}
+.pages span {
+  min-width: 9ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.pages button {
+  min-height: 44px;
+  white-space: nowrap;
 }
 .queue {
   overflow-x: auto;
@@ -997,6 +1006,85 @@ h1 {
   font-weight: 600;
   font-size: 15px;
   display: block;
+}
+.art-style {
+  min-width: 0;
+}
+#styleStatus {
+  display: block;
+  margin-top: 5px;
+  font-size: 14px;
+  color: #ffe4a0;
+}
+@supports (appearance: base-select) {
+  #artStyle,
+  #artStyle::picker(select) {
+    appearance: base-select;
+  }
+  #artStyle {
+    display: flex;
+    align-items: center;
+    padding: 6px 10px 6px 6px;
+    font-weight: 600;
+    font-size: 16px;
+  }
+  #artStyle::picker(select) {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--ink);
+    box-shadow: 0 12px 30px #001c1640;
+    border-radius: 9px;
+    padding: 6px;
+    width: min(580px, 93vw);
+    max-height: min(62dvh, 590px);
+    overscroll-behavior: contain;
+  }
+  #artStyle:open::picker(select) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(223px, 100%), 1fr));
+  }
+  #artStyle option,
+  #artStyle selectedcontent {
+    display: flex;
+    align-items: center;
+    white-space: normal;
+    gap: 10px;
+    min-width: 0;
+  }
+  #artStyle option {
+    padding: 5px;
+    font-size: 15px;
+    border-radius: 4px;
+  }
+  #artStyle option::checkmark {
+    display: none;
+  }
+  #artStyle option:checked {
+    background: var(--yellow);
+  }
+  #artStyle option:hover,
+  #artStyle option:focus-visible {
+    background: var(--green);
+    color: var(--paper);
+    outline: none;
+  }
+  #artStyle img,
+  #artStyle .dice {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: 4px;
+    background: var(--ink);
+    color: var(--yellow);
+    font-size: 33px;
+  }
+  #artStyle selectedcontent :is(img, .dice) {
+    width: 36px;
+    height: 36px;
+    font-size: 26px;
+  }
 }
 .paper {
   background: var(--paper);
@@ -1146,11 +1234,11 @@ h1 {
     grid-template-columns: 1fr;
   }
   .work aside {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: center;
   }
   .proof {
-    grid-row: span 2;
+    grid-row: span 3;
   }
   .work aside .row {
     align-self: start;
@@ -1275,6 +1363,15 @@ h1 {
   }
   #tray {
     max-width: 96vw;
+  }
+}
+@media (max-width: 530px) {
+  .art-style {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+  .proof {
+    grid-row: 2 / span 2;
   }
 }
 .work aside .secondary,

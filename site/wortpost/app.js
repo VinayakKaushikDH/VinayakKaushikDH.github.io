@@ -25,6 +25,7 @@ import { storePicture, storeBlob, url, soundName } from "./media.js"
 import { provider, probe, configure } from "./provider.js"
 import { generator, needsText, motifFor } from "./generation.js"
 import { wall } from "./wall.js"
+import { styles, stylePicker, loadStyles } from "./styles.js"
 
 const $ = (selector) => document.querySelector(selector)
 const icons = {
@@ -288,8 +289,8 @@ function collection(scope, focus) {
         if (e.detail) window.scrollTo(0, y)
       }),
   )
-  $("#prev").onclick = () => page(-1)
-  $("#nextpage").onclick = () => page(1)
+  $("#prev").onclick = () => page(-1, $("#prev"))
+  $("#nextpage").onclick = () => page(1, $("#nextpage"))
   if (focus != null) focusRow(focus % pageSize)
 }
 function focusRow(index) {
@@ -298,9 +299,20 @@ function focusRow(index) {
   button?.focus({ preventScroll: true })
   button?.scrollIntoView({ block: "nearest" })
 }
-function page(dir) {
+function page(dir, control) {
+  const top = control?.getBoundingClientRect().top
   data.page = Math.max(0, data.page + dir)
   render()
+  if (control) {
+    // Keep repeated taps in place, even when wrapped terms or a short last page change the ledger height.
+    const arrow = document.getElementById(control.id)
+    const delta = arrow.getBoundingClientRect().top - top
+    if (window.scrollY + delta < 0) $(".ledger").style.paddingBottom = -(window.scrollY + delta) + "px"
+    window.scrollBy(0, delta)
+    const target = arrow.disabled ? $(".pages button:enabled") : arrow
+    target?.focus({ preventScroll: true })
+    return
+  }
   desk.scrollIntoView()
   focusRow(0)
 }
@@ -656,6 +668,16 @@ function sync() {
         }),
     )
   $("[data-field=scene]").placeholder = motifFor(byID.get(id), d) || "Freies Motiv"
+  const job = jobs.get(id, "picture")
+  $("#artStyle").disabled = !!job?.label
+  const label = (id) => id + " · " + styles[id][0]
+  $("#styleStatus").textContent = job?.label
+    ? "In Arbeit · " + label(job.style)
+    : d.imageStyle
+      ? "Aktuelles Bild · " + label(d.imageStyle)
+      : d.style
+        ? "Für das nächste Bild"
+        : "17 Stile im Wechsel"
   $("#batchStatus").textContent = [
     !available() ? "Schlüssel eingeben oder lokalen Server starten" : "",
     data.today.length - activeCount - missing + " / " + data.today.length + " mit Text und Bild",
@@ -734,7 +756,8 @@ function workshop() {
  <div class="work">
  <aside>
   <div class="proof stamp"><div id="art">${d.image ? '<img alt="">' : '<img class="ghost" src="lotte.svg" alt=""><p>Dein Motiv</p>'}</div><strong id="liveword"></strong><small id="liveform"></small></div>
-  <label>Bildidee · optional<textarea rows="4" data-field="scene" maxlength="400">${h(d.scene)}</textarea></label>
+  ${stylePicker(d)}
+  <label>Bildidee · optional<textarea rows="3" data-field="scene" maxlength="400">${h(d.scene)}</textarea></label>
   <div class="row"><button id="generate" class="secondary"></button><button id="attach">Bild laden</button></div>
   <input id="picfile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
  </aside>
@@ -754,6 +777,12 @@ function workshop() {
  </section></div>
  <div class="finish"><button id="remove">Zurücklegen</button><span id="missing" role="status"></span><button class="secondary" id="sample">Vorschau</button><button id="mint" class="primary">Marke prägen ${icon("check")}</button></div>`
   $("#resume").onclick = prepare
+  $("#artStyle").onchange = (e) => {
+    if (e.target.value) d.style = e.target.value
+    else delete d.style
+    sync()
+    save()
+  }
   sync()
   if (d.image) {
     $("#art").dataset.key = d.image
@@ -889,6 +918,7 @@ function workshop() {
       const img = await storePicture(blob)
       if (state(id) !== "deck") {
         d.image = img
+        delete d.imageStyle
         save()
         render()
       }
@@ -1022,6 +1052,7 @@ function help() {
       ["Rückgängig", "Z"],
       ["Auswahl vorbereiten", "Enter"],
       ["Bild gestalten", "B"],
+      ["Bildstil wählen", "G"],
       ["Neuer Vorschlag", "N"],
       ["Nur Satz neu schreiben", "S"],
       ["Andere Aufnahme", "T"],
@@ -1107,6 +1138,15 @@ document.addEventListener("keydown", (e) => {
       }
     } else return
   } else if (data.tab === "today" && data.today.length) {
+    if (k === "g") {
+      e.preventDefault()
+      const select = $("#artStyle")
+      if (!select.disabled) {
+        select.focus()
+        select.showPicker?.()
+      }
+      return
+    }
     const key = {
       a: "#mint",
       v: "#sample",
@@ -1133,7 +1173,7 @@ document.addEventListener("keyup", (e) => {
   }
 })
 async function init() {
-  await Promise.all([load(), probe()])
+  await Promise.all([load(), loadStyles(), probe()])
   showProvider()
   let fresh = false
   try {

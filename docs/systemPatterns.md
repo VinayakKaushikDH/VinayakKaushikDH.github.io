@@ -26,7 +26,7 @@ Keep non-sentence practice items in a separate catalog from `a1.tsv`. Their audi
 
 Freeze the 2026 order in `site/wortpost/frequency.txt`. Starter entries retain their `words.js` IDs, other IDs equal 100000 plus rank and the legacy greeting stays unranked. Key glossary entries by source spelling. Apply spelling repairs only after assigning IDs.
 
-Use the catalog meaning for both generation paths. Compare pending images only against the existing image and the learner’s optional art direction. Text edits must leave the image job intact.
+Use the catalog meaning for both generation paths. Freeze one style ID per image job. Compare pending images against the existing image, manual art direction and style preference. Text edits must leave the image job intact.
 
 Treat `wm-` recording IDs as headword pronunciations. Their editable gap sentence is silent. Sentence audio follows its transcript. Preserve the `tv21-` and `tv22-` prefixes because Thorsten releases can reuse IDs.
 

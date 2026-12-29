@@ -50,11 +50,13 @@ See the [draft requirements](../specs/2026-12-27-anki-deck-builder-design.md) fo
 
 - [OpenAI API key safety](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety) — Keep shared credentials off the client. A personal browser key remains accessible to scripts in its tab.
 - [Structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs/) and [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) — The Responses endpoint uses the same card fields as the local CLI.
-- [Image API](https://developers.openai.com/api/docs/guides/image-generation/) and [Flare](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare) — Direct generation supports a small square render and compressed WebP output.
+- [Image API](https://developers.openai.com/api/docs/guides/image-generation/) and [Flare](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare) — Flare requires multiples of 16 and at least 655,360 pixels. Use the [edits endpoint](https://developers.openai.com/api/reference/resources/images/methods/edit) with one reference and an 816 × 816 WebP output.
 - [Anki card styling](https://docs.ankiweb.net/templates/styling.html) — Scope the dark palette to night mode.
 - Two learner screenshots supplied on 29 December 2026 at 16.56 and 16.57 — A rain scene for _weil_ and a key for _einfach_ exposed unrelated visual examples in shared prompts.
 
 ### Wortpost artwork
+
+- Learner’s 17-style stamp sheet, `Gemini_Generated_Image_476c9b84e85d81f7.jpeg`, supplied on 29 December 2026 — The [style catalog](../../site/wortpost/styles.json) uses the printed IDs. [Individual panels](../../site/wortpost/styles/) omit captions and title cards.
 
 - Four workshop screenshots supplied on 29 December 2026 at 12.35 — _Möglichkeit_, _nutzen_, _sogar_ and _beziehungsweise_ exposed generic prompts, misleading answer targets and sentence-dependent illustrations. Keep the screenshots private.
 
@@ -213,7 +215,7 @@ Collected 25 December 2026. Start with the [research map](../shadowing/README.md
 
 ## Codex and the local servers
 
-- [Codex CLI reference](https://developers.openai.com/codex/cli/reference) — Prompt inputs and local provider options.
+- [Codex CLI reference](https://developers.openai.com/codex/cli/reference) — Attach a reference via `--image`. Neither the CLI nor its [configuration reference](https://developers.openai.com/codex/config-reference/) specifies a render-size control.
 - [The Codex agent loop](https://openai.com/index/unrolling-the-codex-agent-loop/) — Model requests include instructions and tool context.
 - [Non-interactive Codex](https://developers.openai.com/codex/noninteractive) — Standard input, JSON Schema and ephemeral runs.
 - [Codex approvals and sandboxing](https://developers.openai.com/codex/agent-approvals-security) — Read and network scope depend on policy.

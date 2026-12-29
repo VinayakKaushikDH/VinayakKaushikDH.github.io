@@ -1,8 +1,9 @@
 import { wordOnly, byID, blanks, stripArticle, distinctExample, tokens } from "./catalog.js"
 import { soundName } from "./media.js"
+import { drawStyle } from "./styles.js"
 import { provider, request } from "./provider.js"
 
-// Select only the current word's direction. No batch examples or source artwork reach the renderer.
+// Select only the current word's direction. Each job carries just one style reference.
 const cues = {
   weil: "Ein Mädchen steigt mit dem Helm in der Hand in den Bus. Direkt daneben steht ihr Fahrrad mit plattem Reifen.",
   einfach:
@@ -15,7 +16,7 @@ export const needsText = (d) => fields.some((k) => !d[k].trim()) || !d.de.trim()
 const fingerprint = ({ kind, d }) =>
   JSON.stringify(
     kind === "picture"
-      ? [d.image, d.scene]
+      ? [d.image, d.scene, d.style]
       : [...fields.map((k) => d[k]), d.de, d.extra, d.audio, d.sound, d.hide],
   )
 
@@ -78,6 +79,7 @@ export function generator(isCurrent, update) {
     if (jobs.get(key)?.label) return
     const item = byID.get(id)
     const job = { id, d, item, kind, key, route: provider(), ...options }
+    if (kind === "picture") job.style = d.style || drawStyle(d.imageStyle)
     job.start = fingerprint(job)
     jobs.set(key, job)
     stage(job, "Wartet")
@@ -95,10 +97,10 @@ export function generator(isCurrent, update) {
     const route = active[0].route
     const direct = route.mode === "api"
     try {
-      const inputs = active.map(({ item, d }) => {
+      const inputs = active.map(({ item, d, style }) => {
         const meaning = { lemma: item.key, sense: item.gloss.split(", ")[0] }
         return picture
-          ? { ...meaning, scene: motifFor(item, d) }
+          ? { ...meaning, scene: motifFor(item, d), style }
           : {
               ...meaning,
               motif: motifFor(item, d),
@@ -126,8 +128,10 @@ export function generator(isCurrent, update) {
         try {
           if (job.start !== fingerprint(job))
             throw Error("Entwurf geändert. Deine Eingaben bleiben erhalten.")
-          if (picture) job.d.image = results[i]
-          else applyText(job, results[i])
+          if (picture) {
+            job.d.image = results[i]
+            job.d.imageStyle = job.style
+          } else applyText(job, results[i])
           stage(job, "")
         } catch (err) {
           stage(job, "", err.message)

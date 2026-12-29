@@ -13,6 +13,12 @@ Open [Wortpost](http://127.0.0.1:8055/wortpost/). Use the same browser profile, 
 5. Choose a recording under **Satz & Ton**. Each group names the source. **Andere Aufnahme** cycles through the matches. Check the sense and pronunciation at 0.6× to 1×. For a spoken sentence, **Nur Satz neu schreiben** adds a second, silent example. For a single pronunciation, **Nur Wort** keeps a separate written sentence. Edit it freely or press **S** to replace it. Mark the words to hide in the gap after playback.
 6. Preview both directions and choose **Marke prägen**. **Sammlung** holds the finished stamps. **Zurücklegen** keeps an unfinished draft. Hold an album stamp until it turns red or focus it and press Delete. Confirm to remove its draft and both cards from future exports. Delete the note separately in Anki if already imported.
 
+## Illustration styles
+
+**Bildstil** starts on **Zufällig**. The workshop shuffles the 17 references and uses each once per cycle. For a fixed style, open **Heute**, choose a word, press **G**, select its style and use **Bild gestalten**. Choosing a style leaves the current picture intact. The selection and the style used for the last generated picture travel with the draft.
+
+Both Luna and the direct Image API receive one uncaptioned reference and the matching print instructions. The renderer sees the target and motif, never a sheet of unrelated words. Rebuild the [17 panels](../site/wortpost/styles/) with `node wortpost/styles.cjs /path/to/Gemini_Generated_Image_476c9b84e85d81f7.jpeg` using the original 2,048 × 2,048 sheet and Playwright installed in `shadowing/`. The sprite importer expects the exact layout of that sheet.
+
 ## Generation access
 
 The key icon or **K** opens generation settings. An outline indicates local Codex. Gold means direct API access is selected. Red indicates missing access or a rejected key. The local server probes `codex login status` without generating a card. It uses Sol for two text passes and Luna to call image generation. Both paths use [shared instructions](../site/wortpost/prompts.json).
@@ -25,7 +31,7 @@ Check each suggestion. The static site still needs the local server for the addi
 
 Hold **?** for shortcuts. Use **1 / 2 / 3** for words, today's work and the album. Press **/** to search and **↓** to enter results. **M** switches views. On the map use arrows, **+ / −**, **Home / End** and **Page Up / Down**. **Space** selects, **I** ignores or restores, **Z** undoes and **Enter** starts preparation.
 
-In the workshop **← / →** changes word, **N** drafts text, **S** suggests a sentence, **B** generates an image, **T** changes recordings, **W** selects the Wiktionary pronunciation when available and **R** replays. Use **V** to preview, **Space** to reveal, **Esc** to close and **A** to mint. **X** downloads the whole deck.
+In the workshop **← / →** changes word, **N** drafts text, **S** suggests a sentence, **G** opens the style menu, **B** generates an image, **T** changes recordings, **W** selects the Wiktionary pronunciation when available and **R** replays. Use **V** to preview, **Space** to reveal, **Esc** to close and **A** to mint. **X** downloads the whole deck.
 
 ## Export and restore
 
@@ -33,7 +39,7 @@ Each export contains **Wortpost::Text** for speaking, **Wortpost::Audio** for li
 
 The progress card carries a dated activity log and the builder backup, including unfinished drafts and their media. Keep it private. Anki can reset the suspension at import. Find `tag:Fortschritt` in Browse and suspend the card once. If an older import has a **Fortschritt** subdeck, move its card to **Wortpost** before removing the empty subdeck. Export the entire parent deck with media when making a backup from Anki. Anki owns scheduling and review history. Wortpost restores builder decisions only.
 
-New stamps use WebP up to 488 pixels and 48 KiB. Export makes a smaller copy of older oversized illustrations and updates the backup references. Anki may retain the original media until you check for unused files.
+Direct generation requests the smallest supported Flare square at 816 × 816 with low quality. Luna receives the same size as a prompt hint. The workshop keeps WebP files up to 816 pixels and 48 KiB intact. It scales other pictures to at most 488 pixels and encodes them within 48 KiB. Export makes a smaller copy of older oversized illustrations and updates the backup references. Anki may retain the original media until you check for unused files.
 
 Use **Stapel & Verlauf** for a backup even before minting the first word. Opening a backup replaces the local collection after confirmation. The importer accepts Wortpost packages up to 512 MB. Old 16-word packages recover only the included stamps. The earlier bonus phrase _Guten Abend!_ stays outside the 5,432 ranks.
 

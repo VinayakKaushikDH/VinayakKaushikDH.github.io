@@ -1,3 +1,4 @@
+import { styles } from "./styles.js"
 import { sqlite, gunzipSync, zipSync, unzipSync } from "./export-libs.mjs"
 import {
   wordOnly,
@@ -176,6 +177,8 @@ export function validate(state) {
         !/^(?:tv2[12]-[a-f0-9]{32}|(?:wm-)?\d+)$/.test(d.recording))
     )
       invalid()
+    for (const id of [d.style, d.imageStyle])
+      if (id !== undefined && (typeof id !== "string" || !Object.hasOwn(styles, id))) invalid()
     if (d.motif != null && (typeof d.motif !== "string" || d.motif.length > 400)) invalid()
     if (d.modified != null && !Number.isSafeInteger(d.modified)) invalid()
   }

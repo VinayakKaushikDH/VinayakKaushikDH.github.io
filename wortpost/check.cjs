@@ -119,11 +119,39 @@ async function checkRecordings(browser) {
   assert.deepEqual(errors, [])
   await p.close()
 }
+async function checkPages(browser) {
+  const p = await browser.newPage()
+  await p.goto(url)
+  await p.click("#fresh")
+  await p.click("#list")
+  for (const width of [1280, 390]) {
+    await p.setViewportSize({ width, height: 840 })
+    await p.locator("#nextpage").evaluate((b) => b.scrollIntoView({ block: "center" }))
+    const button = await p.locator("#nextpage").boundingBox()
+    const click = async (b) => p.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+    for (let i = 1; i <= 10; i++) {
+      await click(button)
+      assert.equal(await p.innerText(".pages span"), i + 1 + " / 114")
+      assert.equal(await p.evaluate(() => document.activeElement.id), "nextpage")
+    }
+    const back = await p.locator("#prev").boundingBox()
+    for (let i = 10; i >= 1; i--) {
+      await click(back)
+      assert.equal(await p.innerText(".pages span"), i + " / 114")
+    }
+    await p.keyboard.press("Enter")
+    assert.equal(await p.innerText(".pages span"), "2 / 114")
+    await p.keyboard.press("PageUp")
+    assert.equal(await p.evaluate(() => document.activeElement.matches(".pick")), true)
+  }
+  await p.close()
+}
 async function checkProvider(browser) {
   const p = await browser.newPage({ viewport: { width: 360, height: 800 } })
   p.setDefaultTimeout(5000)
   const key = "test-only-access"
   const seen = []
+  const references = new Set()
   const failures = []
   p.on("pageerror", (e) => failures.push(e.message))
   await p.route("**/api/status", (r) => r.fulfill({ json: { available: false } }))
@@ -160,6 +188,16 @@ async function checkProvider(browser) {
     }
     assert.equal(data.model, "gpt-image-2.6-flare")
     assert.equal(data.output_format, "webp")
+    assert.equal(data.size, "816x816")
+    assert.equal(data.quality, "low")
+    assert(req.url().endsWith("/images/edits"))
+    assert.equal(data.images.length, 1)
+    const style = Object.entries(require("../site/wortpost/styles.json")).find(([, v]) =>
+      data.prompt.includes(v[1]),
+    )[0]
+    const reference = require("node:fs").readFileSync("site/wortpost/styles/" + style + ".jpg", "base64")
+    assert(data.images[0].image_url === "data:image/jpeg;base64," + reference)
+    references.add(style)
     assert(!data.prompt.includes("Wir sagen"))
     if (data.prompt.includes("Puzzleteile")) assert.doesNotMatch(data.prompt, /Fahrrad|Helm/)
     else {
@@ -183,6 +221,7 @@ async function checkProvider(browser) {
   }
   await p.click("#start")
   await p.waitForFunction(() => document.querySelectorAll(".ticket[data-status=ready]").length === 2)
+  assert.equal(references.size, 2)
   assert.deepEqual(seen, ["gpt-5.4-mini", "gpt-5.4-mini", "gpt-image-2.6-flare", "gpt-image-2.6-flare"])
   assert(!(await p.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).includes(key))
   assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
@@ -197,6 +236,7 @@ async function checkJobs(browser) {
   p.setDefaultTimeout(5000)
   const errors = []
   p.on("pageerror", (e) => errors.push(e.message))
+  const stylesSent = []
   let reviewed = false,
     running = 0,
     peak = 0,
@@ -211,7 +251,9 @@ async function checkJobs(browser) {
     requests++
     if (kind === "picture") {
       assert(reviewed)
-      assert.deepEqual(Object.keys(data).sort(), ["lemma", "scene", "sense"])
+      assert.deepEqual(Object.keys(data).sort(), ["lemma", "scene", "sense", "style"])
+      assert(Object.hasOwn(require("../site/wortpost/styles.json"), data.style))
+      stylesSent.push(data.style)
       peak = Math.max(peak, ++running)
       await wait(300)
       running--
@@ -250,6 +292,7 @@ async function checkJobs(browser) {
   await p.click("#start")
   await p.waitForSelector(".ticket[data-status=error]")
   await p.waitForSelector("#issues button")
+  assert.equal(new Set(stylesSent).size, 3)
   assert.equal(peak, 3)
   assert.equal(requests, 5)
   assert.match(await p.innerText("#issues"), /Kein Bild/)
@@ -257,11 +300,23 @@ async function checkJobs(browser) {
   await p.click("#issues button")
   await p.waitForFunction(() => document.querySelectorAll(".ticket[data-status=ready]").length === 3)
   const old = (await state()).drafts[100226].image
+  assert.equal(await p.locator("#artStyle option").count(), 18)
+  await p.keyboard.press("g")
+  await p.keyboard.press("End")
+  await p.keyboard.press("Enter")
+  assert.equal(await p.inputValue("#artStyle"), "114")
+  assert.equal((await state()).drafts[100226].image, old)
+  await p.keyboard.press("Escape")
   await p.click("#generate")
   await p.click("#suggest")
   await p.waitForSelector(".ticket[data-status=busy]", { state: "hidden" })
   const current = (await state()).drafts[100226]
   assert(current.image && current.image !== old)
+  assert.equal(stylesSent.at(-1), "114")
+  assert.equal(current.imageStyle, "114")
+  await p.click(".ticket:nth-child(2)")
+  assert.equal(await p.inputValue("#artStyle"), "")
+  await p.click(".ticket:first-child")
   await p.click("#suggest")
   await p.fill("[data-field=prompt]", "Mein eigener Text")
   await p.waitForSelector("#issues button")
@@ -269,7 +324,11 @@ async function checkJobs(browser) {
   await p.reload()
   await p.waitForSelector("#mint")
   assert.equal(await p.inputValue("[data-field=prompt]"), "Mein eigener Text")
-  assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  assert.equal(await p.inputValue("#artStyle"), "114")
+  for (const width of [320, 390, 800, 1280]) {
+    await p.setViewportSize({ width, height: 850 })
+    assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
   assert.deepEqual(errors, [])
   await p.close()
 }
@@ -445,6 +504,7 @@ async function check(browser) {
 chromium.launch().then(async (browser) => {
   try {
     await checkRecordings(browser)
+    await checkPages(browser)
     await checkProvider(browser)
     await checkJobs(browser)
     await check(browser)

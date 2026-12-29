@@ -1,3 +1,4 @@
+import { styles, panel } from "./styles.js"
 import { storePicture } from "./media.js"
 
 // A learner-supplied key lives only in this module, never in the saved state or the local server.
@@ -76,15 +77,27 @@ async function api(kind, body, rev) {
     config = await res.json()
   }
   if (kind === "picture") {
+    const { style, ...target } = body
+    if (!Object.hasOwn(styles, style)) throw Error("Unbekannter Bildstil.")
+    const reference = await fetch(panel(style))
+    if (!reference.ok) throw Error("Stilvorlage fehlt.")
+    const blob = await reference.blob()
+    const image_url = await new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result)
+      reader.onerror = () => reject(Error("Stilvorlage nicht lesbar."))
+      reader.readAsDataURL(blob)
+    })
     const result = await openai(
-      "images/generations",
+      "images/edits",
       {
         model: "gpt-image-2.6-flare",
         quality: "low",
         size: "816x816",
         output_format: "webp",
         output_compression: 85,
-        prompt: config.art + "\n" + JSON.stringify(body),
+        images: [{ image_url }],
+        prompt: [config.art, styles[style][1], JSON.stringify(target)].join("\n"),
       },
       rev,
     )

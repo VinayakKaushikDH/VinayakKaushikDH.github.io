@@ -46,6 +46,13 @@ export async function compactPicture(blob) {
   if (blob.size > 20e6) throw Error("Bild zu groß.")
   const bitmap = await createImageBitmap(blob)
   try {
+    // Keep an already compact WebP intact, including a small direct API render.
+    if (
+      blob.type === "image/webp" &&
+      blob.size <= pictureBudget &&
+      Math.max(bitmap.width, bitmap.height) <= 816
+    )
+      return blob
     const canvas = document.createElement("canvas")
     const ctx = canvas.getContext("2d")
     for (const [size, quality] of [
