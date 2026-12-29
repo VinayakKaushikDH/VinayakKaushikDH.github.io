@@ -90,4 +90,4 @@ pre-commit run --all-files
 
 [Wortpost checks and rebuilds](../wortpost/README.md) cover browser navigation and headless Anki imports. Use `127.0.0.1:8055` consistently for local work. Changing host or port changes browser storage.
 
-Wortpost calls `codex exec --ignore-user-config` without `--model`. Check the CLI startup banner with the same flags for the current text model. The image tool’s PNG provenance identified only the `gpt-image` family.
+Wortpost pins text, word information and image prompt generation to `gpt-6-luna` with `codex exec --model gpt-6-luna`. The built-in image tool renders pictures separately. Its PNG provenance identified only the `gpt-image` family.

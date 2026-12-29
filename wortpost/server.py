@@ -71,6 +71,8 @@ scene: concrete German picture brief without labels. Do not invent audio or cita
             "exec",
             "--ephemeral",
             "--ignore-user-config",
+            "--model",
+            "gpt-6-luna",
             "--skip-git-repo-check",
             "--no-subagents",
             "--sandbox",
