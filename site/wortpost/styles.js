@@ -19,7 +19,7 @@ export const panel = (id) => "./styles/" + id + ".jpg"
 export function stylePicker(d) {
   const options = Object.entries(styles).map(
     ([id, [label]]) =>
-      `<option value="${id}" ${d.style === id ? "selected" : ""}><img width="48" height="48" src="${panel(id)}" alt=""><span>${id} · ${label}</span></option>`,
+      `<option value="${id}" ${d.style === id ? "selected" : ""}><img width="48" height="48" src="${panel(id)}" alt=""><span>${label}</span></option>`,
   )
   return `<div class="art-style">
     <label for="artStyle">Bildstil</label>

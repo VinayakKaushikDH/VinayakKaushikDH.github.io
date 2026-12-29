@@ -670,7 +670,7 @@ function sync() {
   $("[data-field=scene]").placeholder = motifFor(byID.get(id), d) || "Freies Motiv"
   const job = jobs.get(id, "picture")
   $("#artStyle").disabled = !!job?.label
-  const label = (id) => id + " · " + styles[id][0]
+  const label = (id) => styles[id][0]
   $("#styleStatus").textContent = job?.label
     ? "In Arbeit · " + label(job.style)
     : d.imageStyle

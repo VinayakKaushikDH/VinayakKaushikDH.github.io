@@ -301,6 +301,7 @@ async function checkJobs(browser) {
   await p.waitForFunction(() => document.querySelectorAll(".ticket[data-status=ready]").length === 3)
   const old = (await state()).drafts[100226].image
   assert.equal(await p.locator("#artStyle option").count(), 18)
+  assert.equal(await p.locator('#artStyle option[value="114"]').textContent(), "Risografie-Comic")
   await p.keyboard.press("g")
   await p.keyboard.press("End")
   await p.keyboard.press("Enter")
@@ -314,6 +315,7 @@ async function checkJobs(browser) {
   assert(current.image && current.image !== old)
   assert.equal(stylesSent.at(-1), "114")
   assert.equal(current.imageStyle, "114")
+  assert.equal(await p.innerText("#styleStatus"), "Aktuelles Bild · Risografie-Comic")
   await p.click(".ticket:nth-child(2)")
   assert.equal(await p.inputValue("#artStyle"), "")
   await p.click(".ticket:first-child")
