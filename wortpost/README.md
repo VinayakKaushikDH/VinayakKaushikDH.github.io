@@ -1,10 +1,6 @@
 # Wortpost
 
-Run the local builder from the repository root.
-
-```sh
-uv run --no-project --python 3.12 --with anki==26.11 --with zstandard python wortpost/server.py
-```
+Run the local builder from the repository root with `make wortpost`. To choose another port, use `make wortpost WORTPOST_PORT=8056`.
 
 Open [Wortpost](http://127.0.0.1:8055/wortpost/). Use the same browser profile, host and port to resume. The browser keeps decisions and drafts in localStorage and your media in IndexedDB. Export before clearing either store or switching devices.
 
