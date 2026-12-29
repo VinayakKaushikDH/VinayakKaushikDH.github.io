@@ -3,6 +3,79 @@ const assert = require("node:assert/strict")
 const path = require("node:path")
 const url = process.env.WORTPOST_URL || "http://127.0.0.1:8055/wortpost/"
 const output = process.env.WORTPOST_OUTPUT
+async function checkProvider(browser) {
+  const p = await browser.newPage({ viewport: { width: 360, height: 800 } })
+  p.setDefaultTimeout(5000)
+  const key = "test-only-access"
+  const seen = []
+  const failures = []
+  p.on("pageerror", (e) => failures.push(e.message))
+  await p.route("**/api/status", (r) => r.fulfill({ json: { available: false } }))
+  await p.route("**/api/{text,review,picture}", (r) => {
+    failures.push("unexpected local generation")
+    return r.abort()
+  })
+  await p.route("https://api.openai.com/**", async (r) => {
+    const req = r.request()
+    const headers = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "authorization,content-type",
+      "Access-Control-Allow-Methods": "POST",
+    }
+    if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers })
+    const data = req.postDataJSON()
+    assert.equal(req.headers().authorization, "Bearer " + key)
+    seen.push(data.model)
+    if (data.model === "gpt-5.4-mini") {
+      const cards = JSON.parse(data.input).map(({ lemma, motif }) => ({
+        lemma,
+        motif,
+        word: lemma,
+        type: "Adjektiv",
+        ipa: "test",
+        form: "test",
+        prompt: "Das ist _____.",
+        de: "Wir sagen " + lemma + ".",
+      }))
+      return r.fulfill({
+        headers,
+        json: { output: [{ content: [{ type: "output_text", text: JSON.stringify({ cards }) }] }] },
+      })
+    }
+    assert.equal(data.model, "gpt-image-2.6-flare")
+    assert.equal(data.output_format, "webp")
+    assert(!data.prompt.includes("Wir sagen"))
+    if (data.prompt.includes("Puzzleteile")) assert.doesNotMatch(data.prompt, /Fahrrad|Helm/)
+    else {
+      assert.match(data.prompt, /Fahrrad/)
+      assert.doesNotMatch(data.prompt, /Puzzleteile/)
+    }
+    const b64_json = require("node:fs").readFileSync("site/wortpost/bilder/3.webp", "base64")
+    return r.fulfill({ headers, json: { data: [{ b64_json }] } })
+  })
+  await p.goto(url)
+  await p.click("#fresh")
+  assert.equal(await p.getAttribute("#access", "data-mode"), "off")
+  await p.click("#access")
+  await p.fill("#keyinput", key)
+  await p.press("#keyinput", "Enter")
+  assert.equal(await p.getAttribute("#access", "data-mode"), "api")
+  await p.click("#list")
+  for (const word of ["weil", "einfach"]) {
+    await p.fill("#query", word)
+    await p.locator(".pick").first().click()
+  }
+  await p.click("#start")
+  await p.waitForFunction(() => document.querySelectorAll(".ticket[data-status=ready]").length === 2)
+  assert.deepEqual(seen, ["gpt-5.4-mini", "gpt-5.4-mini", "gpt-image-2.6-flare", "gpt-image-2.6-flare"])
+  assert(!(await p.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).includes(key))
+  assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await p.reload()
+  await p.waitForSelector("#mint")
+  assert.equal(await p.getAttribute("#access", "data-mode"), "off")
+  assert.deepEqual(failures, [])
+  await p.close()
+}
 async function checkJobs(browser) {
   const p = await browser.newPage({ viewport: { width: 448, height: 998 } })
   p.setDefaultTimeout(5000)
@@ -255,6 +328,7 @@ async function check(browser) {
 }
 chromium.launch().then(async (browser) => {
   try {
+    await checkProvider(browser)
     await checkJobs(browser)
     await check(browser)
   } finally {

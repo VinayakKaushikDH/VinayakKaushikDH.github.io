@@ -28,4 +28,4 @@ Freeze the 2026 order in `site/wortpost/frequency.txt`. Starter entries retain t
 
 Use the catalog meaning for both generation paths. Compare pending images only against the existing image and the learner’s optional art direction. Text edits must leave the image job intact.
 
-Keep Anki GUIDs and template positions stable. Advance the model timestamp in `wortpost/template.py` when revising card faces so older imports receive the update. The `WPStatus02` note stores the builder snapshot and references media for unfinished drafts so Anki retains those files on re-export.
+Keep Anki GUIDs and template positions stable. Advance the model timestamp in `wortpost/template.py` when revising card faces so older imports receive the update. Keep the progress card in the parent deck. Anki can clear its suspension during import. The `WPStatus02` note stores the builder snapshot and references media for unfinished drafts so Anki retains those files on re-export.

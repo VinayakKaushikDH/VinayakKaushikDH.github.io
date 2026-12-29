@@ -11,8 +11,8 @@ import {
   draft,
   catalog,
 } from "./catalog.js"
-import { isLocal, file, storeBlob, soundName } from "./media.js"
-const version = 1798500000
+import { isLocal, file, storeBlob, soundName, compactPicture, pictureBudget } from "./media.js"
+const version = 1798560600
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 const bytes = async (name) => new Uint8Array(await (await file(name)).arrayBuffer())
@@ -31,12 +31,27 @@ export async function makeDeck(state) {
   const media = {},
     files = {},
     stored = new Map()
+  const included = new Set()
   async function add(key) {
     if (stored.has(key)) return stored.get(key)
-    const name = isLocal(key) ? key : "wortpost-" + key.split("/").pop().replace(".webp", "-1.webp")
-    const number = String(stored.size)
-    files[number] = await bytes(key)
+    let name = isLocal(key) ? key : "wortpost-" + key.split("/").pop().replace(".webp", "-1.webp")
+    const number = String(included.size)
+    const blob = await file(key)
+    if (isLocal(key) && key.endsWith(".webp") && blob.size > pictureBudget) {
+      // Give legacy images a stable new media name. Anki keeps files from earlier imports.
+      const compact = await compactPicture(blob)
+      const content = await compact.arrayBuffer()
+      const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", content))
+      const id = Array.from(hash.slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("")
+      name = "wp-" + id.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5") + ".webp"
+      if (included.has(name)) {
+        stored.set(key, name)
+        return name
+      }
+      files[number] = new Uint8Array(content)
+    } else files[number] = new Uint8Array(await blob.arrayBuffer())
     media[number] = name
+    included.add(name)
     stored.set(key, name)
     return name
   }
@@ -83,16 +98,21 @@ export async function makeDeck(state) {
         d.sound ? html(d.credit) : source(clips.get(d.audio)),
       ]
       const nid = 1798400000000 + 3 * id,
-        modified = d.modified || version
+        modified =
+          image !== d.image && isLocal(d.image) ? Math.max(d.modified || 0, version) : d.modified || version
       note(nid, "Wortpost" + String(id).padStart(2, "0"), 1841508454, modified, fields, " Wortpost ")
       for (const ord of [0, 1]) card(nid, ord, 1841508455 + ord, modified, index + 1)
     }
     // Anki must see references for media that currently only belong to drafts.
     const refs = new Set()
-    for (const d of Object.values(state.drafts)) {
+    const snapshot = structuredClone(state)
+    for (const d of Object.values(snapshot.drafts)) {
       for (const key of [d.image, d.sound].filter(isLocal)) {
         const name = await add(key)
-        refs.add(key === d.image ? '<img src="' + name + '">' : "[sound:" + name + "]")
+        if (key === d.image) {
+          refs.add('<img src="' + name + '">')
+          d.image = name
+        } else refs.add("[sound:" + name + "]")
       }
     }
     const time = state.exported || Math.floor(Date.now() / 1000)
@@ -109,10 +129,10 @@ export async function makeDeck(state) {
       "WPStatus02",
       1841508458,
       time,
-      [summary, log.join("<br>") || "Noch keine Einträge", pack(state), [...refs].join("")],
+      [summary, log.join("<br>") || "Noch keine Einträge", pack(snapshot), [...refs].join("")],
       " Fortschritt ",
     )
-    card(1798399999990, 0, 1841508457, time, 1, true)
+    card(1798399999990, 0, 1841508453, time, 1, true)
     files["collection.anki2"] = db.export()
     files.media = encoder.encode(JSON.stringify(media))
     return new Blob([zipSync(files, { level: 0 })], { type: "application/octet-stream" })
@@ -145,6 +165,7 @@ export function validate(state) {
       invalid()
     if (d.image && d.image !== item.image && !(isLocal(d.image) && d.image.endsWith(".webp"))) invalid()
     if (d.sound && (!isLocal(d.sound) || d.sound.endsWith(".webp"))) invalid()
+    if (d.motif != null && (typeof d.motif !== "string" || d.motif.length > 400)) invalid()
     if (d.modified != null && !Number.isSafeInteger(d.modified)) invalid()
   }
   if (state.deck.some((id) => !state.drafts[id]?.image || !soundName(state.drafts[id]))) invalid()

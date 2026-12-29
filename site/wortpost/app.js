@@ -18,11 +18,13 @@ import {
   escape as h,
 } from "./catalog.js"
 import { storePicture, storeBlob, url, soundName } from "./media.js"
-import { generator, needsText } from "./generation.js"
+import { provider, probe, configure } from "./provider.js"
+import { generator, needsText, motifFor } from "./generation.js"
 import { wall } from "./wall.js"
 
 const $ = (selector) => document.querySelector(selector)
 const icons = {
+  key: "M14 13a6 6 0 1 0-3-3L2 19v3h4v-3h3v-2h2zM17.5 6.5h.01",
   map: "M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17",
   keys: "M2 5h20v14H2zM5 9h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M5 12h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M8 15h8",
   search: "M18 10.5A7.5 7.5 0 1 1 3 10.5a7.5 7.5 0 1 1 15 0Zm-2 5.5 5.5 5.5",
@@ -168,8 +170,8 @@ function refresh() {
  <div class="track">${["deck", "today", "ignored"].map((k) => `<i class="${k}" style="min-width:${counts[k] ? 3 : 0}px;width:${(100 * counts[k]) / scope.length}%"></i>`).join("")}</div>
  <span>${fmt(counts.open)} offen · ${counts.today} heute · ${fmt(counts.ignored)} ignoriert</span>`
   tray.hidden = data.tab !== "all" || !n
-  tray.innerHTML = `<span>${n} ${n === 1 ? "Wort" : "Wörter"} für heute</span><button class="primary" id="start">${local ? "✷ Vorbereiten" : "Zur Werkstatt"} ${icon("arrow")}</button>`
-  if (local) $("#start").title = "Fehlende Texte und Bilder mit Codex erstellen · Kosten möglich"
+  tray.innerHTML = `<span>${n} ${n === 1 ? "Wort" : "Wörter"} für heute</span><button class="primary" id="start">${available() ? "✷ Vorbereiten" : "Zur Werkstatt"} ${icon("arrow")}</button>`
+  showProvider()
   $("#start").onclick = prepare
   return scope
 }
@@ -477,7 +479,77 @@ function updateMint(d) {
   $("#liveword").textContent = d.word
   $("#liveform").textContent = d.form
 }
-const local = ["localhost", "127.0.0.1"].includes(location.hostname)
+const available = () => provider().mode !== "off" && !provider().rejected
+function showProvider() {
+  const { mode, rejected } = provider()
+  const label = rejected
+    ? "OpenAI · Schlüssel abgelehnt"
+    : mode === "api"
+      ? "OpenAI API · Aktiv"
+      : mode === "local"
+        ? "Codex · Lokal"
+        : "Kein Zugang · Schlüssel eingeben"
+  const button = $("#access")
+  button.dataset.mode = rejected ? "off" : mode
+  button.title = label
+  button.setAttribute("aria-label", label)
+  if ($("#providerStatus")) $("#providerStatus").textContent = label
+  if ($("#start")) {
+    $("#start").innerHTML = (available() ? "✷ Vorbereiten" : "Zur Werkstatt") + " " + icon("arrow")
+    $("#start").title = available() ? "Fehlende Texte und Bilder erstellen · Kosten möglich" : ""
+  }
+}
+document.addEventListener("providerchange", () => {
+  showProvider()
+  sync()
+})
+function access() {
+  const direct = provider().mode === "api"
+  show(
+    "Generierung",
+    `
+ <p id="providerStatus" role="status"></p>
+ <form id="keyform" autocomplete="off">
+ <label for="keyinput">OpenAI API-Schlüssel</label>
+ <input id="keyinput" type="password" placeholder="${direct ? "Neuen Schlüssel eingeben" : "sk-…"}" required autocomplete="off" spellcheck="false">
+ <p>Nur in diesem Tab bis zum Neuladen. Anfragen gehen direkt an OpenAI und können Kosten verursachen. Verwende nur auf einem vertrauenswürdigen Gerät einen eingeschränkten Schlüssel.</p>
+ <p>Mit Schlüssel · GPT-5.4 mini und GPT Image 2.6 Flare<br>Ohne Schlüssel · Lokaler Codex mit Sol und Luna</p>
+ <div class="actions"><button class="primary" type="submit">Schlüssel verwenden</button>
+ <button class="secondary" type="button" id="fallback">${direct ? "Schlüssel vergessen" : "Lokalen Zugang prüfen"}</button></div>
+ </form>`,
+    "access",
+  )
+  showProvider()
+  const input = $("#keyinput")
+  input.focus()
+  $("#keyform").onsubmit = (e) => {
+    e.preventDefault()
+    if (!input.value.trim()) return
+    configure(input.value)
+    input.value = ""
+    panel.close()
+  }
+  $("#fallback").onclick = async () => {
+    input.value = ""
+    if (direct) {
+      configure("")
+      panel.close()
+    } else {
+      $("#providerStatus").textContent = "Lokaler Zugang wird geprüft …"
+      await probe()
+      showProvider()
+    }
+  }
+  panel.addEventListener(
+    "close",
+    () => {
+      input.value = ""
+    },
+    { once: true },
+  )
+}
+$("#access").onclick = access
+
 const jobs = generator(
   (id, d) => data.drafts[id] === d && state(id) === "today",
   (id) => {
@@ -513,7 +585,7 @@ const stages = (id) => ["text", "picture"].map((kind) => jobs.get(id, kind)).fil
 const busy = (id) => stages(id).some((job) => job.label)
 function prepare() {
   if (data.tab !== "today") go("today")
-  if (!local) return
+  if (!available()) return access()
   for (const id of data.today) data.drafts[id] ??= draft(byID.get(id))
   jobs.batch([...data.today], data.drafts)
   sync()
@@ -577,22 +649,24 @@ function sync() {
           jobs.run(id, d, b.dataset.retry, job?.sentenceOnly)
         }),
     )
+  $("[data-field=scene]").placeholder = motifFor(byID.get(id), d) || "Freies Motiv"
   $("#batchStatus").textContent = [
+    !available() ? "Schlüssel eingeben oder lokalen Server starten" : "",
     data.today.length - activeCount - missing + " / " + data.today.length + " mit Text und Bild",
     activeCount ? activeCount + " in Arbeit" : "",
     failed ? failed + " mit Fehlern" : "",
   ]
     .filter(Boolean)
     .join(" · ")
-  $("#resume").hidden = !local || !missing || !!activeCount
+  $("#resume").hidden = !available() || !missing || !!activeCount
   for (const [kind, selector, label] of [
     ["text", "#suggest", "✷ Neuer Vorschlag"],
     ["picture", "#generate", "✷ Bild gestalten"],
   ]) {
     const stage = jobs.get(id, kind)?.label
-    $(selector).disabled = !!stage
+    $(selector).disabled = !!stage || !available()
     $(selector).textContent = stage ? stage + " …" : label
-    if (kind === "text") $("#sentence").disabled = !!stage
+    if (kind === "text") $("#sentence").disabled = !!stage || !available()
   }
 }
 function workshop() {
@@ -611,7 +685,7 @@ function workshop() {
  <div class="work">
  <aside>
   <div class="proof stamp"><div id="art">${d.image ? '<img alt="">' : '<img class="ghost" src="lotte.svg" alt=""><p>Dein Motiv</p>'}</div><strong id="liveword"></strong><small id="liveform"></small></div>
-  ${input("scene", "Bildidee · optional", 400)}
+  <label>Bildidee · optional<textarea rows="4" data-field="scene" maxlength="400">${h(d.scene)}</textarea></label>
   <div class="row"><button id="generate" class="secondary"></button><button id="attach">Bild laden</button></div>
   <input id="picfile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
  </aside>
@@ -627,7 +701,7 @@ function workshop() {
  <div class="masklabel">Lücke auswählen · Nach dem Hören</div><div id="blanks"></div><p id="gap"></p>
  ${input("extra", "Weiteres Beispiel ohne Ton · optional", 400)}
  <button class="secondary" id="sentence">✷ Nur Satz neu schreiben</button>
- <details><summary>Wie entstehen meine Karten?</summary><p>Wir suchen zuerst in Echo. Kurze, langsam gesprochene Sätze stehen vorn. ↓ lädt eine weitere menschliche Aufnahme von Tatoeba. Prüfe, ob sie zum Satz passt. Sol schreibt und prüft die Texte in zwei Durchgängen. Luna gestaltet das Motiv nach der Wortbedeutung und deiner Bildidee. Ein geänderter Satz lässt dein Bild unverändert. Prüfe Bedeutung, Grammatik und Aussprache.</p><p>✷ sendet die Wortangaben über deine lokale Codex-Anmeldung an das Modell. Es können Kosten entstehen. Die Stimme bleibt eine echte Aufnahme.</p></details>
+ <details><summary>Wie entstehen meine Karten?</summary><p>Wir suchen zuerst in Echo. Kurze, langsam gesprochene Sätze stehen vorn. ↓ lädt eine weitere menschliche Aufnahme von Tatoeba. Prüfe, ob sie zum Satz passt. Der Text wird zuerst entworfen und dann geprüft. Jedes Bild entsteht separat aus Wortbedeutung und Bildidee. Ein geänderter Satz lässt dein Bild unverändert. Prüfe Bedeutung, Grammatik und Aussprache.</p><p>✷ nutzt deinen OpenAI-Schlüssel oder den lokalen Codex. Es können Kosten entstehen. Die Stimme bleibt eine echte Aufnahme.</p></details>
  </section></div>
  <div class="finish"><button id="remove">Zurücklegen</button><span id="missing" role="status"></span><button class="secondary" id="sample">Vorschau</button><button id="mint" class="primary">Marke prägen ${icon("check")}</button></div>`
   $("#resume").onclick = prepare
@@ -878,6 +952,7 @@ function help() {
     "Tastenkürzel",
     [
       ["Suche", "/"],
+      ["Zugang zur Generierung", "K"],
       ["Wörter · Heute · Sammlung", "1 2 3"],
       ["Karte oder Liste", "M"],
       ["Navigieren", "← ↑ ↓ →"],
@@ -938,7 +1013,8 @@ document.addEventListener("keydown", (e) => {
     }
     return
   }
-  if (k === "?") {
+  if (k === "k") access()
+  else if (k === "?") {
     helpKey = e.code
     help()
   } else if (["1", "2", "3"].includes(k)) go(["all", "today", "deck"][+k - 1])
@@ -996,7 +1072,8 @@ document.addEventListener("keyup", (e) => {
   }
 })
 async function init() {
-  await load()
+  await Promise.all([load(), probe()])
+  showProvider()
   let fresh = false
   try {
     const raw = localStorage.getItem(storageKey)

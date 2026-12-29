@@ -1,22 +1,14 @@
 import { byID, blanks, stripArticle, distinctExample, tokens } from "./catalog.js"
-import { soundName, storePicture } from "./media.js"
+import { soundName } from "./media.js"
+import { provider, request } from "./provider.js"
 
-async function request(kind, body) {
-  const res = await fetch("./api/" + kind, {
-    method: "POST",
-    headers: { "X-Wortpost": "1", "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  }).catch(() => {
-    throw Error("Verbindung unterbrochen. Lokalen Server prüfen.")
-  })
-  if (!res.ok)
-    throw Error(
-      res.status === 429
-        ? "Server ausgelastet. Erneut versuchen."
-        : (await res.json().catch(() => ({}))).error || "Lokalen Wortpost-Server starten.",
-    )
-  return kind === "picture" ? storePicture(await res.blob()) : res.json()
+// Select only the current word's direction. No batch examples or source artwork reach the renderer.
+const cues = {
+  weil: "Ein Mädchen steigt mit dem Helm in der Hand in den Bus. Direkt daneben steht ihr Fahrrad mit plattem Reifen.",
+  einfach:
+    "Ein Kind setzt mühelos zwei große Puzzleteile zusammen. Daneben sitzt ein Erwachsener ratlos vor sehr vielen kleinen Teilen.",
 }
+export const motifFor = (item, d) => d.scene.trim() || cues[item.key] || d.motif || ""
 
 const fields = ["word", "type", "ipa", "form", "prompt", "answer"]
 export const needsText = (d) => fields.some((k) => !d[k].trim()) || !d.de.trim()
@@ -30,7 +22,7 @@ const fingerprint = ({ kind, d }) =>
 // The sense and lemma are catalog data. Neither generation path depends on the other's output.
 function applyText(job, result) {
   const { item, d, sentenceOnly, fill } = job
-  const { lemma, de, ...proposal } = result
+  const { lemma, de, motif, ...proposal } = result
   const hide = blanks(item, de)
   const reveals = tokens(proposal.prompt).some((t) => t[0].toLowerCase() === item.key.toLowerCase())
   if (
@@ -45,6 +37,7 @@ function applyText(job, result) {
   proposal.answer = proposal.word
   if (proposal.type === "Substantiv") proposal.type = "Nomen"
   if (!sentenceOnly) {
+    if (!d.image && !d.motif && motif) d.motif = motif
     for (const k of fields)
       if (!fill || !d[k] || d[k] === item.word || (k === "prompt" && d[k] === "Was ist das? Mit Artikel."))
         d[k] = proposal[k]
@@ -84,7 +77,7 @@ export function generator(isCurrent, update) {
     const key = id + kind
     if (jobs.get(key)?.label) return
     const item = byID.get(id)
-    const job = { id, d, item, kind, key, ...options }
+    const job = { id, d, item, kind, key, route: provider(), ...options }
     job.start = fingerprint(job)
     jobs.set(key, job)
     stage(job, "Wartet")
@@ -99,21 +92,29 @@ export function generator(isCurrent, update) {
     })
     if (!active.length) return
     const picture = active[0].kind === "picture"
+    const route = active[0].route
+    const direct = route.mode === "api"
     try {
       const inputs = active.map(({ item, d }) => {
         const meaning = { lemma: item.key, sense: item.gloss.split(", ")[0] }
         return picture
-          ? { ...meaning, scene: d.scene }
-          : { ...meaning, recording: d.de, previous: d.extra || d.prompt }
+          ? { ...meaning, scene: motifFor(item, d) }
+          : { ...meaning, motif: motifFor(item, d), recording: d.de, previous: d.extra || d.prompt }
       })
-      active.forEach((j) => stage(j, picture ? "Luna · Bild" : "Sol · Text"))
+      active.forEach((j) =>
+        stage(j, picture ? (direct ? "API · Bild" : "Luna · Bild") : direct ? "API · Text" : "Sol · Text"),
+      )
       let results
-      if (picture) results = [await request("picture", inputs[0])]
+      if (picture) results = [await request("picture", inputs[0], route)]
       else {
-        const drafts = await request("text", { cards: inputs })
+        const drafts = await request("text", { cards: inputs }, route)
         if (!active.some(valid)) return
-        active.forEach((j) => stage(j, "Sol · Prüfung"))
-        results = await request("review", { cards: inputs.map((input, i) => ({ ...input, ...drafts[i] })) })
+        active.forEach((j) => stage(j, direct ? "API · Prüfung" : "Sol · Prüfung"))
+        results = await request(
+          "review",
+          { cards: inputs.map((input, i) => ({ ...input, ...drafts[i] })) },
+          route,
+        )
       }
       active.forEach((job, i) => {
         if (!valid(job)) return
@@ -152,16 +153,23 @@ export function generator(isCurrent, update) {
       const job = enqueue(id, d, kind, { sentenceOnly })
       if (job) schedule([job], 1)
     },
-    async batch(ids, drafts) {
-      const text = [],
-        art = []
-      for (const id of ids) {
-        const d = drafts[id]
-        if (needsText(d)) text.push(enqueue(id, d, "text", { fill: true }))
-        if (!d.image) art.push(enqueue(id, d, "picture"))
-      }
-      await schedule(text.filter(Boolean), 8)
-      await schedule(art.filter(Boolean), 1)
+    batch(ids, drafts) {
+      // A slow review should only delay the illustrations in its own group.
+      const groups = []
+      for (let start = 0; start < ids.length; start += 8)
+        groups.push(prepareGroup(ids.slice(start, start + 8), drafts))
+      return Promise.all(groups)
     },
+  }
+  async function prepareGroup(ids, drafts) {
+    const text = [],
+      art = []
+    for (const id of ids) {
+      const d = drafts[id]
+      if (needsText(d)) text.push(enqueue(id, d, "text", { fill: true }))
+      if (!d.image) art.push(enqueue(id, d, "picture"))
+    }
+    await schedule(text.filter(Boolean), 8)
+    await schedule(art.filter(Boolean), 1)
   }
 }

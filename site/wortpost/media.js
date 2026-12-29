@@ -40,14 +40,35 @@ export async function url(key) {
   if (!urls.has(key)) urls.set(key, URL.createObjectURL(await file(key)))
   return urls.get(key)
 }
-export async function storePicture(blob) {
+// Two pixels per CSS pixel at the largest study size. Keep grain without syncing a full print.
+export const pictureBudget = 48 * 1024
+export async function compactPicture(blob) {
   if (blob.size > 20e6) throw Error("Bild zu groß.")
   const bitmap = await createImageBitmap(blob)
-  const canvas = document.createElement("canvas")
-  const k = Math.min(1, 768 / Math.max(bitmap.width, bitmap.height))
-  canvas.width = Math.round(bitmap.width * k)
-  canvas.height = Math.round(bitmap.height * k)
-  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  bitmap.close()
-  return storeBlob(await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.9)), "webp")
+  try {
+    const canvas = document.createElement("canvas")
+    const ctx = canvas.getContext("2d")
+    for (const [size, quality] of [
+      [488, 0.78],
+      [448, 0.72],
+      [384, 0.67],
+      [320, 0.6],
+      [256, 0.5],
+    ]) {
+      const k = Math.min(1, size / Math.max(bitmap.width, bitmap.height))
+      canvas.width = Math.max(1, Math.round(bitmap.width * k))
+      canvas.height = Math.max(1, Math.round(bitmap.height * k))
+      ctx.imageSmoothingQuality = "high"
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+      const result = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality))
+      if (result?.type !== "image/webp") throw Error("WebP-Export benötigt einen kompatiblen Browser.")
+      if (result.size <= pictureBudget) return result
+    }
+    throw Error("Bild kann nicht verkleinert werden.")
+  } finally {
+    bitmap.close()
+  }
+}
+export async function storePicture(blob) {
+  return storeBlob(await compactPicture(blob), "webp")
 }

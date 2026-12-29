@@ -1,0 +1,16 @@
+{
+  "art": "Illustrate only the supplied German target in its given sense. Follow the supplied visual direction closely. Show the distinguishing meaning, not merely an object associated with it. For a relation, show both sides and their connection. One immediately readable composition at thumbnail size. A collectible square mid-century German linocut, full bleed. Broad dark Prussian blue contours, flat warm ivory paper, vermilion and mustard inks, fine irregular grain, slight ink misregistration. Bold shapes, minimal background. No text, letters, numbers, border, watermark or frame.",
+  "fields": [
+    "lemma",
+    "word",
+    "type",
+    "form",
+    "ipa",
+    "prompt",
+    "de",
+    "motif"
+  ],
+  "review": "Independently correct each draft. Insert the exact answer into the gap. Fix grammar, ambiguity, IPA and any mismatch between meaning and picture. Reject motifs that merely show an incidental object.",
+  "rules": "German only, one card per input in order. Never borrow another card's subject. Word is the unchanged lemma, plus definite article for common nouns. Type is the German part of speech. Form is plural with article or a very short useful construction, no grammar lecture. IPA is standard German without brackets or article. Motif is one drawable gesture or contrast specific to the indicated meaning, in German, under 150 characters. Use a fixed motif if supplied. For connectors make both sides of the relation visible, for adjectives contrast opposites. Prompt is a short beginner situation matching that motif, with ONE _____ for the exact word including article. Make it solvable without a picture. No target leak, generic quiz, abbreviation or asking for another word. For verbs use a modal. De is a different short natural sentence containing the exact lemma as a whole word. Avoid repeating a recording.",
+  "text": "Draft German production cards."
+}

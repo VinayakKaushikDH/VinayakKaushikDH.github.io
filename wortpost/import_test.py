@@ -28,14 +28,16 @@ with tempfile.TemporaryDirectory() as d:
                     assert all(text not in side for text in ("Quellen", "tatoeba.org", "creativecommons.org"))
                 assert "player.play()" in card.answer()
                 if deck == "Audio":
-                    assert "onplay" not in question
+                    assert "onplay" not in question and "Hör genau hin" not in question
                     assert card.ord == 1 and "<img" not in question
                     assert 'data-speed="0.8"' in question
                     assert "onended" in question and "_____" in question and 'hidden id="luecke"' in question
                 else:
                     assert card.note()["Frage"] in card.answer()
                     assert card.ord == 0 and "<img" in question and "<audio" not in question
-        (status,) = c.find_cards("deck:Wortpost::Fortschritt")
+        assert not c.decks.by_name("Wortpost::Fortschritt")
+        (status,) = c.find_cards("tag:Fortschritt")
+        assert c.get_card(status).did == c.decks.by_name("Wortpost")["id"]
         note = c.get_card(status).note()
         assert note.guid == "WPStatus02" and note["Archiv"].startswith("WP2.")
         assert f"{n} geprägt" in note["Stand"], note["Stand"]

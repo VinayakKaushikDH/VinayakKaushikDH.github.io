@@ -31,6 +31,7 @@ See the [draft requirements](../specs/2026-12-27-anki-deck-builder-design.md) fo
 ### Vocabulary selection and recall
 
 - [Shiberu German frequency list](https://shiberu.app/german-frequency-list) — Wortpost uses the first 5,432 headwords from the [2026 TSV](https://shiberu.app/data/frequency/de-frequency-2026.tsv). The [source notes](https://shiberu.app/data/frequency/de-frequency-2026-README.txt) describe the corpus and [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) terms.
+- [Goethe A1 gaps](2026-12-29-wortpost-a1-gaps.md) — 82 suggested additions plus practice for missing forms, expressions and number patterns.
 - [DING German–English 1.9](https://ftp.tu-chemnitz.de/pub/Local/urz/ding/de-en/de-en.txt.gz) — Frank Richter’s 2020 dictionary supports the [Wortpost headword audit](../../wortpost/README.md#vocabulary-audit). Only the overlap counts are used.
 - [DAFlex](https://cental.uclouvain.be/cefrlex/daflex/) — German reading frequencies by CEFR level. The [CEFRLex downloads](https://cental.uclouvain.be/cefrlex/download/) omit German.
 - [CEFR Companion Volume, vocabulary range](https://rm.coe.int/cefr-companion-volume-with-new-descriptors-2020/16809ea0d4#page=131) — B2 includes topic range and collocations. See also the [A1 vocabulary benchmarks](#a1-sentence-selection).
@@ -44,6 +45,14 @@ See the [draft requirements](../specs/2026-12-27-anki-deck-builder-design.md) fo
 - [aufstehen](https://de.wiktionary.org/wiki/aufstehen), [kalt](https://de.wiktionary.org/wiki/kalt), [gestern](https://de.wiktionary.org/wiki/gestern), [auf](https://de.wiktionary.org/wiki/auf) and [guten Abend](https://de.wiktionary.org/wiki/guten_Abend) — German Wiktionary gives the dictionary pronunciations used in the [six card designs](../specs/2026-12-27-german-cards-design.md).
 - [German Lingua Libre recordings](https://commons.wikimedia.org/wiki/Category:Lingua_Libre_pronunciation-deu) — Search for other speakers and check each file's credits before reuse.
 - [Echo's catalog](../shadowing/library.md#credits-and-reuse) — Start with the local recordings before expanding to [Tatoeba](#speech-recordings-and-usage-rights).
+
+### Wortpost generation
+
+- [OpenAI API key safety](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety) — Keep shared credentials off the client. A personal browser key remains accessible to scripts in its tab.
+- [Structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs/) and [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) — The Responses endpoint uses the same card fields as the local CLI.
+- [Image API](https://developers.openai.com/api/docs/guides/image-generation/) and [Flare](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare) — Direct generation supports a small square render and compressed WebP output.
+- [Anki card styling](https://docs.ankiweb.net/templates/styling.html) — Scope the dark palette to night mode.
+- Two learner screenshots supplied on 29 December 2026 at 16.56 and 16.57 — A rain scene for _weil_ and a key for _einfach_ exposed unrelated visual examples in shared prompts.
 
 ### Wortpost artwork
 

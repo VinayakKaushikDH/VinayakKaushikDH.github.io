@@ -68,7 +68,7 @@
 }
 .wp-note .wp-usage {
   text-align: left;
-  border-left: 3px solid #be5934;
+  border-left: 3px solid var(--brick);
   padding-left: 13px;
   font:
     22px/1.3 Georgia,
@@ -103,14 +103,22 @@
   width: 100%;
   height: 43px;
   margin: 14px auto 0;
-  color-scheme: light;
 }
 .wp-note [hidden] {
   display: none !important;
 }
-.wp-note .wp-listen {
-  margin: 25px auto;
-  font:
-    italic 28px Georgia,
-    serif;
+
+.nightMode .wp-note,
+.night_mode .wp-note,
+.night-mode .wp-note {
+  --ink: #f8ecd0;
+  --stock: #142e28;
+  --brick: #ff9872;
+  --blue: #93cffe;
+  --sage: #bed6a4;
+  color-scheme: dark;
+}
+
+.wp-note audio {
+  color-scheme: inherit;
 }

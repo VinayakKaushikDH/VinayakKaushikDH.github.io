@@ -1606,7 +1606,7 @@ body:has(.atlas) #tray {
 .clue {
   grid-column: 1/-1;
 }
-.clue textarea {
+.work textarea {
   resize: vertical;
   min-height: 70px;
   box-sizing: border-box;
@@ -1690,4 +1690,49 @@ body:has(.atlas) #tray {
   padding: 11px;
   color: white;
   border-radius: 32px;
+}
+.utilities {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 12px;
+}
+#access {
+  border: 1px dashed var(--line);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+}
+#access:hover,
+#access[data-mode="api"] {
+  background: var(--yellow);
+  color: var(--ink);
+}
+#access[data-mode="off"] {
+  background: #bb321f;
+  color: white;
+  border-color: #ffc2ac;
+}
+#keyinput {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  border: 1px solid #87978a;
+  border-radius: 6px;
+  padding: 12px;
+}
+#keyform p {
+  font-size: 16px;
+}
+#providerStatus {
+  font-weight: 700;
+  color: var(--green);
+}
+@media (max-width: 850px) {
+  .utilities {
+    gap: 6px;
+  }
+  #help kbd {
+    display: none;
+  }
 }

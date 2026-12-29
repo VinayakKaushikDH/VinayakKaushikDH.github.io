@@ -25,7 +25,7 @@ PLAYER = """
 """
 QUESTION = '<div class="wp-question">{{Frage}}</div>'
 FRONT = '<section class="wp-note" lang="de">{{Bild}}' + QUESTION + "</section>"
-LISTEN = '<section class="wp-note" lang="de"><div class="wp-listen">Hör genau hin.</div>' + PLAYER + "</section>"
+LISTEN = '<section class="wp-note" lang="de">' + PLAYER + "</section>"
 BACK = (
     """
 <section class="wp-note wp-answer" lang="de">
@@ -42,7 +42,7 @@ BACK = (
 root = Path(__file__).resolve().parents[1]
 CSS = """
 .card {font:18px/1.4 sans-serif;text-align:center;color:#14392f;background:#fff6df;margin:0;padding:0}
-.card.nightMode, .nightMode .card, .card.night_mode {background:#132f29;color:#fff6df}
+.card.nightMode, .nightMode .card, .card.night_mode, .night_mode .card, .card.night-mode {background:#10241f;color:#f8ecd0;color-scheme:dark}
 """ + (root / "site/wortpost/card.css").read_text()
 deck = genanki.Deck(1841508453, "Wortpost")
 deck.add_model(
@@ -66,12 +66,10 @@ deck.add_model(
         css=CSS,
     )
 )
-children = [
-    genanki.Deck(1841508455 + i, "Wortpost::" + name) for i, name in enumerate(["Text", "Audio", "Fortschritt"])
-]
+children = [genanki.Deck(1841508455 + i, "Wortpost::" + name) for i, name in enumerate(["Text", "Audio"])]
 package = io.BytesIO()
 # Advance the model revision when changing templates so existing Anki profiles pick them up.
-genanki.Package([deck, *children]).write_to_file(package, timestamp=1798554600)
+genanki.Package([deck, *children]).write_to_file(package, timestamp=1798560600)
 with zipfile.ZipFile(package) as archive:
     db = archive.read("collection.anki2")
 (root / "site/wortpost/template.gz").write_bytes(gzip.compress(db, mtime=0))
