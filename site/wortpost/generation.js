@@ -5,9 +5,9 @@ import { provider, request } from "./provider.js"
 
 // Select only the current word's direction. Each job carries just one style reference.
 const cues = {
-  weil: "Ein Mädchen steigt mit dem Helm in der Hand in den Bus. Direkt daneben steht ihr Fahrrad mit plattem Reifen.",
+  weil: "Ein kleines Monster steigt mit dem Helm in der Hand in den Bus. Direkt daneben steht sein Fahrrad mit plattem Reifen.",
   einfach:
-    "Ein Kind setzt mühelos zwei große Puzzleteile zusammen. Daneben sitzt ein Erwachsener ratlos vor sehr vielen kleinen Teilen.",
+    "Ein Monster setzt mühelos zwei große Puzzleteile zusammen. Daneben sitzt ein zweites ratlos vor sehr vielen kleinen Teilen.",
 }
 export const motifFor = (item, d) => d.scene.trim() || cues[item.key] || d.motif || ""
 

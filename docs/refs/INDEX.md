@@ -56,6 +56,8 @@ See the [draft requirements](../specs/2026-12-27-anki-deck-builder-design.md) fo
 
 ### Wortpost artwork
 
+- Five workshop screenshots supplied on 29 December 2026 at 21.25 — _Tag_, _vielleicht_, _Sache_, _gerne_ and _Möglichkeit_ exposed human casts and repeated reference props. Keep the illustrated world consistent while inventing new creatures for each meaning.
+
 - Learner’s 17-style stamp sheet, `Gemini_Generated_Image_476c9b84e85d81f7.jpeg`, supplied on 29 December 2026 — The [style catalog](../../site/wortpost/styles.json) uses the printed IDs. [Individual panels](../../site/wortpost/styles/) omit captions and title cards.
 
 - Four workshop screenshots supplied on 29 December 2026 at 12.35 — _Möglichkeit_, _nutzen_, _sogar_ and _beziehungsweise_ exposed generic prompts, misleading answer targets and sentence-dependent illustrations. Keep the screenshots private.

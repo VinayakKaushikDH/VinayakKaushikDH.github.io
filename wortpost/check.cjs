@@ -171,6 +171,7 @@ async function checkProvider(browser) {
     assert.equal(req.headers().authorization, "Bearer " + key)
     seen.push(data.model)
     if (data.model === "gpt-5.4-mini") {
+      assert.match(data.instructions, /different whimsical creature/)
       const cards = JSON.parse(data.input).map(({ lemma, motif }) => ({
         lemma,
         motif,
@@ -192,6 +193,9 @@ async function checkProvider(browser) {
     assert.equal(data.quality, "low")
     assert(req.url().endsWith("/images/edits"))
     assert.equal(data.images.length, 1)
+    assert.match(data.prompt, /different silhouette, species and anatomy/)
+    assert.match(data.prompt, /Recast any people/)
+    assert.doesNotMatch(data.prompt, /Ein Mädchen|Ein Kind|ein Erwachsener/)
     const style = Object.entries(require("../site/wortpost/styles.json")).find(([, v]) =>
       data.prompt.includes(v[1]),
     )[0]
