@@ -29,7 +29,6 @@ BACK = """
 <p>{{Beispiel}}</p>
 {{Ton}}
 <div>{{Form}}</div>
-<details><summary>Quellen</summary>{{Quellen}}</details>
 <script>
 (function(){var a=document.getElementById("aufnahme");if(a)a.playbackRate=Number(a.dataset.speed)})();
 </script>
@@ -39,7 +38,6 @@ CSS = """
 .card img { width:235px; max-width:90%; height:auto; border:6px double #075744 }
 h2 { font-weight:normal; margin:16px auto 6px }
 audio {max-width:100%;margin:1em auto;}
-details { margin-top:24px; font:14px sans-serif }
 """
 deck = genanki.Deck(1841508453, "Wortpost")
 deck.add_model(
@@ -67,7 +65,8 @@ children = [
     genanki.Deck(1841508455 + i, "Wortpost::" + name) for i, name in enumerate(["Text", "Audio", "Fortschritt"])
 ]
 package = io.BytesIO()
-genanki.Package([deck, *children]).write_to_file(package, timestamp=1798500000)
+# Advance the model revision when changing templates so existing Anki profiles pick them up.
+genanki.Package([deck, *children]).write_to_file(package, timestamp=1798531700)
 with zipfile.ZipFile(package) as archive:
     db = archive.read("collection.anki2")
 root = Path(__file__).resolve().parents[1]

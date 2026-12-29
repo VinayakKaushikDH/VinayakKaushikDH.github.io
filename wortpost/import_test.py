@@ -23,6 +23,9 @@ with tempfile.TemporaryDirectory() as d:
                 card = c.get_card(cid)
                 question = card.question()
                 assert "<img" in card.answer() and "<audio" in card.answer()
+                assert "tatoeba.org" in card.note()["Quellen"]
+                for side in (question, card.answer()):
+                    assert all(text not in side for text in ("Quellen", "tatoeba.org", "creativecommons.org"))
                 if deck == "Audio":
                     assert card.ord == 1 and "<img" not in question
                     assert 'data-speed="0.8"' in question

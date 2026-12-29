@@ -37,8 +37,8 @@ Anki keeps cards already studied in their original deck. After upgrading, use **
 ## Sources
 
 - [Shiberu German Word Frequency List 2026](https://shiberu.app/german-frequency-list) by Shiberu. [Original TSV](https://shiberu.app/data/frequency/de-frequency-2026.tsv) and the derived first 5,432 headwords in `site/wortpost/frequency.txt` share [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Run `python3 wortpost/frequency.py path/to/de-frequency-2026.tsv` only with that edition. Rank determines saved identity.
-- [Echo and Tatoeba](../docs/shadowing/library.md#credits-and-reuse) supply human speech for noncommercial practice. We match exact words ignoring case. Short Echo clips near five words come first, with a penalty for fast speech. Starter choices take priority. The local server indexes another 11,016 recorded sentences. A down arrow marks a clip fetched on demand. Check each attribution under **Quellen**. Rebuild with `python3 wortpost/sentences.py shadowing/.cache/a1` using the December 19 snapshot.
-- To use your own human recording, enter the transcript first, then load MP3, WAV, M4A or OGG and enter the source, speaker and rights. Editing the transcript detaches the recording. Wortpost never synthesizes speech.
+- [Echo and Tatoeba](../docs/shadowing/library.md#credits-and-reuse) supply human speech for noncommercial practice. We match exact words ignoring case. Short Echo clips near five words come first, with a penalty for fast speech. Starter choices take priority. The local server indexes another 11,016 recorded sentences. A down arrow marks a clip fetched on demand. The footer’s **Quellen** lists recording credits for the collection and today’s drafts. Anki stores the sources in note metadata and omits them from both card faces. Rebuild with `python3 wortpost/sentences.py shadowing/.cache/a1` using the December 19 snapshot.
+- To use your own human recording, enter the transcript first, then load MP3, WAV, M4A or OGG. Use **Quelle der Datei** to record any applicable credits. Editing the transcript detaches the recording. Wortpost never synthesizes speech.
 
 ## Checks and rebuilds
 

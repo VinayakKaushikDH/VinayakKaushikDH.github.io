@@ -315,11 +315,23 @@ for (const mode of ["map", "list"])
   }
 document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => go(b.dataset.tab)))
 $("#manage").onclick = () => start()
-$("#credits").onclick = () =>
+$("#credits").onclick = () => {
+  const sources = (title, ids) => {
+    const rows = ids
+      .map((id) => data.drafts[id])
+      .filter((d) => d && soundName(d))
+      .map((d) => {
+        const credit = d.sound ? h(d.credit) || "Eigene Datei" : source(clips.get(d.audio))
+        return `<li><strong>${h(d.word)}</strong><br>${credit}</li>`
+      })
+    return rows.length ? `<h3>${title}</h3><ul class="log">${rows.join("")}</ul>` : ""
+  }
   show(
     "Quellen",
-    `<p>Die ersten 5.432 Einträge der <a href="https://shiberu.app/german-frequency-list">Shiberu German Word Frequency List 2026</a> von Shiberu, gekürzt auf die Grundformen in Rangfolge. <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p><p>Beispiele und Stimmen aus <a href="../echo/">Echo</a> und Tatoeba. Nur für nichtkommerzielle Übung. Die Einzelangaben findest du auf der Rückseite jeder Marke.</p><p>Die Bilder der Startserie wurden mit KI illustriert.</p>`,
+    `<p>Die ersten 5.432 Einträge der <a href="https://shiberu.app/german-frequency-list">Shiberu German Word Frequency List 2026</a> von Shiberu, gekürzt auf die Grundformen in Rangfolge. <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p><p>Beispiele und Stimmen aus <a href="../echo/">Echo</a> und Tatoeba. Nur für nichtkommerzielle Übung.</p><p>Die Bilder der Startserie wurden mit KI illustriert.</p>
+    ${sources("Meine Sammlung", data.deck)}${sources("Heute", data.today)}`,
   )
+}
 
 function stop() {
   player.onended = null
@@ -386,7 +398,7 @@ function updateMint(d) {
   )
     missing.push("Wortangaben")
   if (!d.image) missing.push("Bild")
-  if (!soundName(d) || (d.sound && !d.credit.trim())) missing.push("Aufnahme mit Quelle")
+  if (!soundName(d)) missing.push("Aufnahme")
   if (!d.de.trim() || !d.hide.length) missing.push("Lückensatz")
   $("#missing").textContent = missing.length ? "Fehlt noch · " + missing.join(", ") : "Bereit · Text + Audio"
   $("#mint").disabled = !!missing.length
@@ -472,8 +484,8 @@ function workshop() {
  <div class="record"><select id="clip" aria-label="Beispiel mit Aufnahme"><option value="">${d.sound ? "Geladene Aufnahme" : "Aufnahme wählen"}</option>${choices.map((c) => `<option value="${c.audio}" ${c.audio === d.audio ? "selected" : ""}>${c.remote ? "↓ " : ""}${h(c.de)} · ${h(c.speaker)}</option>`).join("")}</select><select id="speed" aria-label="Tempo">${[0.6, 0.7, 0.8, 0.9, 1].map((s) => `<option value="${s}" ${s === d.speed ? "selected" : ""}>${s.toLocaleString("de-DE")}×</option>`).join("")}</select></div>
  <div class="sectionhead audiochoices"><button id="another" ${!choices.length || (choices.length === 1 && d.audio === choices[0].audio) ? "disabled" : ""}>↻ Andere Aufnahme (${choices.length})</button><button id="audiofilebtn">Ton laden</button><input id="audiofile" type="file" accept=".mp3,.ogg,.m4a,.wav" hidden></div>
  ${input("de", "Gesprochener Satz", 400)}
- <div id="attribution">${d.audio ? source(clips.get(d.audio)) : "Bitte eine passende menschliche Aufnahme wählen."}</div>
- ${d.sound ? input("credit", "Quelle, Sprecher und Nutzungsrechte", 600) : ""}
+ <div id="recordingStatus" role="status">${soundName(d) ? "" : choices.length ? "Bitte eine Aufnahme wählen." : "Kein Treffer. Satz eingeben oder vorschlagen lassen, dann eine passende Aufnahme laden."}</div>
+ ${d.sound && !d.credit.startsWith("Tatoeba · https://tatoeba.org/") ? `<details id="uploadSource"><summary>Quelle der Datei · optional</summary>${input("credit", "Quelle und Sprecher", 600)}</details>` : ""}
  <div class="masklabel">Lücke auswählen · Nach dem Hören</div><div id="blanks"></div><p id="gap"></p>
  ${input("extra", "Weiteres Beispiel ohne Ton · optional", 400)}
  <button class="secondary" id="sentence" ${pending.has(id + "text") ? "disabled" : ""}>✷ Nur Satz neu schreiben</button>
@@ -503,9 +515,8 @@ function workshop() {
           d.hide = blanks(item, d.de)
           $("#clip").value = ""
           $("#another").disabled = !choices.length
-          $("#attribution").textContent = "Satz geändert · Aufnahme neu zuordnen."
-          const credit = $("[data-field=credit]")
-          if (credit) credit.closest("label").hidden = true
+          $("#recordingStatus").textContent = "Satz geändert · Aufnahme neu zuordnen."
+          $("#uploadSource")?.remove()
           showGap(d)
         }
         updateMint(d)
@@ -533,7 +544,7 @@ function workshop() {
     const revision = ++paint
     if (c.remote) {
       $("#another").disabled = true
-      $("#attribution").textContent = "Aufnahme wird geladen …"
+      $("#recordingStatus").textContent = "Aufnahme wird geladen …"
       const original = d.de
       try {
         const response = await fetch("./api/voice", {
@@ -663,8 +674,7 @@ function openPreview(id, mode = 0, answer = false) {
        ? `<button class="play" id="replay" aria-label="Erneut hören">${icon("sound")}</button><p class="large" id="hint" hidden></p>`
        : img + '<p class="large">' + h(d.prompt) + "</p>"
  }</div>
- <div class="actions"><button id="next" class="primary">${answer ? (mode ? "Fertig" : "Audio →") : "Antwort zeigen"}</button></div>
- ${answer ? "<details><summary>Quellen</summary>" + (d.sound ? h(d.credit) : source(clips.get(d.audio))) + "</details>" : ""}`,
+ <div class="actions"><button id="next" class="primary">${answer ? (mode ? "Fertig" : "Audio →") : "Antwort zeigen"}</button></div>`,
     "preview",
   )
   if ($("#card img")) picture($("#card img"), d.image)
