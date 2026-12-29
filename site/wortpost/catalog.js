@@ -3,6 +3,18 @@ import { words as starter } from "./words.js"
 export const catalog = []
 export const byID = new Map()
 export const clips = new Map()
+const pronunciations = new Map()
+export const wordOnly = (d) => d.recording?.startsWith("wm-")
+export const recording = (id) => clips.get(id) || clips.get(Number(id))
+export const providerName = (c) => c.provider || (c.remote ? "Tatoeba" : "Echo · Tatoeba")
+
+export function credit(c) {
+  if (c.wordOnly)
+    return `Wiktionary · ${c.de} · ${c.speaker} · https://commons.wikimedia.org/?curid=${c.audio.slice(3)} · ${c.license}${c.link ? " · " + c.link : ""}`
+  if (c.audio.toString().startsWith("tv"))
+    return `${c.provider} · Thorsten Müller · Bearbeitung: Dominik Kreutz · ${c.audio} · https://zenodo.org/records/${c.audio.startsWith("tv21") ? "5525342" : "7265581"} · CC0 · https://creativecommons.org/publicdomain/zero/1.0/ · MP3, Schreibweise ggf. angepasst`
+  return `Tatoeba · https://tatoeba.org/de/sentences/show/${c.audio} · ${c.author} · https://creativecommons.org/licenses/by/2.0/fr/ · ${c.speaker} · ${c.audioId} · https://creativecommons.org/licenses/${c.license.includes("NC") ? "by-nc" : "by"}/4.0/`
+}
 const matches = new Map()
 export const stripArticle = (word) => word.replace(/^(der|die|das) /, "")
 export const fold = (word) =>
@@ -50,22 +62,48 @@ export async function load() {
       return { audio: +id, de, ms: +ms, speaker, license, audioId, author }
     })
   if (["127.0.0.1", "localhost"].includes(location.hostname)) {
-    const r = await fetch("./api/sentences", {
-      method: "POST",
-      headers: { "X-Wortpost": "1" },
-      body: "{}",
-    }).catch(() => null)
-    if (r?.ok) {
-      for (const line of (await r.text()).split("\n")) {
+    async function getIndex(name) {
+      const r = await fetch("./api/" + name, {
+        method: "POST",
+        headers: { "X-Wortpost": "1" },
+        body: "{}",
+      })
+      if (r.ok) return name === "sentences" ? r.text() : r.json()
+    }
+    const [sentences, voices] = await Promise.all(
+      ["sentences", "recordings"].map((name) => getIndex(name).catch(() => null)),
+    )
+    if (sentences) {
+      for (const line of sentences.split("\n")) {
         const [id, de, author, audioId, speaker, license] = line.split("\t")
         if (!license) continue
         entries.push({ audio: +id, de, author, audioId, speaker, license, remote: true })
       }
     }
+    if (voices) {
+      for (const [audio, de] of Object.entries(voices.thorsten)) {
+        const provider = "Thorsten Voice " + (audio.startsWith("tv21") ? "2021.02" : "2022.10")
+        entries.push({ audio, de, speaker: "Thorsten Müller", provider, remote: true })
+      }
+      for (const [de, id, speaker, license, link] of voices.commons) {
+        const clip = {
+          audio: "wm-" + id,
+          de,
+          speaker,
+          license,
+          link,
+          provider: "Wiktionary · Nur Wort",
+          wordOnly: true,
+          remote: true,
+        }
+        clips.set(clip.audio, clip)
+        pronunciations.set(de, clip)
+      }
+    }
   }
   for (const clip of entries) {
-    const { de, id = clip.audio } = clip
-    clips.set(+id, clip)
+    const { de, audio } = clip
+    clips.set(audio, clip)
     for (const token of new Set(de.toLowerCase().match(/[\p{L}]+/gu) || [])) {
       if (!matches.has(token)) matches.set(token, [])
       matches.get(token).push(clip)
@@ -91,7 +129,7 @@ export async function load() {
       ...glossary.get(original),
       rank,
       key,
-      hasAudio: !!w.audio || !!candidates.length,
+      hasAudio: !!w.audio || !!candidates.length || pronunciations.has(key),
       search: fold(w.word + " " + (w.form || "") + " " + original),
     }
     if (rank) catalog.push(item)
@@ -113,7 +151,9 @@ function score(c) {
   return Math.abs(length - 5) + (c.remote ? 20 : Math.max(0, (length * 1000) / c.ms - 2.6) * 2)
 }
 export function candidates(item) {
-  const group = matches.get(item.key.toLowerCase()) || []
+  const sentences = matches.get(item.key.toLowerCase()) || []
+  const word = pronunciations.get(item.key)
+  const group = word ? [...sentences, word] : sentences
   return item.audio ? [clips.get(item.audio), ...group.filter((c) => c.audio !== item.audio)] : group
 }
 export function tokens(sentence) {

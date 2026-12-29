@@ -1,8 +1,6 @@
 """Loopback-only Wortpost preview, Codex generation and modern Anki package conversion."""
 
 import io
-import gzip
-import urllib.request
 import json
 import os
 import re
@@ -14,29 +12,14 @@ import zipfile
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+if __package__:
+    from .recordings import INDEX, SENTENCES, voice
+else:
+    from recordings import INDEX, SENTENCES, voice
+
 SITE = Path(__file__).resolve().parents[1] / "site"
 GENERATION = threading.BoundedSemaphore(5)
 MEDIA = threading.BoundedSemaphore(3)
-SENTENCES = gzip.decompress(Path(__file__).with_name("sentences.gz").read_bytes())
-AVAILABLE = {row.split("\t")[0] for row in SENTENCES.decode().splitlines()}
-
-
-def voice(data):
-    number = str(data.get("number", ""))
-    if number not in AVAILABLE:
-        raise ValueError("Keine freigegebene Aufnahme.")
-    path = SITE.parent / "shadowing" / ".cache" / "a1" / "mp3" / (number + ".mp3")
-    if path.is_file():
-        return path.read_bytes()
-    url = "https://audio.tatoeba.org/sentences/deu/" + number + ".mp3"
-    req = urllib.request.Request(url, headers={"User-Agent": "Wortpost/1.0 German listening practice"})
-    with urllib.request.urlopen(req, timeout=18) as res:
-        audio = res.read(2000000)
-    if len(audio) >= 2000000 or not audio.startswith((b"ID3", b"\xff")):
-        raise ValueError("Keine gültige MP3-Datei.")
-    return audio
-
-
 PROMPTS = json.loads((SITE / "wortpost/prompts.json").read_text())
 FIELDS = PROMPTS["fields"]
 CARD = {
@@ -213,6 +196,7 @@ class App(SimpleHTTPRequestHandler):
             "/wortpost/api/review",
             "/wortpost/api/unpack",
             "/wortpost/api/sentences",
+            "/wortpost/api/recordings",
             "/wortpost/api/voice",
         ):
             return self.send_error(404)
@@ -233,9 +217,10 @@ class App(SimpleHTTPRequestHandler):
             elif self.path.endswith("/sentences"):
                 result = SENTENCES
                 kind = "text/plain; charset=utf-8"
-            elif self.path.endswith("/voice"):
-                result = voice(json.loads(body))
-                kind = "audio/mpeg"
+            elif kind == "recordings":
+                result, kind = INDEX, "application/json"
+            elif kind == "voice":
+                result, kind = voice(json.loads(body))
             elif package:
                 result = unpack(body)
                 kind = "application/octet-stream"

@@ -1,5 +1,6 @@
 import { sqlite, gunzipSync, zipSync, unzipSync } from "./export-libs.mjs"
 import {
+  wordOnly,
   distinctExample,
   byID,
   clips,
@@ -12,7 +13,7 @@ import {
   catalog,
 } from "./catalog.js"
 import { isLocal, file, storeBlob, soundName, compactPicture, pictureBudget } from "./media.js"
-const version = 1798560600
+const version = 1798574470
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 const bytes = async (name) => new Uint8Array(await (await file(name)).arrayBuffer())
@@ -89,7 +90,9 @@ export async function makeDeck(state) {
         html(d.answer),
         '<img src="' + image + '">',
         (d.word === d.answer ? "" : html(d.word) + " ") + "[" + html(d.ipa) + "]",
-        html(d.de) +
+        (wordOnly(d)
+          ? `<span class="wp-label">Aussprache</span>${html(byID.get(id).key)}<span class="wp-extra"><span class="wp-label">Beispiel · Ohne Ton</span>${html(d.de)}</span>`
+          : `<span class="wp-label">Zum Anhören</span>${html(d.de)}`) +
           (distinctExample(d.de, d.extra)
             ? `<span class="wp-extra"><span class="wp-label">Weiteres Beispiel</span>${html(d.extra)}</span>`
             : ""),
@@ -165,6 +168,14 @@ export function validate(state) {
       invalid()
     if (d.image && d.image !== item.image && !(isLocal(d.image) && d.image.endsWith(".webp"))) invalid()
     if (d.sound && (!isLocal(d.sound) || d.sound.endsWith(".webp"))) invalid()
+    if (
+      d.recording != null &&
+      (!d.sound ||
+        d.audio ||
+        typeof d.recording !== "string" ||
+        !/^(?:tv2[12]-[a-f0-9]{32}|(?:wm-)?\d+)$/.test(d.recording))
+    )
+      invalid()
     if (d.motif != null && (typeof d.motif !== "string" || d.motif.length > 400)) invalid()
     if (d.modified != null && !Number.isSafeInteger(d.modified)) invalid()
   }

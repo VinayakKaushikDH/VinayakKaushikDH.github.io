@@ -10,7 +10,7 @@ Open [Wortpost](http://127.0.0.1:8055/wortpost/). Use the same browser profile, 
 2. Use **Liste** or **Karte** to choose words. Try **Startserie** for 15 ready-made entries. **Heute** keeps the selection across searches and days.
 3. Choose **✷ Vorbereiten** to finalize the selection. Sol drafts up to eight words per request. A fresh Sol session checks each group. As each group finishes review, Luna illustrates missing pictures in parallel. Up to five local jobs can run at once. The stamps show progress and errors. Opening **Heute** directly lets you edit without starting jobs. Use **Fehlendes vorbereiten** to resume after closing the page.
 4. Check the word, article, form, IPA and prompt. Read the sentence with the answer in the gap. If a different word fits better, edit the prompt or use **Neuer Vorschlag**. The first map meaning guides both models. Each illustration gets only the headword, its meaning, one visual idea and shared print instructions. The hint under **Bildidee** shows the default idea. Type your own to override it. Use **Bild gestalten** to redraw or supply your own image.
-5. Choose a recorded sentence and mark the words to hide. **Andere Aufnahme** cycles through matches. Play it and check the sense and pronunciation. Adjust the speed from 0.6× to 1×. **Nur Satz neu schreiben** keeps an existing recording intact and adds a written example. If there is no recording it suggests a sentence to record.
+5. Choose a recording under **Satz & Ton**. Each group names the source. **Andere Aufnahme** cycles through the matches. Check the sense and pronunciation at 0.6× to 1×. For a spoken sentence, **Nur Satz neu schreiben** adds a second, silent example. For a single pronunciation, **Nur Wort** keeps a separate written sentence. Edit it freely or press **S** to replace it. Mark the words to hide in the gap after playback.
 6. Preview both directions and choose **Marke prägen**. **Sammlung** holds the finished stamps. **Zurücklegen** keeps an unfinished draft. Hold an album stamp until it turns red or focus it and press Delete. Confirm to remove its draft and both cards from future exports. Delete the note separately in Anki if already imported.
 
 ## Generation access
@@ -19,13 +19,13 @@ The key icon or **K** opens generation settings. An outline indicates local Code
 
 An entered key takes precedence. The browser sends the relevant draft fields directly to OpenAI using GPT-5.4 mini for text and GPT-Image-2.6 Flare for artwork. A failed request never silently switches providers. The app keeps the key in memory until you forget it or reload. Generation can incur charges. Only enter your own restricted key in a trusted tab. Browser scripts and extensions can access browser credentials. [OpenAI recommends backend key storage](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety) for deployed services. Never embed a shared key in this site.
 
-Check each suggestion. The static site still needs the local server for the extra sentence index and the modern Anki decoder.
+Check each suggestion. The static site still needs the local server for the additional recordings and the modern Anki decoder.
 
 ## Keyboard
 
 Hold **?** for shortcuts. Use **1 / 2 / 3** for words, today's work and the album. Press **/** to search and **↓** to enter results. **M** switches views. On the map use arrows, **+ / −**, **Home / End** and **Page Up / Down**. **Space** selects, **I** ignores or restores, **Z** undoes and **Enter** starts preparation.
 
-In the workshop **← / →** changes word, **N** drafts text, **S** suggests a sentence, **B** generates an image, **T** changes recordings and **R** replays. Use **V** to preview, **Space** to reveal, **Esc** to close and **A** to mint. **X** downloads the whole deck.
+In the workshop **← / →** changes word, **N** drafts text, **S** suggests a sentence, **B** generates an image, **T** changes recordings, **W** selects the Wiktionary pronunciation when available and **R** replays. Use **V** to preview, **Space** to reveal, **Esc** to close and **A** to mint. **X** downloads the whole deck.
 
 ## Export and restore
 
@@ -42,8 +42,22 @@ Anki keeps cards already studied in their original deck. After upgrading, use **
 ## Sources
 
 - [Shiberu German Word Frequency List 2026](https://shiberu.app/german-frequency-list) by Shiberu. [Original TSV](https://shiberu.app/data/frequency/de-frequency-2026.tsv) and the derived first 5,432 headwords in `site/wortpost/frequency.txt` share [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Run `python3 wortpost/frequency.py path/to/de-frequency-2026.tsv` only with that edition. Rank determines saved identity.
-- [Echo and Tatoeba](../docs/shadowing/library.md#credits-and-reuse) supply human speech for noncommercial practice. We match exact words ignoring case. Short Echo clips near five words come first, with a penalty for fast speech. Starter choices take priority. The local server indexes another 11,016 recorded sentences. A down arrow marks a clip fetched on demand. The footer’s **Quellen** lists recording credits for the collection and today’s drafts. Anki stores the sources in note metadata and omits them from both card faces. Rebuild with `python3 wortpost/sentences.py shadowing/.cache/a1` using the December 19 snapshot.
+- [Echo and Tatoeba](../docs/shadowing/library.md#credits-and-reuse) supply human speech for noncommercial practice. We match exact words ignoring case. Short Echo clips near five words come first, with a penalty for fast speech. Starter choices take priority. The local server indexes another 13,036 recorded sentences, including examples with Tom and Mary.
+- [Thorsten Voice 2021.02](https://zenodo.org/records/5525342) and [2022.10](https://zenodo.org/records/7265581) supply 2,933 CC0 sentence recordings by Thorsten Müller. The local bundle contains the original speech encoded as mono MP3. Check capitalization and punctuation before minting. Changing spoken words detaches the recording.
+- German Wiktionary links to individual pronunciations on Wikimedia Commons. A spelling must match exactly, including case. **Nur Wort** plays only the headword. The example on the back has its own **Ohne Ton** label.
 - To use your own human recording, enter the transcript first, then load MP3, WAV, M4A or OGG. Use **Quelle der Datei** to record any applicable credits. Editing the transcript detaches the recording. Wortpost never synthesizes speech.
+
+The server downloads Tatoeba and Commons audio on first use and caches it in `wortpost/.cache/audio`. Thorsten Voice and Echo work offline with the local server. **Quellen** lists sources for the collection and today's drafts. The Anki package carries each chosen file and its credits. The study faces omit credits.
+
+### Rebuild the local recording indexes
+
+The checked-in indexes are ready to use. To refresh them, follow the [coverage audit](../docs/refs/2026-12-29-wortpost-recording-coverage.md). Run from the repository root with the December 19 Tatoeba snapshot, the two verified Zenodo archives, LAME and the December 1 German Wiktionary SQL dumps. The Commons builder requests batches of file credits and can resume from its cache. Restart `make dev` after rebuilding.
+
+```sh
+python3 wortpost/sentences.py shadowing/.cache/a1
+python3 wortpost/thorsten.py thorsten-neutral_v03.tgz ThorstenVoice-Dataset_2022.10.zip
+python3 wortpost/commons.py dewiktionary-20261201-imagelinks.sql.gz dewiktionary-20261201-linktarget.sql.gz
+```
 
 ## Vocabulary audit
 
@@ -63,6 +77,6 @@ WORTPOST_OUTPUT="$output" node wortpost/check.cjs
 uv run --no-project --python 3.12 --with anki==26.11 python wortpost/import_test.py "$output"
 ```
 
-The browser tests mock model requests. They check batch ordering, independent edits, retries, deletion, five widths, keyboard navigation, word colors, persistence, the listening cue and package recovery. Set `WORTPOST_LEGACY` to an old 16-word package to include migration. The Python check imports each package twice, verifies the subdecks, progress note, media and saved due date, then writes `reexport.apkg`.
+Set `WORTPOST_NETWORK=1` for a real Commons and Tatoeba download and a separate pronunciation package. The browser tests mock model requests. They check batch ordering, independent edits, retries, deletion, five widths, keyboard navigation, word colors, persistence, the listening cue and package recovery. Set `WORTPOST_LEGACY` to an old 16-word package to include migration. The Python check imports each package twice, verifies the subdecks, progress note, media and saved due date, then writes `reexport.apkg`.
 
 Run `uv run --no-project --python 3.12 --with genanki==0.13.1 python wortpost/template.py` after editing the template or its shared `site/wortpost/card.css` styles. Keep model IDs, field order and template order aligned with `site/wortpost/export.js`. Run `sh wortpost/vendor.sh` to rebuild bundled SQLite, ZIP code and licenses.

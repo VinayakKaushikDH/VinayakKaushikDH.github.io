@@ -34,7 +34,7 @@ BACK = (
 <div class="wp-solution">{{Antwort}}</div>
 <div class="wp-ipa">{{Lautschrift}}</div>
 <div class="wp-form">{{Form}}</div>
-<div class="wp-usage"><span class="wp-label">Zum Anhören</span>{{Beispiel}}</div>
+<div class="wp-usage">{{Beispiel}}</div>
 """
     + PLAYER
     + "</section>"
@@ -69,7 +69,7 @@ deck.add_model(
 children = [genanki.Deck(1841508455 + i, "Wortpost::" + name) for i, name in enumerate(["Text", "Audio"])]
 package = io.BytesIO()
 # Advance the model revision when changing templates so existing Anki profiles pick them up.
-genanki.Package([deck, *children]).write_to_file(package, timestamp=1798560600)
+genanki.Package([deck, *children]).write_to_file(package, timestamp=1798574470)
 with zipfile.ZipFile(package) as archive:
     db = archive.read("collection.anki2")
 (root / "site/wortpost/template.gz").write_bytes(gzip.compress(db, mtime=0))

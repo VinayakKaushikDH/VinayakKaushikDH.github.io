@@ -54,3 +54,20 @@ with tempfile.TemporaryDirectory() as d:
     )
     c.close()
     print("Anki repeat imports, subdecks, progress, media, scheduling and re-export passed")
+
+if (folder / "voices.apkg").exists():
+    with tempfile.TemporaryDirectory() as d:
+        c = Collection(d + "/collection.anki2")
+        c.import_anki_package(
+            ImportAnkiPackageRequest(package_path=str(folder / "voices.apkg"), options=ImportAnkiPackageOptions())
+        )
+        (cid,) = c.find_cards("deck:Wortpost::Audio")
+        card = c.get_card(cid)
+        assert "commons.wikimedia.org" in card.note()["Quellen"]
+        assert "Aussprache" in card.answer() and "Die Note steht im Heft." in card.answer()
+        assert "Die _____ steht" in card.question() and ".ogg" in card.question()
+        assert "commons.wikimedia.org" not in card.answer()
+        check = c.media.check()
+        assert not check.missing and not check.unused
+        c.close()
+        print("Wiktionary pronunciation, written gap and draft recording passed")

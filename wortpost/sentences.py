@@ -18,7 +18,7 @@ with (src / "deu_sentences_detailed.tsv").open() as lines:
         number, _, text, author, *_ = row.rstrip().split("\t")
         if number in echo or number not in clips or author in ("", r"\N"):
             continue
-        if not 2 <= len(text.split()) <= 11 or re.search(r"[<>]|\b(Tom|Mary)\b", text):
+        if not 2 <= len(text.split()) <= 11 or re.search(r"[<>]", text):
             continue
         sentences.append("\t".join((number, text, author, *clips[number])))
 Path("wortpost/sentences.gz").write_bytes(gzip.compress("\n".join(sentences).encode(), mtime=0))

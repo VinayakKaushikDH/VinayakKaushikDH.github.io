@@ -1,4 +1,4 @@
-import { byID, blanks, stripArticle, distinctExample, tokens } from "./catalog.js"
+import { wordOnly, byID, blanks, stripArticle, distinctExample, tokens } from "./catalog.js"
 import { soundName } from "./media.js"
 import { provider, request } from "./provider.js"
 
@@ -42,7 +42,7 @@ function applyText(job, result) {
       if (!fill || !d[k] || d[k] === item.word || (k === "prompt" && d[k] === "Was ist das? Mit Artikel."))
         d[k] = proposal[k]
   }
-  if (soundName(d)) {
+  if (soundName(d) && !wordOnly(d)) {
     if (!fill || !d.extra) d.extra = distinctExample(d.de, de)
   } else if (!fill || !d.de) {
     d.de = de
@@ -99,7 +99,12 @@ export function generator(isCurrent, update) {
         const meaning = { lemma: item.key, sense: item.gloss.split(", ")[0] }
         return picture
           ? { ...meaning, scene: motifFor(item, d) }
-          : { ...meaning, motif: motifFor(item, d), recording: d.de, previous: d.extra || d.prompt }
+          : {
+              ...meaning,
+              motif: motifFor(item, d),
+              recording: wordOnly(d) ? "" : d.de,
+              previous: d.extra || d.prompt,
+            }
       })
       active.forEach((j) =>
         stage(j, picture ? (direct ? "API · Bild" : "Luna · Bild") : direct ? "API · Text" : "Sol · Text"),

@@ -3,6 +3,122 @@ const assert = require("node:assert/strict")
 const path = require("node:path")
 const url = process.env.WORTPOST_URL || "http://127.0.0.1:8055/wortpost/"
 const output = process.env.WORTPOST_OUTPUT
+async function checkRecordings(browser) {
+  const p = await browser.newPage({ viewport: { width: 390, height: 850 } })
+  p.setDefaultTimeout(15000)
+  const errors = []
+  p.on("pageerror", (e) => errors.push(e.message))
+  await p.route("**/api/{text,review,picture}", (r) => r.abort())
+  const state = () => p.evaluate(() => JSON.parse(localStorage.getItem("wortpost-v2")))
+  const draft = async () => {
+    const s = await state()
+    return s.drafts[s.active]
+  }
+  const choose = async (prefix) => {
+    const key = await p.locator(`#clip option[value^="${prefix}"]`).first().getAttribute("value")
+    await p.selectOption("#clip", key)
+    await p.waitForFunction((id) => {
+      const s = JSON.parse(localStorage.getItem("wortpost-v2"))
+      return s.drafts[s.active].recording === id
+    }, key)
+    return draft()
+  }
+  await p.goto(url)
+  await p.click("#fresh")
+  await p.click("#list")
+  for (const word of ["sogar", "Note", "genial"]) {
+    await p.fill("#query", word)
+    await p.locator(".pick").first().click()
+  }
+  await p.click("[data-tab=today]")
+  await p.waitForSelector("#clip")
+  const denied = await p.evaluate(async () => {
+    const r = await fetch("./api/voice", {
+      method: "POST",
+      headers: { "X-Wortpost": "1" },
+      body: JSON.stringify({ number: "wm-0" }),
+    })
+    return r.status
+  })
+  assert.equal(denied, 422)
+  for (const prefix of ["tv21-", "tv22-"]) {
+    const d = await choose(prefix)
+    assert.match(d.credit, /Thorsten Müller.*zenodo.org.*CC0/)
+    assert.match(d.sound, /\.mp3$/)
+    assert.match(d.de, /\bsogar\b/i)
+    assert(d.hide.length)
+    if (prefix === "tv21-") {
+      await p.route("**/api/voice", (r) => r.fulfill({ status: 422 }), { times: 1 })
+      const alternative = await p.locator('#clip option[value^="tv22-"]').first().getAttribute("value")
+      await p.selectOption("#clip", alternative)
+      await p.waitForFunction((key) => document.querySelector("#clip").value === key, d.recording)
+      assert.equal((await draft()).sound, d.sound)
+    }
+    await p.fill("[data-field=de]", d.de.toLowerCase() + "!")
+    assert.equal((await draft()).sound, d.sound)
+    await p.fill("[data-field=de]", "Jetzt sogar mit einem neuen Satz.")
+    assert.equal((await draft()).sound, "")
+  }
+  await p.click(".ticket:nth-child(2)")
+  assert.equal(await p.locator('#clip optgroup[label*="Wiktionary"]').count(), 1)
+  await p.fill("[data-field=de]", "Hier fehlt eine Note.")
+  if (process.env.WORTPOST_NETWORK) {
+    await p.keyboard.press("Escape")
+    await p.keyboard.press("w")
+    await p.waitForFunction(() => document.querySelector("#clip").value.startsWith("wm-"))
+    const selected = await draft()
+    assert.match(selected.credit, /Jeuwre.*commons.wikimedia.org.*CC BY-SA/)
+    assert.match(selected.sound, /\.ogg$/)
+    assert.equal(selected.de, "Hier fehlt eine Note.")
+    await p.fill("[data-field=de]", "Die Note steht im Heft.")
+    assert.equal((await draft()).sound, selected.sound)
+    assert.match(await p.innerText("#gap"), /Die _____ steht/)
+    await p.reload()
+    await p.waitForSelector("#clip")
+    assert.equal(await p.inputValue("#clip"), selected.recording)
+    for (const [field, value] of Object.entries({
+      word: "die Note",
+      type: "Nomen",
+      ipa: "ˈnoːtə",
+      form: "die Noten",
+      prompt: "Die Lehrerin gibt mir eine _____.",
+      answer: "die Note",
+    }))
+      await p.fill(`[data-field=${field}]`, value)
+    await p.setInputFiles("#picfile", path.resolve("site/wortpost/bilder/3.webp"))
+    await p.waitForSelector("#mint:enabled")
+    await p.click("#sample")
+    await p.click("#listen")
+    await p.waitForSelector("#hint")
+    assert.match(await p.innerText("#hint"), /Die _____ steht/)
+    await p.click("#next")
+    assert.match(await p.innerText("#card"), /Die Note steht/)
+    assert.equal((await p.innerText("#replay")).trim(), "Note")
+    await p.keyboard.press("Escape")
+    await p.click("#mint")
+    const t = await choose("4244889")
+    assert.match(t.credit, /tatoeba.org.*Yeti/)
+    assert.match(t.sound, /\.mp3$/)
+    await p.click("[data-tab=deck]")
+    const pending = p.waitForEvent("download")
+    await p.click("#export")
+    const apkg = await pending
+    if (output) await apkg.saveAs(path.join(output, "voices.apkg"))
+    const other = await browser.newPage()
+    await other.goto(url)
+    await other.setInputFiles("#import", await apkg.path())
+    await other.waitForFunction(() => JSON.parse(localStorage.getItem("wortpost-v2"))?.deck.length === 1)
+    const restored = await other.evaluate(() => JSON.parse(localStorage.getItem("wortpost-v2")))
+    const word = restored.drafts[restored.deck[0]]
+    assert.equal(word.recording, selected.recording)
+    assert.equal(word.credit, selected.credit)
+    assert.match(word.sound, /\.ogg$/)
+    assert.equal(restored.drafts[restored.active].credit, t.credit)
+    await other.close()
+  }
+  assert.deepEqual(errors, [])
+  await p.close()
+}
 async function checkProvider(browser) {
   const p = await browser.newPage({ viewport: { width: 360, height: 800 } })
   p.setDefaultTimeout(5000)
@@ -328,6 +444,7 @@ async function check(browser) {
 }
 chromium.launch().then(async (browser) => {
   try {
+    await checkRecordings(browser)
     await checkProvider(browser)
     await checkJobs(browser)
     await check(browser)

@@ -3,6 +3,10 @@ import {
   distinctExample,
   byID,
   clips,
+  recording,
+  credit,
+  wordOnly,
+  providerName,
   load,
   steps,
   fold,
@@ -467,13 +471,15 @@ function updateMint(d) {
     missing.push("Wortangaben")
   if (!d.image) missing.push("Bild")
   if (!soundName(d)) missing.push("Aufnahme")
-  if (!d.de.trim() || !d.hide.length) missing.push("Lückensatz")
-  $("#missing").textContent = busy(data.active)
+  if (!d.de.trim() || !d.hide.length || (wordOnly(d) && d.hide.length >= tokens(d.de).length))
+    missing.push("Lückensatz")
+  const pending = busy(data.active) || $("#clip").hasAttribute("aria-busy")
+  $("#missing").textContent = pending
     ? "In Arbeit …"
     : missing.length
       ? "Fehlt noch · " + missing.join(", ")
       : "Bereit · Text + Audio"
-  $("#mint").disabled = !!missing.length || !!busy(data.active)
+  $("#mint").disabled = !!missing.length || !!pending
   $("#sample").disabled = !d.prompt.trim() || !d.answer.trim()
   $("#play").disabled = !soundName(d)
   $("#liveword").textContent = d.word
@@ -669,6 +675,38 @@ function sync() {
     if (kind === "text") $("#sentence").disabled = !!stage || !available()
   }
 }
+function options(choices, current) {
+  const groups = new Map()
+  for (const c of choices) {
+    const label = providerName(c)
+    if (!groups.has(label)) groups.set(label, [])
+    groups
+      .get(label)
+      .push(
+        `<option value="${c.audio}" ${c === current ? "selected" : ""}>${h(c.de)} · ${h(c.speaker)}</option>`,
+      )
+  }
+  return [...groups]
+    .map(([label, rows]) => `<optgroup label="${h(label)}">${rows.join("")}</optgroup>`)
+    .join("")
+}
+
+async function storeAudio(blob, ext) {
+  if (!ext) throw Error()
+  const ctx = new AudioContext()
+  try {
+    await ctx.decodeAudioData(await blob.arrayBuffer())
+  } finally {
+    await ctx.close()
+  }
+  return storeBlob(blob, ext)
+}
+
+const spokenWords = (text) =>
+  tokens(text)
+    .map((t) => t[0].toLowerCase())
+    .join(" ")
+
 function workshop() {
   if (!data.today.length)
     return noWords("Welche Wörter möchtest du heute prägen?", "Wörter wählen", () => go("all"))
@@ -677,6 +715,17 @@ function workshop() {
     item = byID.get(id),
     d = (data.drafts[id] ??= draft(item))
   const choices = candidates(item)
+  const pronunciation = choices.find((c) => c.wordOnly)
+  const current = recording(d.recording || d.audio)
+  const status = wordOnly(d)
+    ? "Wiktionary · Du hörst nur das Wort. Der Lückensatz erscheint nach dem Ton."
+    : current
+      ? providerName(current) + " · " + current.speaker + (current.provider ? " · Schreibweise prüfen" : "")
+      : soundName(d)
+        ? ""
+        : choices.length
+          ? "Bitte eine Aufnahme wählen."
+          : "Kein Treffer. Satz eingeben oder vorschlagen lassen, dann eine passende Aufnahme laden."
   const input = (key, title, max = 180) =>
     `<label>${title}<input data-field="${key}" maxlength="${max}" value="${h(d[key])}"></label>`
   desk.innerHTML = `<div class="queue" aria-label="Heute">${data.today.map((n) => `<button class="ticket" data-id="${n}" aria-pressed="${id === n}"><b>${h(byID.get(n).word)}</b><span></span></button>`).join("")}</div>
@@ -693,15 +742,15 @@ function workshop() {
  <div class="sectionhead"><h2>Wort &amp; Form</h2><button class="secondary" id="suggest"></button></div>
  <div class="fields">${input("word", "Wort mit Artikel")}${input("ipa", "Lautschrift · IPA")}${input("type", "Wortart")}${input("form", "Plural oder Wendung")}<label class="clue">Frage<textarea rows="2" data-field="prompt" maxlength="400">${h(d.prompt)}</textarea></label>${input("answer", "Antwort")}</div>
  <div class="sectionhead"><h2>Satz &amp; Ton</h2><button id="play" class="secondary">${icon("sound")} Anhören</button></div>
- <div class="record"><select id="clip" aria-label="Beispiel mit Aufnahme"><option value="">${d.sound ? "Geladene Aufnahme" : "Aufnahme wählen"}</option>${choices.map((c) => `<option value="${c.audio}" ${c.audio === d.audio ? "selected" : ""}>${c.remote ? "↓ " : ""}${h(c.de)} · ${h(c.speaker)}</option>`).join("")}</select><select id="speed" aria-label="Tempo">${[0.6, 0.7, 0.8, 0.9, 1].map((s) => `<option value="${s}" ${s === d.speed ? "selected" : ""}>${s.toLocaleString("de-DE")}×</option>`).join("")}</select></div>
- <div class="sectionhead audiochoices"><button id="another" ${!choices.length || (choices.length === 1 && d.audio === choices[0].audio) ? "disabled" : ""}>↻ Andere Aufnahme (${choices.length})</button><button id="audiofilebtn">Ton laden</button><input id="audiofile" type="file" accept=".mp3,.ogg,.m4a,.wav" hidden></div>
- ${input("de", "Gesprochener Satz", 400)}
- <div id="recordingStatus" role="status">${soundName(d) ? "" : choices.length ? "Bitte eine Aufnahme wählen." : "Kein Treffer. Satz eingeben oder vorschlagen lassen, dann eine passende Aufnahme laden."}</div>
- ${d.sound && !d.credit.startsWith("Tatoeba · https://tatoeba.org/") ? `<details id="uploadSource"><summary>Quelle der Datei · optional</summary>${input("credit", "Quelle und Sprecher", 600)}</details>` : ""}
+ <div class="record"><select id="clip" aria-label="Aufnahme und Quelle"><option value="">${d.sound ? "Geladene Aufnahme" : "Aufnahme wählen"}</option>${options(choices, current)}</select><select id="speed" aria-label="Tempo">${[0.6, 0.7, 0.8, 0.9, 1].map((s) => `<option value="${s}" ${s === d.speed ? "selected" : ""}>${s.toLocaleString("de-DE")}×</option>`).join("")}</select></div>
+ <div class="sectionhead audiochoices"><button id="another" ${!choices.length || (choices.length === 1 && current === choices[0]) ? "disabled" : ""}>↻ Andere Aufnahme (${choices.length})</button><button id="pronounce" title="Wiktionary · W" ${pronunciation ? "" : "disabled hidden"} ${wordOnly(d) ? "disabled" : ""}>Nur Wort</button><button id="audiofilebtn">Ton laden</button><input id="audiofile" type="file" accept=".mp3,.ogg,.m4a,.wav" hidden></div>
+ ${input("de", wordOnly(d) ? "Beispielsatz · ohne Ton" : "Gesprochener Satz", 400)}
+ <div id="recordingStatus" role="status">${h(status)}</div>
+ ${d.sound && !d.recording && !d.credit.startsWith("Tatoeba · https://tatoeba.org/") ? `<details id="uploadSource"><summary>Quelle der Datei · optional</summary>${input("credit", "Quelle und Sprecher", 600)}</details>` : ""}
  <div class="masklabel">Lücke auswählen · Nach dem Hören</div><div id="blanks"></div><p id="gap"></p>
  ${input("extra", "Weiteres Beispiel ohne Ton · optional", 400)}
  <button class="secondary" id="sentence">✷ Nur Satz neu schreiben</button>
- <details><summary>Wie entstehen meine Karten?</summary><p>Wir suchen zuerst in Echo. Kurze, langsam gesprochene Sätze stehen vorn. ↓ lädt eine weitere menschliche Aufnahme von Tatoeba. Prüfe, ob sie zum Satz passt. Der Text wird zuerst entworfen und dann geprüft. Jedes Bild entsteht separat aus Wortbedeutung und Bildidee. Ein geänderter Satz lässt dein Bild unverändert. Prüfe Bedeutung, Grammatik und Aussprache.</p><p>✷ nutzt deinen OpenAI-Schlüssel oder den lokalen Codex. Es können Kosten entstehen. Die Stimme bleibt eine echte Aufnahme.</p></details>
+ <details><summary>Wie entstehen meine Karten?</summary><p>Wir suchen zuerst in Echo. Kurze, langsam gesprochene Sätze stehen vorn. Lokal findest du weitere Sätze von Tatoeba und Thorsten Voice. Prüfe Wortbedeutung und Schreibweise. „Nur Wort“ lädt eine Aussprache von Wikimedia Commons. Dazu kannst du den Beispielsatz frei ändern. Der Text wird zuerst entworfen und dann geprüft. Jedes Bild entsteht separat aus Wortbedeutung und Bildidee. Ein geänderter Satz lässt dein Bild unverändert. Prüfe Bedeutung, Grammatik und Aussprache.</p><p>✷ nutzt deinen OpenAI-Schlüssel oder den lokalen Codex. Es können Kosten entstehen. Die Stimme bleibt eine echte Aufnahme.</p></details>
  </section></div>
  <div class="finish"><button id="remove">Zurücklegen</button><span id="missing" role="status"></span><button class="secondary" id="sample">Vorschau</button><button id="mint" class="primary">Marke prägen ${icon("check")}</button></div>`
   $("#resume").onclick = prepare
@@ -725,15 +774,22 @@ function workshop() {
         const key = el.dataset.field
         d[key] = el.value
         if (key === "de") {
-          stop()
-          d.sound = ""
-          d.audio = 0
-          d.credit = ""
           d.hide = blanks(item, d.de)
-          $("#clip").value = ""
-          $("#another").disabled = !choices.length
-          $("#recordingStatus").textContent = "Satz geändert · Aufnahme neu zuordnen."
-          $("#uploadSource")?.remove()
+          if (
+            !wordOnly(d) &&
+            soundName(d) &&
+            !(d.recording && current && spokenWords(current.de) === spokenWords(d.de))
+          ) {
+            stop()
+            d.sound = ""
+            d.audio = 0
+            d.credit = ""
+            delete d.recording
+            $("#clip").value = ""
+            $("#another").disabled = !choices.length
+            $("#recordingStatus").textContent = "Satz geändert · Aufnahme neu zuordnen."
+            $("#uploadSource")?.remove()
+          }
           showGap(d)
         }
         updateMint(d)
@@ -760,10 +816,13 @@ function workshop() {
   }
   async function use(c) {
     const revision = ++paint
-    const example = d.extra || (!soundName(d) ? d.de : "")
+    const previous = soundName(d) && !wordOnly(d)
     if (c.remote) {
+      $("#clip").setAttribute("aria-busy", "true")
+      updateMint(d)
       $("#another").disabled = true
-      $("#recordingStatus").textContent = "Aufnahme wird geladen …"
+      $("#pronounce").disabled = true
+      $("#recordingStatus").textContent = providerName(c) + " · Aufnahme wird geladen …"
       const original = d.de
       try {
         const response = await fetch("./api/voice", {
@@ -771,23 +830,22 @@ function workshop() {
           headers: { "X-Wortpost": "1" },
           body: JSON.stringify({ number: c.audio }),
         })
+        if (revision !== paint) return
         if (!response.ok) throw Error()
-        const sound = await storeBlob(await response.blob(), "mp3")
-        if (revision !== paint || d.de !== original) return
+        const blob = await response.blob()
+        const ext = { "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/wav": "wav" }[blob.type]
+        const sound = await storeAudio(blob, ext)
+        if (revision !== paint) return
+        if (!c.wordOnly && d.de !== original) return render()
+        let attribution = credit(c)
+        if (c.wordOnly && previous && !d.extra && d.de) {
+          const textCredit = d.credit || (d.audio && credit(clips.get(d.audio)))
+          if (textCredit) attribution += " · Beispielsatz: " + textCredit
+        }
         d.sound = sound
         d.audio = 0
-        d.credit =
-          "Tatoeba · https://tatoeba.org/de/sentences/show/" +
-          c.audio +
-          " · " +
-          c.author +
-          " · https://creativecommons.org/licenses/by/2.0/fr/ · " +
-          c.speaker +
-          " · " +
-          c.audioId +
-          " · https://creativecommons.org/licenses/" +
-          (c.license.includes("NC") ? "by-nc" : "by") +
-          "/4.0/"
+        d.recording = String(c.audio)
+        d.credit = attribution
       } catch {
         if (revision === paint) {
           render()
@@ -799,24 +857,29 @@ function workshop() {
       d.audio = c.audio
       d.sound = ""
       d.credit = ""
+      delete d.recording
     }
-    d.de = c.de
-    d.extra = distinctExample(d.de, example)
-    d.hide = blanks(item, d.de)
+    if (!c.wordOnly) {
+      const example = d.extra || (!previous ? d.de : "")
+      d.de = c.de
+      d.extra = distinctExample(d.de, example)
+      d.hide = blanks(item, d.de)
+    } else if (previous && d.extra) {
+      d.de = d.extra
+      d.extra = ""
+      d.hide = blanks(item, d.de)
+    }
     render()
     play(d)
   }
   $("#clip").onchange = (e) => {
-    const c = clips.get(+e.target.value)
+    const c = recording(e.target.value)
     if (c) use(c)
     else render()
   }
+  $("#pronounce").onclick = () => use(pronunciation)
   $("#another").onclick = () =>
-    use(
-      choices[
-        (choices.findIndex((c) => c.audio === d.audio || (d.sound && c.de === d.de)) + 1) % choices.length
-      ],
-    )
+    use(choices[(choices.indexOf(recording(d.recording || d.audio)) + 1) % choices.length])
   $("#play").onclick = () => play(d)
   $("#attach").onclick = () => $("#picfile").click()
   $("#picfile").onchange = async (e) => {
@@ -842,14 +905,9 @@ function workshop() {
     if (!["wav", "mp3", "ogg", "m4a"].includes(ext) || blob.size > 12e6)
       return notice("MP3, WAV, OGG oder M4A bis 12 MB.")
     try {
-      const ctx = new AudioContext()
-      try {
-        await ctx.decodeAudioData(await blob.arrayBuffer())
-      } finally {
-        await ctx.close()
-      }
-      const key = await storeBlob(blob, ext)
+      const key = await storeAudio(blob, ext)
       if (text !== d.de || state(id) === "deck") return
+      delete d.recording
       d.sound = key
       d.audio = 0
       d.credit = ""
@@ -897,7 +955,8 @@ function openPreview(id, mode = 0, answer = false) {
     <div class="wp-solution">${h(d.answer)}</div>
     <div class="wp-ipa">${d.word === d.answer ? "" : h(d.word)} [${h(d.ipa)}]</div>
     <div class="wp-form">${d.type === "Nomen" ? "Plural · " : ""}${h(d.form)}</div>
-    <div class="wp-usage"><span class="wp-label">${audio ? "Zum Anhören" : "Beispiel · Ohne Ton"}</span><button id="replay" ${audio ? "" : "disabled"}>${audio ? icon("sound") : ""} ${h(d.de)}</button>
+    <div class="wp-usage"><span class="wp-label">${wordOnly(d) ? "Aussprache" : audio ? "Zum Anhören" : "Beispiel · Ohne Ton"}</span><button id="replay" ${audio ? "" : "disabled"}>${audio ? icon("sound") : ""} ${h(wordOnly(d) ? byID.get(id).key : d.de)}</button>
+     ${wordOnly(d) ? `<span class="wp-extra"><span class="wp-label">Beispiel · Ohne Ton</span>${h(d.de)}</span>` : ""}
      ${extra ? `<span class="wp-extra"><span class="wp-label">Weiteres Beispiel</span>${h(extra)}</span>` : ""}</div>`
      : mode
        ? `<button class="play" id="replay" aria-label="Erneut hören">${icon("sound")}</button><p id="hint" hidden></p>`
@@ -966,6 +1025,7 @@ function help() {
       ["Neuer Vorschlag", "N"],
       ["Nur Satz neu schreiben", "S"],
       ["Andere Aufnahme", "T"],
+      ["Nur Wort · Wiktionary", "W"],
       ["Abspielen", "R"],
       ["Vorschau", "V"],
       ["Antwort zeigen", "Leertaste"],
@@ -1055,6 +1115,7 @@ document.addEventListener("keydown", (e) => {
       n: "#suggest",
       s: "#sentence",
       t: "#another",
+      w: "#pronounce",
     }
     if (key[k]) $(key[k]).click()
     else if (k === "arrowright" || k === "arrowleft") {
