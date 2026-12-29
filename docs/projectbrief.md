@@ -6,7 +6,7 @@ Looped is an interactive web story about the patterns that shape a person’s ex
 
 The repository also hosts [Echo, a German pronunciation trainer](shadowing/README.md). GitHub Pages serves the browser app from `site/echo/`. The optional local server and tests live in `shadowing/`.
 
-[Wortpost](../wortpost/README.md) builds a growing German Anki deck from illustrated words and human recordings. The static app lives in `site/wortpost/`.
+[Wortpost](../wortpost/README.md) builds a growing German Anki deck from illustrated words and human recordings. The browser app lives in `site/wortpost/`. The loopback server in `wortpost/server.py` adds Codex drafting, Tatoeba lookups and modern Anki package recovery.
 
 ## Core Capabilities
 

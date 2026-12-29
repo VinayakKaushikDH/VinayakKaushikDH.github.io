@@ -7,7 +7,7 @@ Start with six meanings and twelve cards. Make one note per meaning. Reuse its p
 ## How to read the examples
 
 - **Sprechen** shows the generated picture and a short German prompt. Say the missing expression aloud. Keep the answer, IPA and audio hidden.
-- **Verstehen** plays a human recording with a replay button. The linked sentences below are the transcripts for the designer. Hide them and the picture until reveal. The listening task is to imagine the scene, point or gesture. Never require a translation.
+- **Verstehen** plays a human recording with a replay button. Default to 0.8×. Reveal a gap sentence when playback ends and hide it on replay. Keep the picture and complete sentence on the back. The listening task is to imagine the scene, point or gesture. Never require a translation.
 - **Auflösung** shows the answer in large type, then the picture, headword or expression with IPA, and one example with the target highlighted. Put one useful grammar detail below. Replay the word and sentence independently when both recordings exist. Show a shared clip only once.
 
 The picture descriptions are briefs for original artwork. The six [Echo recordings](../shadowing/library.md#credits-and-reuse) are candidates for the exact lines linked below. Check them by ear before approval. The IPA describes the linked dictionary form, which may differ from the form in the sentence.

@@ -30,7 +30,7 @@ See the [draft requirements](../specs/2026-12-27-anki-deck-builder-design.md) fo
 
 ### Vocabulary selection and recall
 
-- [Shiberu German frequency list](https://shiberu.app/german-frequency-list) — Ranked dictionary forms, corpus mix and CC BY-SA 4.0 terms for a candidate frequency source.
+- [Shiberu German frequency list](https://shiberu.app/german-frequency-list) — Wortpost uses the first 5,432 headwords from the [2026 TSV](https://shiberu.app/data/frequency/de-frequency-2026.tsv). The [source notes](https://shiberu.app/data/frequency/de-frequency-2026-README.txt) describe the corpus and [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) terms.
 - [DAFlex](https://cental.uclouvain.be/cefrlex/daflex/) — German reading frequencies by CEFR level. The [CEFRLex downloads](https://cental.uclouvain.be/cefrlex/download/) omit German.
 - [CEFR Companion Volume, vocabulary range](https://rm.coe.int/cefr-companion-volume-with-new-descriptors-2020/16809ea0d4#page=131) — B2 includes topic range and collocations. See also the [A1 vocabulary benchmarks](#a1-sentence-selection).
 - [Karpicke and Roediger, 2008](https://pubmed.ncbi.nlm.nih.gov/18276894/) — Repeated retrieval improved delayed recall of foreign vocabulary in their study.

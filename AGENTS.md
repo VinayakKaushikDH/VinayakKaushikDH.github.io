@@ -182,6 +182,9 @@ Run `/remember` to curate updates at the end of a session.
 
 ## Known Preferences
 
+- Keep Wortpost’s 5,432 ranked words visible from day one. Color the letters themselves as stamps accumulate. Keep the map free of checkboxes and tiles. Selection and ignoring belong in the catalog, generation belongs in today’s workshop.
+- Keep Wortpost cards in German. Use original illustrations and human recordings. Reveal a gap sentence at the end of playback and keep text and audio practice in separate subdecks.
+
 - For the [German Anki builder](docs/specs/2026-12-27-anki-deck-builder-design.md), generate our own pictures and source existing human recordings. Never synthesize the audio. Include IPA, a usage example and relevant forms on every German-only card.
 - For the German trainer, start with [the shadowing research](docs/shadowing/README.md). Keep project notes in `docs/shadowing/` and update [the progress log](docs/shadowing/progress.md) each session that touches the trainer.
 - Keep Echo independent of the Codex CLI. Compare plays both voices together. Keep separate solo shortcuts and favor the learner in the mix. Match every take to the reference length. Give the learner a specific passage to replay and practice.

@@ -1,12 +1,12 @@
 # German Anki deck builder
 
-**Draft requirements · 27 December 2026 · Website project 03**
+**Requirements · revised 29 December 2026 · Website project 03**
 
 I want to choose a few useful German words, make cards I understand without translating, and import the same growing deck into Anki every day. If I stop halfway through, I want to pick up at the exact word I left.
 
 ## What we have decided
 
-- Start with a frequency list suited to a beginner and build toward B2.
+- Offer all 5,432 frequency-ranked headwords at once. Treat B2 coverage as a separate question.
 - Make it easy to see what is left, what I ignored and what I added.
 - Let me search and choose today's words first. Then help me make cards one word at a time.
 - Generate our own pictures for the exact meaning being learned. Keep the deck entirely in German.
@@ -14,7 +14,7 @@ I want to choose a few useful German words, make cards I understand without tran
 - Make the whole workflow usable from the keyboard, including image direction, corrections, recovery and export.
 - Keep one growing deck. Anki handles study, scheduling and review history.
 
-The rest of this document proposes how that should work. The sample cards, shortcuts, sources and export format are open for discussion.
+The [local builder guide](../../wortpost/README.md) records current behavior. Additional review and editing features below are design goals.
 
 ## What makes a good card?
 
@@ -22,12 +22,12 @@ The rest of this document proposes how that should work. The sample cards, short
 
 ### One meaning, two ways to recall it
 
-Create one Anki note per meaning. By default it produces two sibling cards, **Sprechen** and **Verstehen**. Approve the material once. Each direction has its own review history. Five new meanings create ten cards. Show that cost before approval and let me choose just one direction for a particular meaning.
+Create one Anki note per meaning. By default it produces two sibling cards, **Sprechen** and **Verstehen**. Approve the material once. Each direction has its own review history. Five new meanings create ten cards. Practice either direction independently through the Text and Audio subdecks.
 
 | Card          | Before reveal                                                                                            | What earns a pass                                                                          |
 | ------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | **Sprechen**  | Show a picture of a single key. Ask _Was ist das? Mit Artikel._ Keep the audio, spelling and IPA hidden. | Say _der Schlüssel_ aloud. A wrong article needs another try.                              |
-| **Verstehen** | Play _Schlüssel_ with a replay control. Hide the picture, spelling and IPA.                              | Picture the right object or point to it before the reveal. No translation or article test. |
+| **Verstehen** | Play the sentence at 0.8×. When it ends show _Hier ist mein ____._ Hide the clue on replay.              | Picture the right object or point to it before the reveal. No translation or article test. |
 
 Both answers show the same material. Put the expression and picture first, with pronunciation and usage beneath. Let me replay each available recording separately.
 
@@ -70,11 +70,11 @@ Reject a prompt like _Ich trinke ___._ Water, coffee and tea all fit. Even a pic
 
 ### 1. Wörter auswählen
 
-Open on **Offen**, initially A1, most frequent first. Put search above a compact list. Each row shows the headword, a short sense cue, part of speech, level, frequency rank and status. Show a persistent **Heute** list beside it with the chosen words in order. On narrow screens keep its count and a single way to open it in reach.
+Start a new deck or restore a Wortpost package when this browser has no history. Otherwise resume the saved session. Show the full catalog as a flowing wall of individual words. Color each word by state. Support hover details, zoom, scrolling, rank jumps and a replay of stamps earned over time. Offer a compact list with the same search and filters.
 
-Search by headword, phrase or known inflected form. Rank exact spellings first. Support _Schluessel_ and _Schlüssel_, _Strasse_ and _Straße_, _ging_ and _gehen_. Preserve spelling and case in the results. Combine level, topic, part of speech, rank range and status filters. Explain empty results and offer to clear filters or reveal matches already in the deck.
+Search across ranks and states. Accept _Schluessel_ and _Schlüssel_. Keep selection across searches. Each word has two actions. Select adds it to **Heute**. Ignore removes it from the queue and moves it to the end of the results. Both actions are reversible.
 
-Select across searches without losing earlier choices. Reorder or remove items before or during a session. No daily quota. Starting **Heute** opens the first unfinished item. Returning to the list restores the query, filters, scroll position and active row.
+Open **Heute** to draft selected words only. Keep the queue across the top and open the active draft on return.
 
 ### 2. Karten erstellen
 
@@ -107,32 +107,19 @@ Describe the subject, action, setting and the detail that distinguishes this mea
 
 ### 3. Stapel exportieren
 
-Show the total approved words, notes and cards, plus additions and changes since the last successful export. Offer one primary action, **Deutsch.apkg herunterladen**. Include all approved content every time, even if yesterday's download was skipped. Allow another download with no changes.
+Export one cumulative **Wortpost.apkg**. Each stamp adds a speaking card in **Text** and a listening card in **Audio**. A single **Fortschritt** card shows totals and dated decisions. It carries a restorable snapshot of the queue, drafts, ignored words, minted stamps and media. Keep Anki study history separate.
 
 ## Keyboard behavior
 
-| Context                       | Proposed bindings                                                                                                                                                                     |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Everywhere outside text entry | Hold `?` for hints on the controls. Release to hide. `Esc` backs out one level. `Tab` and `Shift+Tab` reach every control. `Enter` activates it.                                      |
-| Word list                     | `/` searches. `↓` moves from search into results. `↑` and `↓` move the cursor. `Space` toggles selection and advances. `F` opens filters. `I` ignores or restores. `Z` undoes.        |
-| Today                         | `H` opens the queue. `Shift+↑/↓` reorders. `Space` removes. `Enter` on a word resumes there.                                                                                          |
-| Draft                         | `E` edits text. `T` finds audio. `B` opens the picture editor. `V` previews. `S` defers. `I` ignores an open item.                                                                    |
-| Audio                         | `1/2` selects word or sentence. `↑/↓` moves through candidates. `Space` plays or stops. `Enter` accepts. `S` defers.                                                                  |
-| Picture editor                | `E` edits the scene. `G` requests a new picture. `←/→` compares versions. `Enter` chooses the current one.                                                                            |
-| Preview                       | `←/→` switches directions. `R` replays the audible cue. `Space` reveals. `1/2` replays word or sentence after reveal. `A` approves after review and advances. `E` returns to editing. |
-| Output                        | `X` opens export, backup and restore. `Enter` activates the focused choice. Preview the impact before restoring.                                                                      |
-
-Keep a visible focus ring and distinguish focus from selection. Announce count changes, saves and failures to assistive technology. Keep the next row under the cursor after ignoring a word. Return focus to the opener when a panel closes. Loading, image completion and autosave must never steal focus or move the controls.
-
-In text fields, typing, spaces, punctuation, undo and cursor keys work normally. Save work as I type. Keep shortcuts local to the active panel, disable single-letter shortcuts on request and ignore key repeat for approval, generation and export. Provide visible controls for touch and a persistent help view.
+Follow the [keyboard guide](../../wortpost/README.md#keyboard). Keep focus visible, separate from selection and reachable by Tab. Hold **?** for shortcuts. Avoid moving focus on asynchronous completion.
 
 ## Building the word list
 
-Start with everyday A1 situations such as introducing yourself, shopping, transport, meals and appointments. Extend the same catalog through A2, B1 and B2. Keep higher levels searchable from day one wherever data exists.
+Use ranks 1–5,432 of the 2026 Shiberu list. Audit everyday A1 situations such as shopping, transport and appointments.
 
 | Question                   | Proposed evidence                                                                                               | How to use it                                                                                                                                                                              |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| How frequent is this word? | [Shiberu German frequency list](https://shiberu.app/german-frequency-list)                                      | Evaluate its 80,000 ranked dictionary forms from mixed sources. Keep the original rank and attribution. Check errors and share-alike terms before publishing a derived list.               |
+| How frequent is this word? | [Shiberu German frequency list](https://shiberu.app/german-frequency-list)                                      | Preserve spelling, rank, attribution and the CC BY-SA 4.0 license.                                                                                                                         |
 | When might I meet it?      | [DAFlex](https://cental.uclouvain.be/cefrlex/daflex/)                                                           | Compare frequencies in learner reading material by level. Its [download page](https://cental.uclouvain.be/cefrlex/download/) omits German. Verify access and reuse before depending on it. |
 | What did we miss?          | [Goethe Start Deutsch 1](https://www.goethe.de/pro/relaunch/prf/de/A1_SD1_Wortliste_02.pdf)                     | Audit the first release against the roughly 650 words and everyday themes. Document gaps and exclusions. Write our own examples.                                                           |
 | What does B2 mean here?    | [CEFR vocabulary range](https://rm.coe.int/cefr-companion-volume-with-new-descriptors-2020/16809ea0d4#page=131) | Check coverage of general topics, useful combinations and the learner's own interests. A rank cutoff cannot establish proficiency.                                                         |
@@ -143,23 +130,15 @@ Before releasing a level, record source versions, reuse terms, inclusion rules, 
 
 ## What the builder remembers
 
-Track each **meaning** independently under a stable headword. An inflection points to the same entry. Two meanings of _Bank_ can have different states. Show partial coverage on the headword and label counts by unit.
+Store choices, drafts, the active word and map position locally. Store media in IndexedDB. A fresh deck starts with every word open. Keep ignored words visible at the end. **Zurücklegen** removes a word from today and keeps its draft. Midnight never discards work.
 
-| Status    | Meaning                                   | How it changes                                                                                                             |
-| --------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Offen     | No approved card for this meaning         | Selecting, drafting and deferring leave it open.                                                                           |
-| Ignoriert | Hidden from ordinary selection            | Ignore removes it from today. Undo or restore makes it available again.                                                    |
-| Im Stapel | At least one approved card in the builder | Reopen to revise it or deliberately add a different exercise. Keep the approved version until its replacement is approved. |
-
-**Heute** is a queue. **Später** removes an item from today's queue and keeps its draft. Midnight never discards work. Repeating a selection cannot duplicate it. Ignoring an item must never delete an approved card.
-
-Save decisions, queue order, cursor, drafts, chosen pictures, recordings, credits, approvals and export history across reloads. Propose private browser storage with a downloadable backup including media and stable IDs. Explain the risk of clearing browser data. Warn about storage failures before claiming a save. Validate backups before replacing anything. Keep personal decks out of the public repository.
+Warn about storage failures. Validate backups and confirm replacement of existing progress. Keep personal decks out of the public repository.
 
 ## One deck across imports
 
 An Anki note holds the data from which Anki creates cards. Keep stable deck, note type, field, template and note identities across edits, catalog updates, browser restores and exports. Give a genuinely new exercise its own identity. Keep modification times unchanged for unchanged content.
 
-- Bundle approved pictures and audio once per file so both directions work offline. Give changed media a new filename and update the existing note. Exclude unused alternatives and drafts. Report missing media by word before export.
+- Bundle approved pictures and audio once per file so both directions work offline. Give changed media a new filename and update the existing note. Reference unfinished media on the progress note and exclude unused alternatives. Report missing media by word before export.
 - Export without review history or scheduling. Target Anki Desktop first. Document the tested version and import settings. [Anki's package importer](https://docs.ankiweb.net/manual/importing/packaged-decks) considers note age, note type and user settings when updating. Keep the template stable and explain that editing the same content in Anki can cause conflicts.
 - Distinguish approved, included in a successful export and manually confirmed as imported. The builder cannot observe an external import or later deletion. A failed export must leave all changes pending.
 - Leave two-way sync, deletion from Anki, automatic grading, shared accounts and separate daily decks outside the first release.
@@ -172,11 +151,11 @@ An Anki note holds the data from which Anki creates cards. Keep stable deck, not
 4. **Picture failure.** Retry a failed generation, move to another word and return. Confirm that the right draft gets the result, earlier choices survive and unapproved artwork stays out of the package.
 5. **Beginner review.** Try the six pairs at phone size with no editor visible. Say what each asks for and check the answer without English. Revise any confusing cue. Inspect all exported fields and pictures for English and answer leaks.
 6. **Recordings.** Test word only, sentence only, both and neither. Check that missing audio keeps the draft pending. Edit a sentence and verify that the old clip cannot play against the new text. Confirm no speech plays before revealing a production answer. Listen to both directions offline and check credits.
-7. **Real Anki import.** In a test profile, import three paired notes, study one card and record its due date, interval and review history. Import the same file twice. Then add two notes, replace one picture and correct one sentence. Import again. Expect one deck, five notes, ten cards, the revised content, working offline pictures and recordings and unchanged study progress. Repeat after restoring the builder backup.
+7. **Real Anki import.** In a test profile, import three paired notes, study one card and record its due date, interval and review history. Import the same file twice. Then add two notes, replace one picture and correct one sentence. Import again. Expect one parent deck, five study notes, ten learning cards, one progress card, the revised content, working offline pictures and recordings and unchanged study progress. Repeat after restoring the builder backup.
 
 ## Decisions for the first trial
 
 - Try the six sample meanings in both directions. Does listening reveal any words I can say but fail to recognize? Does the extra practice justify the review time?
 - Compare a bare word with a short sentence as a listening cue. Record how often we find usable human audio for each.
 - Which picture style makes the meaning clearest at small sizes? Compare a plain illustration and a realistic everyday scene using the same words.
-- Which generation service can handle German text and images privately at an acceptable cost? Decide before implementation. Confirm the target Anki client and whether the learner already has a deck to preserve.
+- Try local Codex drafting and original illustrations. Check the listening cue on the learner’s Anki client.

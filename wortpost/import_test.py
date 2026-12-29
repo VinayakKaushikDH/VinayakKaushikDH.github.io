@@ -1,32 +1,48 @@
-import os
+"""Check actual Anki imports, scheduling, rendered questions and a modern re-export."""
+
 import sys
 import tempfile
-from anki.collection import Collection, ImportAnkiPackageRequest, ImportAnkiPackageOptions
+from pathlib import Path
+from anki.collection import Collection, ImportAnkiPackageRequest, ImportAnkiPackageOptions, ExportAnkiPackageOptions
+
+folder = Path(sys.argv[1]).resolve()
 
 with tempfile.TemporaryDirectory() as d:
     c = Collection(d + "/collection.anki2")
     first = None
-    for n in [1, 1, 16, 16]:
+    for name, n in [("small", 1), ("small", 1), ("full", 2), ("full", 2)]:
         c.import_anki_package(
-            ImportAnkiPackageRequest(
-                package_path=os.path.join(sys.argv[1], f"wp{n}.apkg"), options=ImportAnkiPackageOptions()
-            )
+            ImportAnkiPackageRequest(package_path=str(folder / (name + ".apkg")), options=ImportAnkiPackageOptions())
         )
-        ids = c.find_cards("deck:Wortpost")
-        print(n, len(ids), len(c.find_notes("deck:Wortpost")), len(os.listdir(c.media.dir())))
-        assert len(ids) == n * 2
-        assert len(os.listdir(c.media.dir())) == n * 2
-        assert len(c.find_notes("deck:Wortpost")) == n
-        for cid in ids:
-            card = c.get_card(cid)
-            if card.ord == 1:
-                assert len(card.question_av_tags()) == 1
-                assert "<img" not in card.question()
-            else:
-                assert not card.question_av_tags() and "<img" in card.question()
+        assert len(c.find_cards("deck:Wortpost")) == n * 2 + 1
+        assert len(c.find_notes("deck:Wortpost")) == n + 1
+        for deck in ["Text", "Audio"]:
+            ids = c.find_cards("deck:Wortpost::" + deck)
+            assert len(ids) == n
+            for cid in ids:
+                card = c.get_card(cid)
+                question = card.question()
+                assert "<img" in card.answer() and "<audio" in card.answer()
+                if deck == "Audio":
+                    assert card.ord == 1 and "<img" not in question
+                    assert 'data-speed="0.8"' in question
+                    assert "onended" in question and "_____" in question and 'hidden id="luecke"' in question
+                else:
+                    assert card.ord == 0 and "<img" in question and "<audio" not in question
+        (status,) = c.find_cards("deck:Wortpost::Fortschritt")
+        note = c.get_card(status).note()
+        assert note.guid == "WPStatus02" and note["Archiv"].startswith("WP2.")
+        assert f"{n} geprägt" in note["Stand"], note["Stand"]
+        assert "ignoriert" in note["Verlauf"]
+        check = c.media.check()
+        assert not check.missing and not check.unused
         if first is None:
             first = ids[0]
             c.sched.set_due_date([first], "12")
             due = c.get_card(first).due
         assert c.get_card(first).due == due
+    c.export_anki_package(
+        out_path=str(folder / "reexport.apkg"), options=ExportAnkiPackageOptions(with_media=True), limit=None
+    )
     c.close()
+    print("Anki repeat imports, subdecks, progress, media, scheduling and re-export passed")

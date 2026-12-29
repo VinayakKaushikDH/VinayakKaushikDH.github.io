@@ -24,4 +24,6 @@ Keep non-sentence practice items in a separate catalog from `a1.tsv`. Their audi
 
 ## Wortpost
 
-In `site/wortpost/words.js`, array positions identify artwork, saved decisions and exported notes. Append entries and sort a copy for display. Reordering the source would attach existing progress to different words. Keep the two Anki template positions stable as well.
+Freeze the 2026 order in `site/wortpost/frequency.txt`. Starter entries retain their `words.js` IDs, other IDs equal 100000 plus rank and the legacy greeting stays unranked.
+
+Keep Anki GUIDs and template positions stable. The `WPStatus02` note stores the builder snapshot and references media for unfinished drafts so Anki retains those files on re-export.

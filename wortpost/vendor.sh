@@ -5,7 +5,7 @@ dest="$PWD/site/wortpost"
 tmp=$(mktemp -d)
 cd "$tmp"
 npm install --ignore-scripts --no-audit --no-fund sql.js@1.13.0 fflate@0.8.2 esbuild@0.25.12 terser@5.44.1
-echo 'export {default as sqlite} from "sql.js";export {zipSync,gunzipSync} from "fflate"' > index.js
+echo 'export {default as sqlite} from "sql.js";export {zipSync,gunzipSync,unzipSync} from "fflate"' > index.js
 node_modules/.bin/esbuild index.js --bundle --platform=browser --format=esm --minify --external:fs --external:path --external:crypto --outfile=bundle.mjs
 node_modules/.bin/terser bundle.mjs --module --compress hoist_vars=true --mangle --output "$dest/export-libs.mjs"
 printf '\n' >> "$dest/export-libs.mjs"

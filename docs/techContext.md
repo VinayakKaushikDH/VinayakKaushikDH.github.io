@@ -88,4 +88,4 @@ pre-commit run --all-files
 
 ## Wortpost
 
-[Wortpost checks and rebuilds](../wortpost/README.md) cover browser navigation and headless Anki imports. The export library and empty database ship with the static site. Regenerate them only when their inputs change.
+[Wortpost checks and rebuilds](../wortpost/README.md) cover browser navigation and headless Anki imports. Use `127.0.0.1:8055` consistently for local work. Changing host or port changes browser storage.

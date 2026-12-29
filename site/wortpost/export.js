@@ -1,66 +1,223 @@
-import { sqlite, gunzipSync, zipSync } from "./export-libs.mjs"
-
-async function bytes(url) {
-  const res = await fetch(url)
-  if (!res.ok) throw Error(url)
-  return new Uint8Array(await res.arrayBuffer())
+import { sqlite, gunzipSync, zipSync, unzipSync } from "./export-libs.mjs"
+import { byID, clips, source, escape as html, gap, legacy, steps, draft, catalog } from "./catalog.js"
+import { isLocal, file, storeBlob, soundName } from "./media.js"
+const version = 1798500000
+const encoder = new TextEncoder()
+const decoder = new TextDecoder()
+const bytes = async (name) => new Uint8Array(await (await file(name)).arrayBuffer())
+const database = async (data) => {
+  const SQL = await sqlite({ wasmBinary: gunzipSync(await bytes("sqlite.gz")) })
+  return new SQL.Database(data)
 }
-
-// The template contains only the deck and the two card types. Stable IDs are
-// independent of selection order. Bump the revision only when content changes.
-const revision = 1798400000
-export async function makeDeck(words, credit) {
-  const sql = await sqlite({ wasmBinary: gunzipSync(await bytes("sqlite.gz")) })
-  const db = new sql.Database(gunzipSync(await bytes("template.gz")))
-  const files = {},
-    media = {}
+function pack(obj) {
+  const bytes = encoder.encode(JSON.stringify(obj))
+  let bin = ""
+  for (let i = 0; i < bytes.length; i += 16000) bin += String.fromCharCode(...bytes.subarray(i, i + 16000))
+  return "WP2." + btoa(bin)
+}
+export async function makeDeck(state) {
+  const db = await database(gunzipSync(await bytes("template.gz")))
+  const media = {},
+    files = {},
+    stored = new Map()
+  async function add(key) {
+    if (stored.has(key)) return stored.get(key)
+    const name = isLocal(key) ? key : "wortpost-" + key.split("/").pop().replace(".webp", "-1.webp")
+    const number = String(stored.size)
+    files[number] = await bytes(key)
+    media[number] = name
+    stored.set(key, name)
+    return name
+  }
+  function note(id, guid, model, modified, fields, tags) {
+    db.run("INSERT INTO notes VALUES(?,?,?,?,-1,?,?,?,0,0,'')", [
+      id,
+      guid,
+      model,
+      modified,
+      tags,
+      fields.join("\x1f"),
+      fields[0],
+    ])
+  }
+  function card(id, ord, did, modified, due, suspended = false) {
+    db.run("INSERT INTO cards VALUES(?,?,?,?,?,-1,0,?,?,0,0,0,0,0,0,0,0,'')", [
+      id + 1 + ord,
+      id,
+      did,
+      ord,
+      modified,
+      suspended ? -1 : 0,
+      due,
+    ])
+  }
   try {
-    for (const [index, w] of words.entries()) {
-      if (!w.de) throw Error("Satz fehlt")
-      const image = "wortpost-" + w.id + "-1.webp",
-        sound = "wortpost-" + w.audio + ".mp3"
-      for (const [url, name] of [
-        [w.image, image],
-        [w.src, sound],
-      ]) {
-        const number = Object.keys(media).length
-        files[number] = await bytes(url)
-        media[number] = name
-      }
+    for (const [index, id] of state.deck.entries()) {
+      const d = state.drafts[id]
+      if (!d.image || !soundName(d) || !d.de || !d.hide.length) throw Error("Unvollständig · " + d.word)
+      const image = await add(d.image),
+        audio = await add(soundName(d))
       const fields = [
-        w.word,
-        w.prompt,
-        w.answer,
+        html(d.word),
+        html(d.prompt),
+        html(d.answer),
         '<img src="' + image + '">',
-        (w.word === w.answer ? "" : w.word + " ") + "[" + w.ipa + "]",
-        w.de,
-        "[sound:" + sound + "]",
-        (w.type === "Nomen" ? "Plural · " : "") + w.form,
-        credit(w),
+        (d.word === d.answer ? "" : html(d.word) + " ") + "[" + html(d.ipa) + "]",
+        html(d.de) + (d.extra ? "<br>" + html(d.extra) : ""),
+        `<audio controls id="aufnahme" data-speed="${d.speed}" src="${audio}"></audio><p hidden id="luecke">${html(gap(d))}</p>`,
+        html((d.type === "Nomen" ? "Plural · " : "") + d.form),
+        d.sound ? html(d.credit) : source(clips.get(d.audio)),
       ]
-      const note = 1798400000000 + 3 * w.id
-      db.run("INSERT INTO notes VALUES(?,?,1841508454,?,-1,?,?,?,0,0,?)", [
-        note,
-        "Wortpost" + String(w.id).padStart(2, "0"),
-        revision,
-        " A1 " + w.type + " ",
-        fields.join("\x1f"),
-        w.word,
-        "",
-      ])
-      for (const ord of [0, 1]) {
-        db.run("INSERT INTO cards VALUES(?,?,1841508453,?,?,-1,0,0,?,0,0,0,0,0,0,0,0,'')", [
-          note + 1 + ord,
-          note,
-          ord,
-          revision,
-          index + 1,
-        ])
+      const nid = 1798400000000 + 3 * id,
+        modified = d.modified || version
+      note(nid, "Wortpost" + String(id).padStart(2, "0"), 1841508454, modified, fields, " Wortpost ")
+      for (const ord of [0, 1]) card(nid, ord, 1841508455 + ord, modified, index + 1)
+    }
+    // Anki must see references for media that currently only belong to drafts.
+    const refs = new Set()
+    for (const d of Object.values(state.drafts)) {
+      for (const key of [d.image, d.sound].filter(isLocal)) {
+        const name = await add(key)
+        refs.add(key === d.image ? '<img src="' + name + '">' : "[sound:" + name + "]")
       }
     }
+    const time = state.exported || Math.floor(Date.now() / 1000)
+    const summary = `<h2>Wortpost · Fortschritt</h2>${state.deck.length} geprägt · ${state.today.length} für heute · ${state.ignored.length} ignoriert · ${catalog.length - [...state.deck, ...state.ignored, ...state.today].filter((id) => byID.get(id).rank).length} offen`
+    const log = state.history
+      .slice()
+      .reverse()
+      .map(
+        ([at, id, action]) =>
+          new Date(at).toLocaleDateString("de-DE") + " · " + html(byID.get(id).word) + " · " + html(action),
+      )
+    note(
+      1798399999990,
+      "WPStatus02",
+      1841508458,
+      time,
+      [summary, log.join("<br>") || "Noch keine Einträge", pack(state), [...refs].join("")],
+      " Fortschritt ",
+    )
+    card(1798399999990, 0, 1841508457, time, 1, true)
     files["collection.anki2"] = db.export()
-    files.media = new TextEncoder().encode(JSON.stringify(media))
+    files.media = encoder.encode(JSON.stringify(media))
     return new Blob([zipSync(files, { level: 0 })], { type: "application/octet-stream" })
+  } finally {
+    db.close()
+  }
+}
+
+const invalid = () => {
+  throw Error("Keine gültige Wortpost-Sicherung.")
+}
+export function validate(state) {
+  if (!state || state.version !== 2 || !state.drafts || !Array.isArray(state.history)) invalid()
+  const keys = ["deck", "ignored", "today"]
+  for (const key of keys) if (!Array.isArray(state[key])) invalid()
+  const ids = keys.flatMap((k) => state[k])
+  if (new Set(ids).size !== ids.length || ids.some((id) => !byID.has(id))) invalid()
+  for (const row of state.history)
+    if (!Array.isArray(row) || !Number.isFinite(row[0]) || !byID.has(row[1]) || !steps.includes(row[2]))
+      invalid()
+  for (const [id, d] of Object.entries(state.drafts)) {
+    const item = byID.get(+id)
+    if (!item || String(item.id) !== id || !d || !Array.isArray(d.hide) || !d.hide.every(Number.isInteger))
+      invalid()
+    for (const [key, value] of Object.entries(draft(item))) if (typeof d[key] !== typeof value) invalid()
+    if (
+      ![0.6, 0.7, 0.8, 0.9, 1].includes(d.speed) ||
+      (d.audio && (!clips.has(d.audio) || clips.get(d.audio).de !== d.de))
+    )
+      invalid()
+    if (d.image && d.image !== item.image && !(isLocal(d.image) && d.image.endsWith(".webp"))) invalid()
+    if (d.sound && (!isLocal(d.sound) || d.sound.endsWith(".webp"))) invalid()
+    if (d.modified != null && !Number.isSafeInteger(d.modified)) invalid()
+  }
+  if (state.deck.some((id) => !state.drafts[id]?.image || !soundName(state.drafts[id]))) invalid()
+  if (
+    !["all", "today", "deck"].includes(state.tab) ||
+    !["list", "map"].includes(state.view) ||
+    !Number.isSafeInteger(state.page) ||
+    state.page < 0 ||
+    typeof state.query !== "string"
+  )
+    invalid()
+  if (state.exported != null && !Number.isSafeInteger(state.exported)) invalid()
+  if (
+    state.map != null &&
+    (!Number.isFinite(state.map.size) ||
+      state.map.size < 12 ||
+      state.map.size > 50 ||
+      (state.map.top != null && !Number.isFinite(state.map.top)))
+  )
+    invalid()
+  if (
+    !["0", "500", "2000", "5000"].includes(state.range) ||
+    !["alle", "open", "today", "ignored", "deck", "audio", "starter"].includes(state.filter)
+  )
+    invalid()
+  if (!state.today.includes(state.active)) state.active = state.today[0] ?? null
+  return state
+}
+export async function restore(apkg) {
+  if (apkg.size > 512 * 1024 * 1024) throw Error("Maximal 512 MB pro Stapel.")
+  let total = 0
+  const archive = unzipSync(new Uint8Array(await apkg.arrayBuffer()), {
+    filter: (entry) => {
+      total += entry.originalSize
+      if (total > 768 * 1024 * 1024) invalid()
+      return /^(collection\.anki(2|21|21b)|media|\d+)$/.test(entry.name)
+    },
+  })
+  let data = archive["collection.anki21"] || archive["collection.anki2"]
+  if (archive["collection.anki21b"]) {
+    const response = await fetch("./api/unpack", {
+      method: "POST",
+      headers: { "X-Wortpost": "1" },
+      body: apkg,
+    })
+    if (!response.ok) throw Error("Modernes Anki-Paket benötigt den lokalen Wortpost-Server.")
+    return restore(await response.blob())
+  }
+  if (!data) invalid()
+  const db = await database(data)
+  try {
+    db.run("PRAGMA trusted_schema = OFF; PRAGMA query_only = ON")
+    const rows = db.exec(
+      "SELECT guid,flds FROM notes WHERE guid LIKE 'Wortpost%' OR guid='WPStatus02' ORDER BY id",
+    )[0]?.values
+    if (!rows) invalid()
+    const backup = rows.find(([key]) => key === "WPStatus02")
+    if (!backup) {
+      const ids = rows.map(([guid]) => (/^Wortpost\d{2}$/.test(guid) ? Number(guid.slice(8)) : -1))
+      return { state: validate(legacy({ deck: ids })), old: true }
+    }
+    const payload = backup[1].split("\x1f")[2]
+    if (!payload?.startsWith("WP2.")) invalid()
+    const state = validate(
+      JSON.parse(decoder.decode(Uint8Array.from(atob(payload.slice(4)), (x) => x.charCodeAt(0)))),
+    )
+    const names = new Map(Object.entries(JSON.parse(decoder.decode(archive.media))).map(([k, v]) => [v, k]))
+    const replaced = new Map()
+    for (const d of Object.values(state.drafts)) {
+      for (const field of ["image", "sound"]) {
+        const key = d[field]
+        if (!isLocal(key)) continue
+        const bytes = archive[names.get(key)]
+        if (!bytes) throw Error("Datei fehlt · " + d.word)
+        const ext = key.split(".").pop()
+        const type = {
+          webp: "image/webp",
+          wav: "audio/wav",
+          mp3: "audio/mpeg",
+          m4a: "audio/mp4",
+          ogg: "audio/ogg",
+        }[ext]
+        if (!replaced.has(key)) replaced.set(key, await storeBlob(new Blob([bytes], { type }), ext))
+        d[field] = replaced.get(key)
+      }
+    }
+    return { state, old: false }
   } finally {
     db.close()
   }

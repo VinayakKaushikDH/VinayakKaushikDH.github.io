@@ -8,11 +8,11 @@
 - [x] `/remember` skill installed
 - [x] Pre-commit hooks configured
 - [x] Initial web app direction set: static HTML, CSS, and JavaScript
-- [x] Built Wortpost and checked repeat imports of 16 notes and 32 cards with Anki’s Python library.
+- [x] Built the Wortpost word wall, stamp workshop and portable progress card. Checked repeat imports and scheduling with Anki 26.11.
 
 ## In Progress
 
-Wortpost still needs a frequency catalog beyond the starter set and tools for editing, finding recordings and generating pictures.
+Wortpost’s local workflow awaits a trial with the learner’s own cards.
 
 ## Known Issues
 
