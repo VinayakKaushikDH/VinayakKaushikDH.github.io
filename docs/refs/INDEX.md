@@ -38,6 +38,7 @@ See the [draft requirements](../specs/2026-12-27-anki-deck-builder-design.md) fo
 
 ### Card pronunciation and recorded examples
 
+- [Human recordings for Wortpost’s 5,432 words](2026-12-29-wortpost-recording-coverage.md) — Measured overlap across Thorsten Voice, Tatoeba and Commons, with separate counts for sentences and word pronunciations.
 - [Schlüssel in German Wiktionary](https://de.wiktionary.org/wiki/Schl%C3%BCssel) — Check IPA, inflection and the link to the [word recording by Jeuwre](https://commons.wikimedia.org/wiki/File:De-Schl%C3%BCssel.ogg) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - [aufstehen](https://de.wiktionary.org/wiki/aufstehen), [kalt](https://de.wiktionary.org/wiki/kalt), [gestern](https://de.wiktionary.org/wiki/gestern), [auf](https://de.wiktionary.org/wiki/auf) and [guten Abend](https://de.wiktionary.org/wiki/guten_Abend) — German Wiktionary gives the dictionary pronunciations used in the [six card designs](../specs/2026-12-27-german-cards-design.md).
 - [German Lingua Libre recordings](https://commons.wikimedia.org/wiki/Category:Lingua_Libre_pronunciation-deu) — Search for other speakers and check each file's credits before reuse.
@@ -45,6 +46,7 @@ See the [draft requirements](../specs/2026-12-27-anki-deck-builder-design.md) fo
 
 ### Wortpost artwork
 
+- [OpenAI image generation tool](https://developers.openai.com/api/docs/guides/tools-image-generation) — Distinguishes the model that calls the tool from the model that renders a picture.
 - Three stamp sheets supplied by the learner on 27 December 2026 at 22.00.41, 22.00.53 and 22.01.14 — Cream perforations on green, blue engraved waves and a mixed album of illustrative and typographic stamps inspired the [collection](../../site/wortpost/index.html). The source screenshots were temporary and remain private.
 
 ### Anki interoperability
@@ -197,7 +199,7 @@ Collected 25 December 2026. Start with the [research map](../shadowing/README.md
 - [German phoneme models](https://huggingface.co/SergejKurt/german-phoneme-models) — The model repository did not document validation results.
 - [Marburg Pronunciation Matters](https://www.uni-marburg.de/de/fb09/igs/arbeitsgruppen/dafz/forschung/forschungsprojekte/pronunciation-matters) — German learner corpus project to follow for evaluation.
 
-### Codex and the local server
+## Codex and the local servers
 
 - [Codex CLI reference](https://developers.openai.com/codex/cli/reference) — Prompt inputs and local provider options.
 - [The Codex agent loop](https://openai.com/index/unrolling-the-codex-agent-loop/) — Model requests include instructions and tool context.
