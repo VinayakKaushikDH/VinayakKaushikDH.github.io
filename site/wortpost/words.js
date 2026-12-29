@@ -1,4 +1,17 @@
 // Fixed illustration numbers. The fourth column points to Echo's credited recording.
+const clues = {
+  0: "Die Tür ist zu. Was passt ins Schloss?",
+  1: "Was blüht und duftet in der Vase?",
+  2: "Wo gibt es Wellen, Salzwasser und einen Strand?",
+  3: "Welches Haustier bellt und wedelt mit dem Schwanz?",
+  4: "Welches heiße Getränk macht man aus gerösteten Bohnen?",
+  5: "Was hat zwei Räder und Pedale?",
+  6: "Welches runde Obst hat Kerne und wächst am Baum?",
+  7: "Was fährt auf Schienen von Bahnhof zu Bahnhof?",
+  8: "Welches Tier lebt im Wasser und hat Flossen?",
+  9: "Was hat viele Seiten und steht im Regal?",
+  15: "Was hat einen Stamm, Äste und viele Blätter?",
+}
 export const words = [
   ["der Schlüssel", "ˈʃlʏsl̩", "die Schlüssel", 479879],
   ["die Blume", "ˈbluːmə", "die Blumen", 8320497],
@@ -39,17 +52,15 @@ export const words = [
     "Es ist 19 Uhr. Wie grüßt du? Guten …!",
   ],
   ["der Baum", "baʊ̯m", "die Bäume", 8320540],
-].map(
-  ([word, ipa, form, audio, type = "Nomen", prompt = "Was ist das? Mit Artikel.", answer = word], id) => ({
-    id,
-    word,
-    ipa,
-    form,
-    audio,
-    type,
-    prompt: id === 4 ? "Was trinkst du? Mit Artikel." : prompt,
-    answer,
-    image: "bilder/" + id + ".webp",
-    src: "../echo/audio/" + audio + ".mp3",
-  }),
-)
+].map(([word, ipa, form, audio, type = "Nomen", prompt, answer = word], id) => ({
+  id,
+  word,
+  ipa,
+  form,
+  audio,
+  type,
+  prompt: prompt || clues[id],
+  answer,
+  image: "bilder/" + id + ".webp",
+  src: "../echo/audio/" + audio + ".mp3",
+}))

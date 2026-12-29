@@ -290,6 +290,7 @@ h1 i:after {
 .slot button {
   outline: none;
 }
+.ticket,
 .stamp {
   --cut: radial-gradient(circle at 50% 0, transparent 3.2px, #000 3.7px);
   --side: radial-gradient(circle at 0 50%, transparent 3.2px, #000 3.7px);
@@ -526,52 +527,37 @@ dialog .toggle {
   background: var(--green);
   color: var(--paper);
 }
-#card {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  min-height: 280px;
-  text-align: center;
-  gap: 12px;
+#card.wp-note {
+  padding: 0;
 }
-#card img {
-  width: min(235px, 30vh);
-  box-shadow:
-    0 0 0 4px var(--paper),
-    0 0 0 5px #19332b66;
-  margin: 6px auto;
+#card #replay {
+  text-align: left;
 }
-#card p {
-  margin: 0;
-}
-#card .large {
-  font: 400 33px/1.15 News;
-  letter-spacing: -0.035em;
-  margin-top: 8px;
+#card #replay svg {
+  color: var(--brick);
+  width: 20px;
 }
 #card .play {
+  display: block;
+  margin: 45px auto;
   background: var(--green);
-  color: var(--paper);
   width: 84px;
   height: 84px;
   border-radius: 50%;
-  font-size: 32px;
+  text-align: center !important;
 }
-#card .ipa {
-  opacity: 0.8;
-  font-size: 19px;
+#card .play#replay svg {
+  color: var(--paper);
+  width: 34px;
 }
-#card .details {
-  border-top: 1px dashed #19332b80;
-  width: 100%;
-  padding: 12px 0;
-  font-size: 16px;
+dialog[data-kind="preview"] {
+  padding: 18px 22px;
 }
-#card .sentence {
-  font: italic 24px/1.2 News;
+dialog[data-kind="preview"] .row:first-child {
+  margin-bottom: 10px;
 }
-#card .sentence svg {
-  width: 20px;
+dialog[data-kind="preview"] .toggle {
+  margin-bottom: 12px;
 }
 dialog small {
   display: block;
@@ -927,9 +913,14 @@ h1 {
   margin-bottom: 8px;
 }
 .queue button {
-  font: 21px News;
+  color: var(--ink);
+  background: var(--paper) url(grain.svg);
+  border: none;
+  border-radius: 0;
   white-space: nowrap;
-  padding: 11px 20px 8px;
+  min-width: 132px;
+  background-blend-mode: soft-light;
+  padding: 13px 18px 11px;
   flex-shrink: 0;
 }
 .work {
@@ -989,6 +980,7 @@ h1 {
   flex-wrap: wrap;
 }
 .work input,
+.work textarea,
 .work select {
   background: #fffaf0;
   color: var(--ink);
@@ -1394,15 +1386,33 @@ h1 {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-.lexeme:nth-of-type(5n + 2),
-.lexeme:nth-of-type(9n) {
+.lexeme[data-pos="n"] {
+  font-size: 1.13em;
+}
+.lexeme[data-pos="e"] {
+  font-variant: small-caps;
+  letter-spacing: 0.015em;
+}
+.lexeme[data-pos="v"] {
   font-style: italic;
+  font-size: 1.08em;
 }
-.lexeme:nth-of-type(7n + 4) {
-  font-size: 1.16em;
+.lexeme[data-pos="a"] {
+  letter-spacing: 0.015em;
 }
-.lexeme:nth-of-type(7n) {
-  font-size: 0.87em;
+.lexeme[data-pos="d"] {
+  font-style: italic;
+  font-size: 0.94em;
+}
+.lexeme:is([data-pos="p"], [data-pos="c"], [data-pos="r"], [data-pos="x"]) {
+  font-family: Sans, sans-serif;
+  font-size: 0.8em;
+  letter-spacing: 0;
+}
+#mapinfo em {
+  font: italic 21px News;
+  margin-left: 0.3em;
+  color: var(--paper);
 }
 .lexeme.ignored {
   text-decoration: line-through;
@@ -1496,7 +1506,7 @@ body:has(.atlas) #tray {
     font-size: 0.86em;
     white-space: normal;
   }
-  .lexeme:nth-of-type(7n + 4) {
+  .lexeme[data-pos="n"] {
     font-size: 1em;
   }
   #mapinfo {
@@ -1540,4 +1550,144 @@ body:has(.atlas) #tray {
   font-size: 15px;
   padding: 7px 12px;
   min-height: auto;
+}
+
+.queue .ticket b {
+  display: block;
+  font: 400 22px/1.05 News;
+}
+.ticket span {
+  display: block;
+  font: 600 12px Sans;
+  letter-spacing: 0.025em;
+  margin-top: 3px;
+}
+.ticket:hover {
+  background-color: #ffe6a4;
+}
+.ticket[data-status="error"] span {
+  color: #932412;
+}
+.ticket[data-status="busy"] span::before {
+  content: "✷";
+  display: inline-block;
+  margin-right: 5px;
+  animation: rotate 1.8s linear infinite;
+}
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.batch,
+#issues div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.batch {
+  font-size: 15px;
+  margin: -10px 0 16px;
+}
+.batch button,
+#issues button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--yellow);
+}
+#issues {
+  padding: 10px 15px;
+  background: #862e21;
+  color: var(--paper);
+  margin-bottom: 16px;
+}
+.clue {
+  grid-column: 1/-1;
+}
+.clue textarea {
+  resize: vertical;
+  min-height: 70px;
+  box-sizing: border-box;
+}
+.slot button {
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  position: relative;
+}
+.slot img {
+  pointer-events: none;
+}
+.slot .holding,
+.slot .voided {
+  animation: cancelStamp 0.8s ease-in both;
+}
+.slot .voided {
+  animation: none;
+  background-color: #f87c61;
+  transform: rotate(-5deg);
+}
+.slot .voided:after {
+  content: "STORNO";
+  font: 800 19cqw Sans;
+  position: absolute;
+  top: 33%;
+  left: 5%;
+  right: 5%;
+  transform: rotate(-16deg);
+  color: #ab210e;
+  border: 4px double;
+  background: #fff2cfdb;
+  text-align: center;
+  animation: postmark 0.25s ease-out;
+}
+@keyframes cancelStamp {
+  0% {
+    transform: rotate(0);
+  }
+  55% {
+    transform: rotate(3deg) scale(0.97);
+  }
+  85% {
+    transform: rotate(-6deg) scale(0.96);
+  }
+  100% {
+    background-color: #f87c61;
+    transform: rotate(-5deg);
+  }
+}
+@keyframes postmark {
+  from {
+    opacity: 0;
+    transform: scale(2) rotate(-23deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slot .holding,
+  .slot .voided:after,
+  .ticket span:before {
+    animation: none !important;
+  }
+  .slot .holding {
+    background-color: #f87c61;
+  }
+}
+
+#card #replay:disabled {
+  opacity: 1;
+}
+.fields label:has([data-field="answer"]) {
+  grid-column: 1/-1;
+}
+.queue .ticket:focus-visible {
+  background: #ffe5a0;
+  text-decoration: underline;
+}
+#deleteStamp {
+  background: var(--red);
+  padding: 11px;
+  color: white;
+  border-radius: 32px;
 }

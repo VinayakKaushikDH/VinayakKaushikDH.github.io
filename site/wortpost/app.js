@@ -1,5 +1,6 @@
 import {
   catalog,
+  distinctExample,
   byID,
   clips,
   load,
@@ -17,6 +18,7 @@ import {
   escape as h,
 } from "./catalog.js"
 import { storePicture, storeBlob, url, soundName } from "./media.js"
+import { generator, needsText } from "./generation.js"
 import { wall } from "./wall.js"
 
 const $ = (selector) => document.querySelector(selector)
@@ -130,6 +132,7 @@ function start(first = false) {
       if (!panel.open) return
       if (!first && !confirm(`${next.deck.length} Marken laden und den lokalen Stand ersetzen?`)) return
       if (old) alert("Älterer Stapel · Nur die enthaltenen Wörter lassen sich wiederherstellen.")
+      jobs.reset()
       data = next
       undo = null
       panel.close()
@@ -165,8 +168,9 @@ function refresh() {
  <div class="track">${["deck", "today", "ignored"].map((k) => `<i class="${k}" style="min-width:${counts[k] ? 3 : 0}px;width:${(100 * counts[k]) / scope.length}%"></i>`).join("")}</div>
  <span>${fmt(counts.open)} offen · ${counts.today} heute · ${fmt(counts.ignored)} ignoriert</span>`
   tray.hidden = data.tab !== "all" || !n
-  tray.innerHTML = `<span>${n} ${n === 1 ? "Wort" : "Wörter"} für heute</span><button class="primary" id="start">Zur Werkstatt ${icon("arrow")}</button>`
-  $("#start").onclick = () => go("today")
+  tray.innerHTML = `<span>${n} ${n === 1 ? "Wort" : "Wörter"} für heute</span><button class="primary" id="start">${local ? "✷ Vorbereiten" : "Zur Werkstatt"} ${icon("arrow")}</button>`
+  if (local) $("#start").title = "Fehlende Texte und Bilder mit Codex erstellen · Kosten möglich"
+  $("#start").onclick = prepare
   return scope
 }
 function render(focus) {
@@ -200,8 +204,7 @@ function change(id, action) {
   ])
   if (!data.today.includes(data.active)) data.active = data.today[0] ?? null
   const old = rows.findIndex((w) => w.id === id)
-  if (data.map && data.view === "map" && target === "ignored")
-    data.map.id = (rows[old + 1] || rows[old - 1])?.id
+  if (target !== "today") jobs.cancel(id)
   render(current === "open" && action === "today" && rows.length > 1 ? old + 1 : old)
   focusMap()
 }
@@ -212,6 +215,7 @@ function reverse() {
   if (!undo) return
   const { id, current, index } = undo
   const now = state(id)
+  if (now === "today") jobs.cancel(id)
   if (now !== "open") data[now].splice(data[now].indexOf(id), 1)
   if (current !== "open") data[current].splice(index, 0, id)
   data.history.pop()
@@ -239,11 +243,12 @@ function collection(scope, focus) {
         (data.filter === "audio" && w.hasAudio) ||
         (data.filter === "starter" && w.image)),
   )
-  rows.sort(
-    (a, b) =>
-      Number(state(a.id) === "ignored") - Number(state(b.id) === "ignored") ||
-      (q ? Number(fold(b.key) === q) - Number(fold(a.key) === q) : 0),
-  )
+  if (data.view === "list")
+    rows.sort(
+      (a, b) =>
+        Number(state(a.id) === "ignored") - Number(state(b.id) === "ignored") ||
+        (q ? Number(fold(b.key) === q) - Number(fold(a.key) === q) : 0),
+    )
   $("#results").textContent = fmt(rows.length) + " Treffer"
   if (!rows.length)
     return noWords("Keine passenden Wörter.", "Filter löschen", () => {
@@ -328,7 +333,7 @@ $("#credits").onclick = () => {
   }
   show(
     "Quellen",
-    `<p>Die ersten 5.432 Einträge der <a href="https://shiberu.app/german-frequency-list">Shiberu German Word Frequency List 2026</a> von Shiberu, gekürzt auf die Grundformen in Rangfolge. <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p><p>Beispiele und Stimmen aus <a href="../echo/">Echo</a> und Tatoeba. Nur für nichtkommerzielle Übung.</p><p>Die Bilder der Startserie wurden mit KI illustriert.</p>
+    `<p>Die ersten 5.432 Einträge der <a href="https://shiberu.app/german-frequency-list">Shiberu German Word Frequency List 2026</a> von Shiberu, in Rangfolge mit einzelnen Schreibkorrekturen. Wortarten und englische Lesehilfen auf der Karte stammen von Sol. <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p><p>Beispiele und Stimmen aus <a href="../echo/">Echo</a> und Tatoeba. Nur für nichtkommerzielle Übung.</p><p>Die Bilder der Startserie wurden mit KI illustriert.</p>
     ${sources("Meine Sammlung", data.deck)}${sources("Heute", data.today)}`,
   )
 }
@@ -364,9 +369,70 @@ async function picture(element, key) {
 function stamp(d, id) {
   return `<div class="slot" data-id="${id}"><button class="stamp"><span class="picture"><img loading="lazy" alt=""><span class="number">${fmt(byID.get(id).rank || 0)}</span></span><span class="copy"><span class="word">${h(d.word).replace(/^(der|die|das) /, "<i>$1</i> ")}</span><span class="meta">${h(d.type)}</span></span></button></div>`
 }
+function armDeletion(button, id) {
+  let timer,
+    held = false
+  const cancel = () => {
+    clearTimeout(timer)
+    button.classList.remove("holding")
+  }
+  function ask() {
+    cancel()
+    held = true
+    button.classList.add("voided")
+    show(
+      "Marke löschen?",
+      `<p>»${h(data.drafts[id].word)}« und beide Lernkarten aus Wortpost entfernen? Das Wort wird wieder frei. Bereits in Anki importierte Karten bleiben dort.</p>
+     <div class="actions"><button id="keep" class="secondary">Behalten</button><button id="deleteStamp">Marke löschen</button></div>`,
+      "delete",
+    )
+    panel.addEventListener(
+      "close",
+      () => {
+        button.classList.remove("voided")
+        button.focus()
+      },
+      { once: true },
+    )
+    $("#keep").onclick = () => panel.close()
+    $("#deleteStamp").onclick = () => {
+      undo = null
+      data.deck.splice(data.deck.indexOf(id), 1)
+      delete data.drafts[id]
+      data.history.push([Date.now(), id, "gelöscht"])
+      panel.close()
+      render()
+      notice("Marke gelöscht · Wort wieder frei")
+    }
+    $("#keep").focus()
+  }
+  button.title = "Vorschau · Zum Löschen gedrückt halten oder Entf drücken"
+  button.onpointerdown = (e) => {
+    if (e.button !== 0 || !e.isPrimary) return
+    held = false
+    const x = e.clientX,
+      y = e.clientY
+    button.onpointermove = (event) => {
+      if (Math.hypot(event.clientX - x, event.clientY - y) > 10) cancel()
+    }
+    button.classList.add("holding")
+    timer = setTimeout(ask, 850)
+  }
+  button.onpointerup = button.onpointercancel = button.onpointerleave = button.onblur = cancel
+  button.oncontextmenu = (e) => e.preventDefault()
+  button.onkeydown = (e) => {
+    if (e.key === "Delete" || e.key === "Backspace") {
+      e.preventDefault()
+      ask()
+    }
+  }
+  button.onclick = (e) => {
+    if (!held || !e.detail) openPreview(id)
+  }
+}
 function album() {
   if (!data.deck.length) return noWords("Noch keine Marke geprägt.", "Wörter wählen", () => go("all"))
-  desk.innerHTML = `<div class="albumhead"><p>${data.deck.length} Marken · ${data.deck.length * 2} Lernkarten</p><button class="primary" id="export">Exportieren ${icon("download")}</button></div><div id="gallery">${data.deck
+  desk.innerHTML = `<div class="albumhead"><p>${data.deck.length} Marken · ${data.deck.length * 2} Lernkarten · Zum Löschen gedrückt halten</p><button class="primary" id="export">Exportieren ${icon("download")}</button></div><div id="gallery">${data.deck
     .slice()
     .reverse()
     .map((id) => stamp(data.drafts[id], id))
@@ -375,7 +441,7 @@ function album() {
   desk.querySelectorAll(".slot").forEach((el) => {
     const id = +el.dataset.id
     picture(el.querySelector("img"), data.drafts[id].image)
-    el.querySelector("button").onclick = () => openPreview(id)
+    armDeletion(el.querySelector("button"), id)
   })
 }
 function showGap(d) {
@@ -400,63 +466,133 @@ function updateMint(d) {
   if (!d.image) missing.push("Bild")
   if (!soundName(d)) missing.push("Aufnahme")
   if (!d.de.trim() || !d.hide.length) missing.push("Lückensatz")
-  $("#missing").textContent = missing.length ? "Fehlt noch · " + missing.join(", ") : "Bereit · Text + Audio"
-  $("#mint").disabled = !!missing.length
-  $("#sample").disabled = !soundName(d)
+  $("#missing").textContent = busy(data.active)
+    ? "In Arbeit …"
+    : missing.length
+      ? "Fehlt noch · " + missing.join(", ")
+      : "Bereit · Text + Audio"
+  $("#mint").disabled = !!missing.length || !!busy(data.active)
+  $("#sample").disabled = !d.prompt.trim() || !d.answer.trim()
   $("#play").disabled = !soundName(d)
   $("#liveword").textContent = d.word
   $("#liveform").textContent = d.form
 }
-const pending = new Map()
-async function generate(id, kind, sentenceOnly = false) {
-  const d = data.drafts[id],
-    key = id + kind
-  if (pending.has(key)) return
-  const request = {
-    lemma: byID.get(id).key,
-    ...Object.fromEntries(
-      ["word", "de", "ipa", "form", "type", "scene", "answer", "prompt"].map((k) => [k, d[k]]),
-    ),
-  }
-  if (sentenceOnly) request.de = d.extra || d.de
-  const fingerprint = () =>
-    JSON.stringify(
-      kind === "picture"
-        ? [d.image, d.scene, d.word]
-        : [d.word, d.type, d.ipa, d.form, d.prompt, d.answer, d.scene, d.de, d.extra, d.audio, d.sound],
-    )
-  const original = fingerprint()
-  pending.set(key, true)
-  render()
-  try {
-    const res = await fetch("./api/" + kind, {
-      method: "POST",
-      headers: { "X-Wortpost": "1", "Content-Type": "application/json" },
-      body: JSON.stringify(request),
-    })
-    if (!res.ok) throw Error((await res.json().catch(() => ({}))).error || "Lokalen Wortpost-Server starten.")
-    const result = kind === "picture" ? await storePicture(await res.blob()) : await res.json()
-    if (data.drafts[id] !== d || state(id) === "deck" || fingerprint() !== original) {
-      notice("Entwurf geändert. Deine Änderungen bleiben erhalten.")
-      return
-    }
-    if (kind === "picture") d.image = result
-    else {
-      const { de, ...fields } = result
-      if (!sentenceOnly) Object.assign(d, fields)
-      if (soundName(d)) d.extra = de
-      else {
-        d.de = de
-        d.hide = blanks(byID.get(id), de)
+const local = ["localhost", "127.0.0.1"].includes(location.hostname)
+const jobs = generator(
+  (id, d) => data.drafts[id] === d && state(id) === "today",
+  (id) => {
+    if (data.tab === "today" && data.active === id && $("#art")) {
+      const d = data.drafts[id]
+      for (const input of desk.querySelectorAll("[data-field]")) {
+        const value = d[input.dataset.field]
+        if (input.value !== value) input.value = value
       }
+      const art = $("#art")
+      if (d.image && art.dataset.key !== d.image) {
+        art.dataset.key = d.image
+        art.innerHTML = '<img alt="">'
+        picture(art.firstChild, d.image)
+      }
+      showGap(d)
+      updateMint(d)
     }
+    scheduleSync()
+  },
+)
+let scheduled = false
+function scheduleSync() {
+  if (scheduled) return
+  scheduled = true
+  queueMicrotask(() => {
+    scheduled = false
     save()
-    notice(d.word + " · Vorschlag bereit")
-  } catch (err) {
-    notice(err.message)
-  } finally {
-    pending.delete(key)
-    if (data.tab === "today" && data.active === id && !panel.open) render()
+    sync()
+  })
+}
+const stages = (id) => ["text", "picture"].map((kind) => jobs.get(id, kind)).filter(Boolean)
+const busy = (id) => stages(id).some((job) => job.label)
+function prepare() {
+  if (data.tab !== "today") go("today")
+  if (!local) return
+  for (const id of data.today) data.drafts[id] ??= draft(byID.get(id))
+  jobs.batch([...data.today], data.drafts)
+  sync()
+}
+function sync() {
+  if (data.tab !== "today" || !$("#batchStatus")) return
+  let activeCount = 0,
+    failed = 0,
+    missing = 0
+  for (const ticket of desk.querySelectorAll(".ticket")) {
+    const id = +ticket.dataset.id
+    const d = data.drafts[id]
+    const list = stages(id)
+    const errors = list.filter((j) => j.error)
+    const working = list.filter((j) => j.label)
+    const ready = d && !needsText(d) && d.image
+    if (working.length) activeCount++
+    else if (!ready) missing++
+    if (errors.length) failed++
+    ticket.dataset.status = errors.length ? "error" : working.length ? "busy" : ready ? "ready" : "open"
+    ticket.querySelector("span").textContent =
+      working
+        .filter((j) => j.label !== "Wartet")
+        .map((j) => j.label)
+        .join(" + ") ||
+      (errors.length
+        ? "Fehler"
+        : working.length
+          ? "Wartet"
+          : ready
+            ? soundName(d)
+              ? "Prüfbereit"
+              : "Ton fehlt"
+            : "Entwurf")
+  }
+  const id = data.active
+  const errors = stages(id).filter((j) => j.error)
+  const d = data.drafts[id]
+  if (
+    !jobs.get(id, "text")?.label &&
+    !errors.some((j) => j.kind === "text") &&
+    !byID.get(id).image &&
+    d.prompt &&
+    (/^(Was ist das\? Mit Artikel\.|Wie heißt das Wort mit Artikel\?)/i.test(d.prompt) || d.answer !== d.word)
+  ) {
+    errors.push({ kind: "text", error: "Prüfe die Frage. Die Antwort sollte das gesuchte Wort sein." })
+  }
+  $("#issues").hidden = !errors.length
+  $("#issues").innerHTML = errors
+    .map(
+      (j) =>
+        `<div>${h(j.error)} <button data-retry="${j.kind}">↻ ${j.kind === "text" ? "Text" : "Bild"} erneut</button></div>`,
+    )
+    .join("")
+  $("#issues")
+    .querySelectorAll("button")
+    .forEach(
+      (b) =>
+        (b.onclick = () => {
+          const job = jobs.get(id, b.dataset.retry)
+          jobs.run(id, d, b.dataset.retry, job?.sentenceOnly)
+        }),
+    )
+  $("#batchStatus").textContent = [
+    data.today.length - activeCount - missing + " / " + data.today.length + " mit Text und Bild",
+    activeCount ? activeCount + " in Arbeit" : "",
+    failed ? failed + " mit Fehlern" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ")
+  $("#resume").hidden = !local || !missing || !!activeCount
+  for (const [kind, selector, label] of [
+    ["text", "#suggest", "✷ Neuer Vorschlag"],
+    ["picture", "#generate", "✷ Bild gestalten"],
+  ]) {
+    const stage = jobs.get(id, kind)?.label
+    $(selector).disabled = !!stage
+    $(selector).textContent = stage ? stage + " …" : label
+    if (kind === "text") $("#sentence").disabled = !!stage
   }
 }
 function workshop() {
@@ -469,17 +605,19 @@ function workshop() {
   const choices = candidates(item)
   const input = (key, title, max = 180) =>
     `<label>${title}<input data-field="${key}" maxlength="${max}" value="${h(d[key])}"></label>`
-  desk.innerHTML = `<div class="queue" aria-label="Heute">${data.today.map((n) => `<button data-id="${n}" aria-pressed="${id === n}">${h(byID.get(n).word)}${pending.has(n + "picture") || pending.has(n + "text") ? " …" : ""}</button>`).join("")}</div>
+  desk.innerHTML = `<div class="queue" aria-label="Heute">${data.today.map((n) => `<button class="ticket" data-id="${n}" aria-pressed="${id === n}"><b>${h(byID.get(n).word)}</b><span></span></button>`).join("")}</div>
+ <div class="batch"><span id="batchStatus" role="status"></span><button id="resume">✷ Fehlendes vorbereiten</button></div>
+ <div id="issues" role="alert" hidden></div>
  <div class="work">
  <aside>
   <div class="proof stamp"><div id="art">${d.image ? '<img alt="">' : '<img class="ghost" src="lotte.svg" alt=""><p>Dein Motiv</p>'}</div><strong id="liveword"></strong><small id="liveform"></small></div>
-  ${input("scene", "Bildidee", 400)}
-  <div class="row"><button id="generate" class="secondary" ${pending.has(id + "picture") ? "disabled" : ""}>${pending.has(id + "picture") ? "Wird gezeichnet …" : "✷ Bild gestalten"}</button><button id="attach">Bild laden</button></div>
+  ${input("scene", "Bildidee · optional", 400)}
+  <div class="row"><button id="generate" class="secondary"></button><button id="attach">Bild laden</button></div>
   <input id="picfile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
  </aside>
  <section class="paper">
- <div class="sectionhead"><h2>Wort &amp; Form</h2><button class="secondary" id="suggest" ${pending.has(id + "text") ? "disabled" : ""}>${pending.has(id + "text") ? "Codex schreibt …" : "✷ Neuer Vorschlag"}</button></div>
- <div class="fields">${input("word", "Wort mit Artikel")}${input("ipa", "Lautschrift · IPA")}${input("type", "Wortart")}${input("form", "Plural oder Wendung")}${input("prompt", "Frage")}${input("answer", "Antwort")}</div>
+ <div class="sectionhead"><h2>Wort &amp; Form</h2><button class="secondary" id="suggest"></button></div>
+ <div class="fields">${input("word", "Wort mit Artikel")}${input("ipa", "Lautschrift · IPA")}${input("type", "Wortart")}${input("form", "Plural oder Wendung")}<label class="clue">Frage<textarea rows="2" data-field="prompt" maxlength="400">${h(d.prompt)}</textarea></label>${input("answer", "Antwort")}</div>
  <div class="sectionhead"><h2>Satz &amp; Ton</h2><button id="play" class="secondary">${icon("sound")} Anhören</button></div>
  <div class="record"><select id="clip" aria-label="Beispiel mit Aufnahme"><option value="">${d.sound ? "Geladene Aufnahme" : "Aufnahme wählen"}</option>${choices.map((c) => `<option value="${c.audio}" ${c.audio === d.audio ? "selected" : ""}>${c.remote ? "↓ " : ""}${h(c.de)} · ${h(c.speaker)}</option>`).join("")}</select><select id="speed" aria-label="Tempo">${[0.6, 0.7, 0.8, 0.9, 1].map((s) => `<option value="${s}" ${s === d.speed ? "selected" : ""}>${s.toLocaleString("de-DE")}×</option>`).join("")}</select></div>
  <div class="sectionhead audiochoices"><button id="another" ${!choices.length || (choices.length === 1 && d.audio === choices[0].audio) ? "disabled" : ""}>↻ Andere Aufnahme (${choices.length})</button><button id="audiofilebtn">Ton laden</button><input id="audiofile" type="file" accept=".mp3,.ogg,.m4a,.wav" hidden></div>
@@ -488,11 +626,16 @@ function workshop() {
  ${d.sound && !d.credit.startsWith("Tatoeba · https://tatoeba.org/") ? `<details id="uploadSource"><summary>Quelle der Datei · optional</summary>${input("credit", "Quelle und Sprecher", 600)}</details>` : ""}
  <div class="masklabel">Lücke auswählen · Nach dem Hören</div><div id="blanks"></div><p id="gap"></p>
  ${input("extra", "Weiteres Beispiel ohne Ton · optional", 400)}
- <button class="secondary" id="sentence" ${pending.has(id + "text") ? "disabled" : ""}>✷ Nur Satz neu schreiben</button>
- <details><summary>Wie entstehen meine Karten?</summary><p>Wir suchen zuerst in Echo. Kurze, langsam gesprochene Sätze stehen vorn. ↓ lädt eine weitere menschliche Aufnahme von Tatoeba. Prüfe, ob sie zum Satz passt. Codex erstellt auf Wunsch ein weiteres Beispiel oder einen Satz für deine eigene Aufnahme. Prüfe Bedeutung, Grammatik und Aussprache.</p><p>✷ sendet die Wortangaben über deine lokale Codex-Anmeldung an das Modell. Es können Kosten entstehen. Die Stimme bleibt eine echte Aufnahme.</p></details>
+ <button class="secondary" id="sentence">✷ Nur Satz neu schreiben</button>
+ <details><summary>Wie entstehen meine Karten?</summary><p>Wir suchen zuerst in Echo. Kurze, langsam gesprochene Sätze stehen vorn. ↓ lädt eine weitere menschliche Aufnahme von Tatoeba. Prüfe, ob sie zum Satz passt. Sol schreibt und prüft die Texte in zwei Durchgängen. Luna gestaltet das Motiv nach der Wortbedeutung und deiner Bildidee. Ein geänderter Satz lässt dein Bild unverändert. Prüfe Bedeutung, Grammatik und Aussprache.</p><p>✷ sendet die Wortangaben über deine lokale Codex-Anmeldung an das Modell. Es können Kosten entstehen. Die Stimme bleibt eine echte Aufnahme.</p></details>
  </section></div>
  <div class="finish"><button id="remove">Zurücklegen</button><span id="missing" role="status"></span><button class="secondary" id="sample">Vorschau</button><button id="mint" class="primary">Marke prägen ${icon("check")}</button></div>`
-  if (d.image) picture($("#art img"), d.image)
+  $("#resume").onclick = prepare
+  sync()
+  if (d.image) {
+    $("#art").dataset.key = d.image
+    picture($("#art img"), d.image)
+  }
   desk.querySelectorAll(".queue button").forEach(
     (b) =>
       (b.onclick = () => {
@@ -520,6 +663,7 @@ function workshop() {
           showGap(d)
         }
         updateMint(d)
+        sync()
         save()
       }),
   )
@@ -542,6 +686,7 @@ function workshop() {
   }
   async function use(c) {
     const revision = ++paint
+    const example = d.extra || (!soundName(d) ? d.de : "")
     if (c.remote) {
       $("#another").disabled = true
       $("#recordingStatus").textContent = "Aufnahme wird geladen …"
@@ -582,6 +727,7 @@ function workshop() {
       d.credit = ""
     }
     d.de = c.de
+    d.extra = distinctExample(d.de, example)
     d.hide = blanks(item, d.de)
     render()
     play(d)
@@ -640,13 +786,15 @@ function workshop() {
       notice("Aufnahme nicht lesbar.")
     }
   }
-  $("#generate").onclick = () => generate(id, "picture")
-  $("#suggest").onclick = () => generate(id, "text")
-  $("#sentence").onclick = () => generate(id, "text", true)
+  $("#generate").onclick = () => jobs.run(id, d, "picture")
+  $("#suggest").onclick = () => jobs.run(id, d, "text")
+  $("#sentence").onclick = () => jobs.run(id, d, "text", true)
   $("#sample").onclick = () => openPreview(id)
   $("#remove").onclick = () => change(id, "today")
   $("#mint").onclick = () => {
     undo = null
+    jobs.cancel(id)
+    d.extra = distinctExample(d.de, d.extra)
     d.modified = Math.floor(Date.now() / 1000)
     const index = data.today.indexOf(id)
     data.today.splice(index, 1)
@@ -663,29 +811,35 @@ function openPreview(id, mode = 0, answer = false) {
   const d = data.drafts[id]
   preview = { id, mode, answer }
   const img = d.image ? '<img alt="">' : ""
+  const extra = distinctExample(d.de, d.extra)
+  const audio = !!soundName(d)
+  const question = `<div class="wp-question">${h(d.prompt)}</div>`
   show(
     "Vorschau",
-    `<div class="toggle"><button id="speak" aria-pressed="${!mode}">Text</button><button id="listen" aria-pressed="${!!mode}">Audio</button></div>
- <div id="card">${
+    `<div class="toggle"><button id="speak" aria-pressed="${!mode}">Text</button><button id="listen" ${audio ? "" : "disabled"} aria-pressed="${!!mode}">Audio</button></div>
+ <div id="card" class="wp-note ${answer ? "wp-answer" : ""}">${
    answer
-     ? `${img}<p class="large">${h(d.answer)}</p><p class="ipa">${d.word === d.answer ? "" : h(d.word)} [${h(d.ipa)}]</p>
- <button class="sentence" id="replay">${icon("sound")} ${h(d.de)}</button><p>${h(d.extra)}</p><p class="details">${d.type === "Nomen" ? "Plural · " : ""}${h(d.form)}</p>`
+     ? `${img}${mode ? "" : question}
+    <div class="wp-solution">${h(d.answer)}</div>
+    <div class="wp-ipa">${d.word === d.answer ? "" : h(d.word)} [${h(d.ipa)}]</div>
+    <div class="wp-form">${d.type === "Nomen" ? "Plural · " : ""}${h(d.form)}</div>
+    <div class="wp-usage"><span class="wp-label">${audio ? "Zum Anhören" : "Beispiel · Ohne Ton"}</span><button id="replay" ${audio ? "" : "disabled"}>${audio ? icon("sound") : ""} ${h(d.de)}</button>
+     ${extra ? `<span class="wp-extra"><span class="wp-label">Weiteres Beispiel</span>${h(extra)}</span>` : ""}</div>`
      : mode
-       ? `<button class="play" id="replay" aria-label="Erneut hören">${icon("sound")}</button><p class="large" id="hint" hidden></p>`
-       : img + '<p class="large">' + h(d.prompt) + "</p>"
+       ? `<button class="play" id="replay" aria-label="Erneut hören">${icon("sound")}</button><p id="hint" hidden></p>`
+       : img + question
  }</div>
- <div class="actions"><button id="next" class="primary">${answer ? (mode ? "Fertig" : "Audio →") : "Antwort zeigen"}</button></div>`,
+ <div class="actions"><button id="next" class="primary">${answer ? (mode || !audio ? "Fertig" : "Audio →") : "Antwort zeigen"}</button></div>`,
     "preview",
   )
   if ($("#card img")) picture($("#card img"), d.image)
   $("#speak").onclick = () => openPreview(id)
   $("#listen").onclick = () => openPreview(id, 1)
   $("#next").onclick = () =>
-    answer ? (mode ? panel.close() : openPreview(id, 1)) : openPreview(id, mode, true)
+    answer ? (mode || !audio ? panel.close() : openPreview(id, 1)) : openPreview(id, mode, true)
   if ($("#replay"))
     $("#replay").onclick = () => {
       const hint = $("#hint")
-      if (hint) hint.hidden = true
       play(d, () => {
         if (hint) {
           hint.textContent = gap(d)
@@ -693,7 +847,7 @@ function openPreview(id, mode = 0, answer = false) {
         }
       })
     }
-  if (mode && !answer) $("#replay").click()
+  if (audio && (mode || answer)) $("#replay").click()
 }
 async function download(e) {
   const b = e.currentTarget
@@ -732,7 +886,7 @@ function help() {
       ["Wort wählen", "Leertaste"],
       ["Ignorieren oder zurückholen", "I"],
       ["Rückgängig", "Z"],
-      ["Werkstatt", "Enter"],
+      ["Auswahl vorbereiten", "Enter"],
       ["Bild gestalten", "B"],
       ["Neuer Vorschlag", "N"],
       ["Nur Satz neu schreiben", "S"],
@@ -741,6 +895,7 @@ function help() {
       ["Vorschau", "V"],
       ["Antwort zeigen", "Leertaste"],
       ["Marke prägen", "A"],
+      ["Marke in Sammlung löschen", "Entf"],
       ["Stapel sichern", "X"],
       ["Schließen", "Esc"],
     ]
@@ -776,7 +931,7 @@ document.addEventListener("keydown", (e) => {
   if (panel.open) {
     if (panel.dataset.kind === "preview") {
       if (k === "r") $("#replay")?.click()
-      else if (k.startsWith("arrow")) openPreview(preview.id, 1 - preview.mode)
+      else if (k.startsWith("arrow") && !$("#listen").disabled) openPreview(preview.id, 1 - preview.mode)
       else if ((k === " " || k === "enter") && el.id === "dialogtitle") $("#next").click()
       else return
       e.preventDefault()
@@ -801,7 +956,7 @@ document.addEventListener("keydown", (e) => {
       data.today.length &&
       (entry || el === document.body || el.matches(".paperwall"))
     )
-      go("today")
+      prepare()
     else if (k === "pagedown" && data.view === "list") page(1)
     else if (k === "pageup" && data.view === "list") page(-1)
     else if (k === "arrowdown" || k === "arrowup") {

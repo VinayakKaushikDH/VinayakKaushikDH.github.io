@@ -4,6 +4,7 @@ import { fmt, escape as h } from "./catalog.js"
 export function wall(root, words, state, act, view, history, save) {
   const dates = new Map()
   for (const [at, id, action] of history) {
+    if (action === "gelöscht") dates.delete(id)
     if (action === "geprägt" || (action === "importiert" && state(id) === "deck")) dates.set(id, at)
   }
   const dated = words
@@ -42,7 +43,17 @@ export function wall(root, words, state, act, view, history, save) {
     const date = dates.get(w.id)
     return [
       w.rank ? "Nr. " + fmt(w.rank) : "",
-      w.type,
+      w.type ||
+        {
+          n: "Nomen",
+          a: "Adjektiv",
+          d: "Adverb",
+          r: "Pronomen / Artikel",
+          v: "Verb",
+          p: "Präposition",
+          c: "Konjunktion",
+          e: "Eigenname",
+        }[w.pos],
       w.hasAudio ? "Mit Ton" : "",
       date && status(w) === "deck" ? "Geprägt " + day(date) : status(w) === "ignored" ? "Ignoriert" : "",
     ]
@@ -54,7 +65,8 @@ export function wall(root, words, state, act, view, history, save) {
     const spans = words
       .slice(i, i + 100)
       .map(
-        (w, j) => `<button tabindex="-1" data-n="${i + j}" class="lexeme ${status(w)}">${h(w.word)}</button>`,
+        (w, j) =>
+          `<button tabindex="-1" data-n="${i + j}" data-pos="${w.pos}" class="lexeme ${status(w)}">${h(w.word)}</button>`,
       )
       .join(" ")
     groups.push(`<div class="passage"><small>${fmt(words[i].rank)}</small>${spans}</div>`)
@@ -85,7 +97,7 @@ export function wall(root, words, state, act, view, history, save) {
     view.id = w.id
     items[active].setAttribute("aria-current", "true")
     $("#rank").placeholder = w.rank
-    info.innerHTML = `<div><strong>${h(w.word)}</strong><small>${h(label(w))}</small></div>`
+    info.innerHTML = `<div><strong>${h(w.word)}</strong> <em lang="en">${h(w.gloss)}</em><small>${h(label(w))}</small></div>`
     if (scroll) {
       const target = items[active]
       const y = target.offsetTop

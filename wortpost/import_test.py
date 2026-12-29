@@ -26,11 +26,14 @@ with tempfile.TemporaryDirectory() as d:
                 assert "tatoeba.org" in card.note()["Quellen"]
                 for side in (question, card.answer()):
                     assert all(text not in side for text in ("Quellen", "tatoeba.org", "creativecommons.org"))
+                assert "player.play()" in card.answer()
                 if deck == "Audio":
+                    assert "onplay" not in question
                     assert card.ord == 1 and "<img" not in question
                     assert 'data-speed="0.8"' in question
                     assert "onended" in question and "_____" in question and 'hidden id="luecke"' in question
                 else:
+                    assert card.note()["Frage"] in card.answer()
                     assert card.ord == 0 and "<img" in question and "<audio" not in question
         (status,) = c.find_cards("deck:Wortpost::Fortschritt")
         note = c.get_card(status).note()

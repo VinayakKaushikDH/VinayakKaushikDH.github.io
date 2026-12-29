@@ -1,0 +1,116 @@
+/* Shared by the browser proof and the portable Anki note type. */
+.wp-note {
+  --ink: #14392f;
+  --stock: #fff6df;
+  --brick: #a13820;
+  --blue: #205e82;
+  --sage: #485b42;
+  margin: 0 auto;
+  max-width: 470px;
+  padding: clamp(12px, 4vw, 22px);
+  text-align: center;
+  font:
+    18px/1.35 Arial,
+    sans-serif;
+  background: var(--stock);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+  border-radius: 6px;
+}
+.wp-note img {
+  display: block;
+  width: min(57vw, 29vh, 244px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  margin: 6px auto 20px;
+  border: 5px solid var(--stock);
+  outline: 1px solid #617469;
+  box-shadow: 0 3px 8px #50270024;
+}
+.wp-note .wp-question,
+.wp-note #luecke,
+.wp-note #hint {
+  color: var(--ink);
+  font:
+    normal clamp(23px, 5.7vw, 29px)/1.28 Georgia,
+    serif;
+  text-wrap: balance;
+  margin: 12px auto;
+}
+.wp-answer img {
+  width: min(43vw, 21vh, 196px);
+  margin-bottom: 16px;
+}
+.wp-answer .wp-question {
+  font-size: clamp(18px, 4.6vw, 22px);
+  margin-bottom: 14px;
+}
+.wp-note .wp-solution {
+  border-top: 1px dashed #7e8d78;
+  padding-top: 14px;
+  color: var(--brick);
+  font:
+    600 clamp(28px, 7.8vw, 40px)/1.1 Georgia,
+    serif;
+  letter-spacing: -0.03em;
+}
+.wp-note .wp-ipa {
+  color: var(--blue);
+  font: 20px/1.35 sans-serif;
+  margin: 5px 0;
+}
+.wp-note .wp-form {
+  color: var(--sage);
+  font-size: 16px;
+  font-weight: 600;
+  margin: 6px auto 15px;
+}
+.wp-note .wp-usage {
+  text-align: left;
+  border-left: 3px solid #be5934;
+  padding-left: 13px;
+  font:
+    22px/1.3 Georgia,
+    serif;
+}
+.wp-note .wp-label {
+  font:
+    bold 11px/1.4 Arial,
+    sans-serif;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  display: block;
+  color: var(--brick);
+  margin-bottom: 4px;
+}
+.wp-note .wp-extra {
+  display: block;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #73857050;
+  font:
+    18px/1.35 Georgia,
+    serif;
+  color: var(--sage);
+}
+.wp-note .wp-extra .wp-label {
+  color: inherit;
+}
+.wp-note audio {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  height: 43px;
+  margin: 14px auto 0;
+  color-scheme: light;
+}
+.wp-note [hidden] {
+  display: none !important;
+}
+.wp-note .wp-listen {
+  margin: 25px auto;
+  font:
+    italic 28px Georgia,
+    serif;
+}

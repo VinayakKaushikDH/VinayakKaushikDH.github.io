@@ -31,6 +31,7 @@ See the [draft requirements](../specs/2026-12-27-anki-deck-builder-design.md) fo
 ### Vocabulary selection and recall
 
 - [Shiberu German frequency list](https://shiberu.app/german-frequency-list) — Wortpost uses the first 5,432 headwords from the [2026 TSV](https://shiberu.app/data/frequency/de-frequency-2026.tsv). The [source notes](https://shiberu.app/data/frequency/de-frequency-2026-README.txt) describe the corpus and [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) terms.
+- [DING German–English 1.9](https://ftp.tu-chemnitz.de/pub/Local/urz/ding/de-en/de-en.txt.gz) — Frank Richter’s 2020 dictionary supports the [Wortpost headword audit](../../wortpost/README.md#vocabulary-audit). Only the overlap counts are used.
 - [DAFlex](https://cental.uclouvain.be/cefrlex/daflex/) — German reading frequencies by CEFR level. The [CEFRLex downloads](https://cental.uclouvain.be/cefrlex/download/) omit German.
 - [CEFR Companion Volume, vocabulary range](https://rm.coe.int/cefr-companion-volume-with-new-descriptors-2020/16809ea0d4#page=131) — B2 includes topic range and collocations. See also the [A1 vocabulary benchmarks](#a1-sentence-selection).
 - [Karpicke and Roediger, 2008](https://pubmed.ncbi.nlm.nih.gov/18276894/) — Repeated retrieval improved delayed recall of foreign vocabulary in their study.
@@ -45,6 +46,8 @@ See the [draft requirements](../specs/2026-12-27-anki-deck-builder-design.md) fo
 - [Echo's catalog](../shadowing/library.md#credits-and-reuse) — Start with the local recordings before expanding to [Tatoeba](#speech-recordings-and-usage-rights).
 
 ### Wortpost artwork
+
+- Four workshop screenshots supplied on 29 December 2026 at 12.35 — _Möglichkeit_, _nutzen_, _sogar_ and _beziehungsweise_ exposed generic prompts, misleading answer targets and sentence-dependent illustrations. Keep the screenshots private.
 
 - [OpenAI image generation tool](https://developers.openai.com/api/docs/guides/tools-image-generation) — Distinguishes the model that calls the tool from the model that renders a picture.
 - Three stamp sheets supplied by the learner on 27 December 2026 at 22.00.41, 22.00.53 and 22.01.14 — Cream perforations on green, blue engraved waves and a mixed album of illustrative and typographic stamps inspired the [collection](../../site/wortpost/index.html). The source screenshots were temporary and remain private.

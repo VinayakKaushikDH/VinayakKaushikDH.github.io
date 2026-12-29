@@ -24,6 +24,8 @@ Keep non-sentence practice items in a separate catalog from `a1.tsv`. Their audi
 
 ## Wortpost
 
-Freeze the 2026 order in `site/wortpost/frequency.txt`. Starter entries retain their `words.js` IDs, other IDs equal 100000 plus rank and the legacy greeting stays unranked.
+Freeze the 2026 order in `site/wortpost/frequency.txt`. Starter entries retain their `words.js` IDs, other IDs equal 100000 plus rank and the legacy greeting stays unranked. Key glossary entries by source spelling. Apply spelling repairs only after assigning IDs.
+
+Use the catalog meaning for both generation paths. Compare pending images only against the existing image and the learner’s optional art direction. Text edits must leave the image job intact.
 
 Keep Anki GUIDs and template positions stable. Advance the model timestamp in `wortpost/template.py` when revising card faces so older imports receive the update. The `WPStatus02` note stores the builder snapshot and references media for unfinished drafts so Anki retains those files on re-export.

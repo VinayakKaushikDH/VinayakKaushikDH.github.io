@@ -3,6 +3,87 @@ const assert = require("node:assert/strict")
 const path = require("node:path")
 const url = process.env.WORTPOST_URL || "http://127.0.0.1:8055/wortpost/"
 const output = process.env.WORTPOST_OUTPUT
+async function checkJobs(browser) {
+  const p = await browser.newPage({ viewport: { width: 448, height: 998 } })
+  p.setDefaultTimeout(5000)
+  const errors = []
+  p.on("pageerror", (e) => errors.push(e.message))
+  let reviewed = false,
+    running = 0,
+    peak = 0,
+    requests = 0,
+    fail = true
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+  const state = () => p.evaluate(() => JSON.parse(localStorage.getItem("wortpost-v2")))
+  await p.route("**/api/{text,review,picture}", async (route) => {
+    const req = route.request()
+    const kind = req.url().split("/").pop()
+    const data = req.postDataJSON()
+    requests++
+    if (kind === "picture") {
+      assert(reviewed)
+      assert.deepEqual(Object.keys(data).sort(), ["lemma", "scene", "sense"])
+      peak = Math.max(peak, ++running)
+      await wait(300)
+      running--
+      if (fail && data.lemma === "nutzen") {
+        fail = false
+        return route.fulfill({ status: 422, json: { error: "Kein Bild" } })
+      }
+      return route.fulfill({ path: path.resolve("site/wortpost/bilder/3.webp") })
+    }
+    await wait(40)
+    if (kind === "review") reviewed = true
+    return route.fulfill({
+      json: data.cards.map(({ lemma }) => ({
+        lemma,
+        word: lemma,
+        type: "Adverb",
+        ipa: "test",
+        form: "test",
+        prompt: kind === "review" ? "Du kannst das _____." : "Falsch",
+        de: "Wir können " + lemma + ".",
+      })),
+    })
+  })
+  await p.goto(url)
+  await p.click("#fresh")
+  await p.locator(".lexeme").nth(1).hover()
+  assert.equal(await p.innerText("#mapinfo em"), "and")
+  await p.click("#mapinfo button:nth-of-type(2)")
+  assert.equal(await p.locator(".lexeme").nth(1).innerText(), "und")
+  assert.equal(await p.locator(".lexeme").nth(1).getAttribute("class"), "lexeme ignored")
+  await p.click("#list")
+  for (const word of ["nutzen", "sogar", "beziehungsweise"]) {
+    await p.fill("#query", word)
+    await p.locator(".pick").first().click()
+  }
+  await p.click("#start")
+  await p.waitForSelector(".ticket[data-status=error]")
+  await p.waitForSelector("#issues button")
+  assert.equal(peak, 3)
+  assert.equal(requests, 5)
+  assert.match(await p.innerText("#issues"), /Kein Bild/)
+  assert.equal(await p.inputValue("[data-field=prompt]"), "Du kannst das _____.")
+  await p.click("#issues button")
+  await p.waitForFunction(() => document.querySelectorAll(".ticket[data-status=ready]").length === 3)
+  const old = (await state()).drafts[100226].image
+  await p.click("#generate")
+  await p.click("#suggest")
+  await p.waitForSelector(".ticket[data-status=busy]", { state: "hidden" })
+  const current = (await state()).drafts[100226]
+  assert(current.image && current.image !== old)
+  await p.click("#suggest")
+  await p.fill("[data-field=prompt]", "Mein eigener Text")
+  await p.waitForSelector("#issues button")
+  assert.equal(await p.inputValue("[data-field=prompt]"), "Mein eigener Text")
+  await p.reload()
+  await p.waitForSelector("#mint")
+  assert.equal(await p.inputValue("[data-field=prompt]"), "Mein eigener Text")
+  assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  assert.deepEqual(errors, [])
+  await p.close()
+}
 async function check(browser) {
   const p = await browser.newPage()
   const errors = []
@@ -21,6 +102,15 @@ async function check(browser) {
     if (output) await download.saveAs(path.join(output, name + ".apkg"))
     return download.path()
   }
+  await p.route("**/api/{text,review,picture}", (route) => route.abort())
+  await p.addInitScript(() => {
+    window.plays = 0
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function () {
+      window.plays++
+      return play.call(this)
+    }
+  })
   await p.goto(url)
   await p.click("#fresh")
   await p.waitForSelector(".paperwall")
@@ -73,8 +163,13 @@ async function check(browser) {
   assert.equal(await p.inputValue("[data-field=scene]"), "Hund auf einer Wiese")
   await p.click(".queue button:first-child")
   assert.doesNotMatch(await p.innerHTML(".work"), /creativecommons|tatoeba.org/i)
+  await p.fill("[data-field=extra]", "Ich suche meinen Schlüssel.")
   await p.click("#sample")
+  const prompt = await p.innerText(".wp-question")
   await key("Space")
+  assert.equal(await p.innerText(".wp-question"), prompt)
+  assert.match(await p.innerText(".wp-extra"), /Ich suche meinen Schlüssel/)
+  await p.waitForFunction(() => window.plays === 1)
   assert.match(await p.innerText("#card"), /Schlüssel/)
   assert.doesNotMatch(await p.innerHTML("#panel"), /Quellen|creativecommons|tatoeba/i)
   await key("Enter")
@@ -82,6 +177,8 @@ async function check(browser) {
   assert.doesNotMatch(await p.innerText("#card"), /Schlüssel/)
   await p.waitForSelector("#hint")
   assert.match(await p.innerText("#hint"), /_____/)
+  await key("r")
+  assert(await p.locator("#hint").isVisible())
   await key("Space")
   assert.match(await p.innerText("#card"), /Schlüssel/)
   assert.doesNotMatch(await p.innerHTML("#panel"), /Quellen|creativecommons|tatoeba/i)
@@ -127,8 +224,23 @@ async function check(browser) {
     await p.setViewportSize({ width, height: 860 })
     assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "map width " + width)
   }
+  await p.click("[data-tab=deck]")
+  const stamp = p.locator(".slot button").first()
+  await stamp.hover()
+  await p.mouse.down()
+  await p.waitForSelector("#deleteStamp")
+  await p.mouse.up()
+  await p.click("#keep")
+  assert.equal((await state()).deck.length, 2)
+  await stamp.press("Delete")
+  await p.click("#deleteStamp")
+  assert.equal((await state()).deck.length, 1)
+  assert.equal((await state()).history.at(-1)[2], "gelöscht")
+  await p.reload()
+  await p.waitForSelector(".slot")
+  assert.equal(await p.locator(".slot").count(), 1)
   if (process.env.WORTPOST_LEGACY) {
-    await p.click("#list")
+    await p.click("[data-tab=all]")
     await p.evaluate(() => localStorage.clear())
     await p.reload()
     p.once("dialog", (d) => d.accept())
@@ -143,6 +255,7 @@ async function check(browser) {
 }
 chromium.launch().then(async (browser) => {
   try {
+    await checkJobs(browser)
     await check(browser)
   } finally {
     await browser.close()

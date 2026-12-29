@@ -1,5 +1,16 @@
 import { sqlite, gunzipSync, zipSync, unzipSync } from "./export-libs.mjs"
-import { byID, clips, source, escape as html, gap, legacy, steps, draft, catalog } from "./catalog.js"
+import {
+  distinctExample,
+  byID,
+  clips,
+  source,
+  escape as html,
+  gap,
+  legacy,
+  steps,
+  draft,
+  catalog,
+} from "./catalog.js"
 import { isLocal, file, storeBlob, soundName } from "./media.js"
 const version = 1798500000
 const encoder = new TextEncoder()
@@ -63,7 +74,10 @@ export async function makeDeck(state) {
         html(d.answer),
         '<img src="' + image + '">',
         (d.word === d.answer ? "" : html(d.word) + " ") + "[" + html(d.ipa) + "]",
-        html(d.de) + (d.extra ? "<br>" + html(d.extra) : ""),
+        html(d.de) +
+          (distinctExample(d.de, d.extra)
+            ? `<span class="wp-extra"><span class="wp-label">Weiteres Beispiel</span>${html(d.extra)}</span>`
+            : ""),
         `<audio controls id="aufnahme" data-speed="${d.speed}" src="${audio}"></audio><p hidden id="luecke">${html(gap(d))}</p>`,
         html((d.type === "Nomen" ? "Plural · " : "") + d.form),
         d.sound ? html(d.credit) : source(clips.get(d.audio)),

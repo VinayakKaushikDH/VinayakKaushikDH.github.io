@@ -22,6 +22,7 @@ export const steps = [
   "geprägt",
   "geändert",
   "importiert",
+  "gelöscht",
 ]
 export function source(clip) {
   if (!clip) return ""
@@ -35,9 +36,10 @@ async function get(url) {
   return r
 }
 export async function load() {
-  const [list, tsv] = await Promise.all([
+  const [list, tsv, dictionary] = await Promise.all([
     get("frequency.txt").then((r) => r.text()),
     get("../echo/a1.tsv").then((r) => r.text()),
+    get("glossary.tsv").then((r) => r.text()),
   ])
   const entries = tsv
     .trim()
@@ -71,16 +73,26 @@ export async function load() {
   }
   // Prefer short, unhurried recordings. The starter selection remains first.
   for (const group of matches.values()) group.sort((a, b) => score(a) - score(b))
+  const glossary = new Map(
+    dictionary
+      .trim()
+      .split("\n")
+      .map((row) => {
+        const [original, pos, gloss, correction] = row.split("\t")
+        return [original, { pos, gloss, correction }]
+      }),
+  )
   const prepared = new Map(starter.map((w) => [stripArticle(w.word), w]))
-  const add = (w, rank) => {
+  const add = (w, rank, original = "") => {
     const key = stripArticle(w.word)
     const candidates = matches.get(key.toLowerCase()) || []
     const item = {
       ...w,
+      ...glossary.get(original),
       rank,
       key,
       hasAudio: !!w.audio || !!candidates.length,
-      search: fold(w.word + " " + (w.form || "")),
+      search: fold(w.word + " " + (w.form || "") + " " + original),
     }
     if (rank) catalog.push(item)
     byID.set(w.id, item)
@@ -89,7 +101,9 @@ export async function load() {
     .trimEnd()
     .split("\n")
     .forEach((word, index) => {
-      add(prepared.get(word) || { id: 100001 + index, word }, index + 1)
+      const entry = glossary.get(word)
+      if (!entry) throw Error("Wörterbuch unvollständig")
+      add(prepared.get(word) || { id: 100001 + index, word: entry.correction || word }, index + 1, word)
       prepared.delete(word)
     })
   for (const w of prepared.values()) add(w, null)
@@ -118,6 +132,10 @@ export function gap(d) {
   let i = 0
   return d.de.replace(/[\p{L}\p{M}\d]+/gu, (t) => (d.hide.includes(i++) ? "_____" : t))
 }
+export function distinctExample(de, extra) {
+  const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")
+  return norm(de) === norm(extra) ? "" : extra
+}
 export function draft(item) {
   const c = candidates(item).find((c) => !c.remote)
   const de = c?.de || ""
@@ -126,7 +144,7 @@ export function draft(item) {
     ipa: item.ipa || "",
     form: item.form || "",
     type: item.type || "",
-    prompt: item.prompt || "Was ist das? Mit Artikel.",
+    prompt: item.prompt || "",
     answer: item.answer || item.word,
     scene: "",
     de,

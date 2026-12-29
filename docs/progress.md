@@ -12,7 +12,7 @@
 
 ## In Progress
 
-Wortpost’s local workflow awaits a trial with the learner’s own cards.
+Wortpost’s local batch passed a four-word trial with Sol and Luna. Verify autoplay on the learner’s Anki client. The [frequency audit](../wortpost/README.md#vocabulary-audit) found gaps in beginner nouns.
 
 ## Known Issues
 

@@ -16,29 +16,34 @@ PLAYER = """
   var gap = document.getElementById("luecke");
   if (!player) return;
   player.playbackRate = Number(player.dataset.speed);
-  player.onplay = function(){ gap.hidden = true; };
-  player.onended = function(){ gap.hidden = false; };
+  if (gap && !player.closest(".wp-answer")) {
+    player.onended = function(){ gap.hidden = false; };
+  }
   player.play().catch(function(){ player.controls = true; });
 })();
 </script>
 """
-BACK = """
+QUESTION = '<div class="wp-question">{{Frage}}</div>'
+FRONT = '<section class="wp-note" lang="de">{{Bild}}' + QUESTION + "</section>"
+LISTEN = '<section class="wp-note" lang="de"><div class="wp-listen">Hör genau hin.</div>' + PLAYER + "</section>"
+BACK = (
+    """
+<section class="wp-note wp-answer" lang="de">
 {{Bild}}
-<h2>{{Antwort}}</h2>
-<div>{{Lautschrift}}</div>
-<p>{{Beispiel}}</p>
-{{Ton}}
-<div>{{Form}}</div>
-<script>
-(function(){var a=document.getElementById("aufnahme");if(a)a.playbackRate=Number(a.dataset.speed)})();
-</script>
+{question}
+<div class="wp-solution">{{Antwort}}</div>
+<div class="wp-ipa">{{Lautschrift}}</div>
+<div class="wp-form">{{Form}}</div>
+<div class="wp-usage"><span class="wp-label">Zum Anhören</span>{{Beispiel}}</div>
 """
+    + PLAYER
+    + "</section>"
+)
+root = Path(__file__).resolve().parents[1]
 CSS = """
-.card { font: 24px Georgia, serif; text-align:center; color:#142f29; background:#fff6df; padding:16px }
-.card img { width:235px; max-width:90%; height:auto; border:6px double #075744 }
-h2 { font-weight:normal; margin:16px auto 6px }
-audio {max-width:100%;margin:1em auto;}
-"""
+.card {font:18px/1.4 sans-serif;text-align:center;color:#14392f;background:#fff6df;margin:0;padding:0}
+.card.nightMode, .nightMode .card, .card.night_mode {background:#132f29;color:#fff6df}
+""" + (root / "site/wortpost/card.css").read_text()
 deck = genanki.Deck(1841508453, "Wortpost")
 deck.add_model(
     genanki.Model(
@@ -46,8 +51,8 @@ deck.add_model(
         "Wortpost · Deutsch",
         fields=[{"name": name} for name in "Wort Frage Antwort Bild Lautschrift Beispiel Ton Form Quellen".split()],
         templates=[
-            {"name": "Sprechen", "qfmt": "{{Bild}}<p>{{Frage}}</p>", "afmt": BACK},
-            {"name": "Verstehen", "qfmt": PLAYER, "afmt": BACK},
+            {"name": "Sprechen", "qfmt": FRONT, "afmt": BACK.replace("{question}", QUESTION)},
+            {"name": "Verstehen", "qfmt": LISTEN, "afmt": BACK.replace("{question}", "")},
         ],
         css=CSS,
     )
@@ -66,8 +71,7 @@ children = [
 ]
 package = io.BytesIO()
 # Advance the model revision when changing templates so existing Anki profiles pick them up.
-genanki.Package([deck, *children]).write_to_file(package, timestamp=1798531700)
+genanki.Package([deck, *children]).write_to_file(package, timestamp=1798554600)
 with zipfile.ZipFile(package) as archive:
     db = archive.read("collection.anki2")
-root = Path(__file__).resolve().parents[1]
 (root / "site/wortpost/template.gz").write_bytes(gzip.compress(db, mtime=0))
