@@ -40,3 +40,7 @@ node lab/grammatik-test.mjs
 ```
 
 The test uses Chromium and a temporary browser profile. It visits all chapters and exercises, checks mobile width, plays a recording, reloads a partially completed matching task and restores a JSON export.
+
+## Fahrkarte
+
+Use the starred train ticket beside export to mark an entire chapter complete. Tap the chapter again to restore its previous progress. Reopening a chapter finished entirely by hand keeps the answers as drafts. The same progress file stores both types of completion.

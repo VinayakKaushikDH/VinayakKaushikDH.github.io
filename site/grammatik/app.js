@@ -10,6 +10,8 @@ const fmt = (n) => String(n).padStart(2, "0");
 const esc = (s) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const icons = {
+  ticket:
+    "M2 5h20v4.5a2.5 2.5 0 0 0 0 5V19H2v-4.5a2.5 2.5 0 0 0 0-5ZM16 5v2m0 4v2m0 4v2M10 8l1.2 2.6 2.8.4-2 2 .45 2.8L10 14.5l-2.45 1.3L8 13l-2-2 2.8-.4Z",
   import: "M12 16V3m-5 8 5 5 5-5M4 15v6h16v-6",
   export: "M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6",
   arrow: "M3 12h18m-7-7 7 7-7 7",
@@ -107,12 +109,15 @@ async function openWorkbook(storedKey) {
       <nav>${[
         ["import", "Fortschritt importieren"],
         ["export", "Fortschritt exportieren"],
+        ["ticket", "Cheat-Modus · Kapitel markieren"],
       ]
         .map(
           ([name, label]) =>
             `<button id="${name}" title="${label}" aria-label="${label}">${icon(name)}</button>`,
         )
         .join("")}</nav>`;
+    $("#ticket").onclick = ticket;
+    $("#ticket").setAttribute("aria-haspopup", "dialog");
     $("#export").onclick = download;
     $("#import").onclick = () => $("#backup").click();
     $("#backup").onchange = restore;
@@ -593,4 +598,86 @@ function speaking(ch, article) {
     "beforeend",
     `<div class="turn"><a href="#inhalt">Inhalt</a>${ch.n < 80 ? `<a href="#${ch.n + 1}">Nächstes Kapitel ${icon("arrow")}</a>` : ""}</div>`,
   );
+}
+
+// A second punch restores the exercises the learner had already finished.
+// Reopening a chapter completed entirely by hand keeps its answers as drafts.
+function toggleChapter(ch) {
+  const opening = complete(ch);
+  const stamped = ch.tasks.some((t) => entry(t.id).stamped);
+  for (const { id } of ch.tasks) {
+    const previous = entry(id);
+    if (!opening && !previous.done) {
+      state.entries[id] = { done: true, stamped: true, reviewed: true, values: previous.values || [] };
+    } else if (opening && (!stamped || previous.stamped)) {
+      if (previous.values.some(Boolean)) state.entries[id] = { done: false, values: previous.values };
+      else delete state.entries[id];
+    }
+  }
+  save();
+}
+
+function ticket() {
+  const dialog = document.createElement("dialog");
+  dialog.className = "ticket";
+  dialog.setAttribute("aria-labelledby", "ticket-title");
+  dialog.innerHTML = `
+    <div class="ticket-head">
+      <small>Cheat-Modus &nbsp; · &nbsp; A1 — B1</small>
+      <button class="close" aria-label="Schließen" autofocus>×</button>
+      <div class="row"><h2 id="ticket-title">Fahrkarte</h2><output aria-live="polite"></output></div>
+      <p>Tippe auf ein Kapitel, um es abzuhaken oder wieder zu öffnen. Deine Antworten bleiben erhalten.</p>
+      <label>${icon("search")}<input type="search" aria-label="Kapitel suchen" placeholder="Nummer oder Thema"></label>
+    </div>
+    <div class="stops"></div>`;
+  const stops = dialog.querySelector(".stops");
+  const input = dialog.querySelector("input");
+  const current = Number(route().split("/")[0]);
+  const changed = new Set();
+  function totals() {
+    dialog.querySelector("output").textContent = book.chapters.filter(complete).length + " / 80 Kapitel";
+  }
+  function show(button, ch) {
+    const done = complete(ch);
+    button.setAttribute("aria-pressed", String(done));
+    button.innerHTML = `<small>${fmt(ch.n)}</small><span>${esc(ch.title)}</span><span class="tally">${count(ch)} / ${ch.tasks.length}</span><i aria-hidden="true">${done ? "★" : ""}</i>`;
+  }
+  function list() {
+    stops.replaceChildren();
+    const search = input.value.toLowerCase().trim();
+    for (const ch of book.chapters) {
+      if (![fmt(ch.n), ch.title, ch.example].join(" ").toLowerCase().includes(search)) continue;
+      const button = document.createElement("button");
+      button.dataset.chapter = ch.n;
+      show(button, ch);
+      button.onclick = () => {
+        toggleChapter(ch);
+        changed.add(ch.n);
+        totals();
+        show(button, ch);
+      };
+      stops.append(button);
+    }
+    if (!stops.childElementCount) stops.textContent = "Keine passenden Kapitel gefunden.";
+    stops.scrollTop = 0;
+  }
+  input.oninput = list;
+  totals();
+  list();
+  dialog.querySelector(".close").onclick = () => dialog.close();
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.onclose = () => {
+    dialog.remove();
+    if (!changed.size) return;
+    if ($("#list")) overview();
+    else if (changed.has(current) && !route().endsWith("/audio")) {
+      lesson(book.chapters[current - 1], route().split("/")[1]);
+    }
+  };
+  document.body.append(dialog);
+  dialog.showModal();
+  const here = stops.querySelector('[data-chapter="' + current + '"]');
+  if (here) stops.scrollTop = here.offsetTop;
 }

@@ -35,3 +35,5 @@ Keep Anki GUIDs and template positions stable. Advance the model timestamp in `w
 ## Grammatik aktiv
 
 Keep EPUB exercise IDs stable in progress files. Split answer paragraphs at each link, including links inside a line. Chapters 43 and 62 include image keys and chapter 71 combines two answers under the previous exercise.
+
+The Fahrkarte sets `stamped` only on unfinished exercises. Removing the stamp restores earlier work. Keep these flags in progress exports and leave typed answers in place.
