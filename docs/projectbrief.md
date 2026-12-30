@@ -8,6 +8,8 @@ The repository also hosts [Echo, a German pronunciation trainer](shadowing/READM
 
 [Wortpost](../wortpost/README.md) builds a growing German Anki deck from illustrated words and human recordings. The browser app lives in `site/wortpost/`. The loopback server in `wortpost/server.py` adds Codex drafting, Tatoeba lookups and modern Anki package recovery.
 
+[Grammatik](../grammatik/README.md) opens a personal A1–B1 EPUB in the browser. The fourth app includes interactive exercises, speaking practice and portable local progress.
+
 ## Core Capabilities
 
 - Presents a person's life as an interactive, scrollable visualization.

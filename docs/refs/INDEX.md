@@ -224,3 +224,9 @@ Collected 25 December 2026. Start with the [research map](../shadowing/README.md
 - [OWASP request forgery prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) — Origin validation and per-session tokens.
 - [Node child processes](https://nodejs.org/api/child_process.html) — Run a fixed executable without shell interpolation.
 - [Codex authentication](https://developers.openai.com/codex/auth) — The CLI manages credentials.
+
+## Grammatik aktiv
+
+- Friederike Jin and Ute Voß, _Grammatik aktiv A1–B1_, Cornelsen, 2020. The learner supplied the EPUB on 30 December 2026. Its contents, 80 chapter files, speaking appendix and answer links drive the [workbook](../../grammatik/README.md).
+- [A1–B1 recordings](https://github.com/SpringNuance/Deutsch-Goethe-Zertifikat-Materials/tree/main/Grammatik%20Aktiv/A1-B1%20Grammatik%20Aktiv) — The learner supplied the three audio directories. Track 001 introduces the book. The speaking appendix identifies the remaining tracks by number.
+- Learner screenshots supplied on 30 December 2026 at 23.41 and 23.43 inspired the engraved blue landscape and editorial typography. The 23.59 screenshot of chapter 10, exercise 3 showed why matching prompts need their responses beside them.

@@ -26,6 +26,13 @@ jobs:
         run: |
           cd site/echo
           sed -Ei "s#(\./[a-z0-9-]+\.(js|css|woff2))#\1?rev=$GITHUB_SHA#g" index.html *.js style.css
+      - name: Encrypt Grammatik speaking tracks for Pages
+        env:
+          BOOK_PASSWORD: ${{ secrets.GRAMMATIK_PASSWORD }}
+        run: |
+          if [ -n "$BOOK_PASSWORD" ]; then
+            node grammatik/audio.mjs
+          fi
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site

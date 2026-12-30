@@ -1,0 +1,597 @@
+import { prepare, check } from "./practice.js";
+import { reminders } from "./reminders.js";
+import { unlock, unseal, seal, rememberKey, bookshelf } from "./vault.mjs";
+import { readBook, content } from "./book.js";
+
+const $ = (s) => document.querySelector(s);
+const main = $("main");
+const store = "grammatik-aktiv-2020";
+const fmt = (n) => String(n).padStart(2, "0");
+const esc = (s) =>
+  s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+const icons = {
+  import: "M12 16V3m-5 8 5 5 5-5M4 15v6h16v-6",
+  export: "M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6",
+  arrow: "M3 12h18m-7-7 7 7-7 7",
+  search: "M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0",
+  book: "M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15",
+  check: "M4 12l5 5L20 6",
+};
+const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}"/></svg>`;
+let book,
+  bookKey,
+  soundURL,
+  state = { version: 1, entries: {}, last: "" },
+  lastFilter = "",
+  query = "";
+const entry = (id) => state.entries[id] || {};
+const solved = (id) => entry(id).done;
+const count = (ch) => ch.tasks.filter((t) => solved(t.id)).length;
+const complete = (ch) => count(ch) === ch.tasks.length;
+const started = (ch) => ch.tasks.some((t) => state.entries[t.id]);
+const route = () => location.hash.slice(1);
+function say(message) {
+  const toast = $("#toast");
+  toast.textContent = message;
+  clearTimeout(say.timer);
+  say.timer = setTimeout(() => (toast.textContent = ""), 4500);
+}
+function save() {
+  try {
+    localStorage.setItem(store, JSON.stringify(state));
+  } catch {
+    say("Speichern fehlgeschlagen. Bitte den Fortschritt exportieren.");
+  }
+}
+
+const form = $("form");
+form.onsubmit = (e) => {
+  e.preventDefault();
+  openWorkbook(bookKey);
+};
+async function openWorkbook(storedKey) {
+  const status = $(".cover p");
+  const button = $("form button");
+  button.disabled = true;
+  status.textContent = "Buch wird geöffnet …";
+  try {
+    const key = storedKey || (await unlock($("input").value));
+    const file = $("#epub").files[0];
+    let bytes;
+    if (file) {
+      if (file.size > 50e6) throw Error("Datei zu groß.");
+      bytes = await file.arrayBuffer();
+    } else {
+      let blob = await bookshelf().catch(() => null);
+      if (!blob) {
+        const response = await fetch("book.bin");
+        if (response.ok) blob = await response.blob();
+      }
+      if (!blob) {
+        $("#picker").hidden = false;
+        status.textContent = "Wähle einmal dein Grammatik aktiv A1–B1 EPUB. Es bleibt auf diesem Gerät.";
+        return;
+      }
+      try {
+        bytes = await unseal(key, blob);
+      } catch {
+        $("#picker").hidden = false;
+        throw Error("Diese Ausgabe lässt sich nicht mehr öffnen. Wähle das EPUB erneut aus.");
+      }
+    }
+    try {
+      book = readBook(bytes);
+      bookKey = key;
+    } catch (error) {
+      console.error(error);
+      $("#picker").hidden = false;
+      throw Error("Dieses Buch konnte nicht gelesen werden. Bitte die EPUB-Ausgabe von 2020 auswählen.");
+    }
+    let saved = true;
+    if (!storedKey)
+      await rememberKey(key).catch(() => {
+        saved = false;
+      });
+    if (file)
+      await bookshelf(await seal(key, bytes)).catch(() => {
+        saved = false;
+      });
+    try {
+      const data = localStorage.getItem(store);
+      if (data) state = validate(JSON.parse(data));
+    } catch {
+      saved = false;
+    }
+    $("header").innerHTML =
+      `<a href="#inhalt" class="brand">${icon("book")}<span>Grammatik <em>aktiv</em></span></a>
+      <nav>${[
+        ["import", "Fortschritt importieren"],
+        ["export", "Fortschritt exportieren"],
+      ]
+        .map(
+          ([name, label]) =>
+            `<button id="${name}" title="${label}" aria-label="${label}">${icon(name)}</button>`,
+        )
+        .join("")}</nav>`;
+    $("#export").onclick = download;
+    $("#import").onclick = () => $("#backup").click();
+    $("#backup").onchange = restore;
+    window.onhashchange = render;
+    render();
+    if (!saved) say("Lokaler Speicher nicht verfügbar. Fortschritt bitte exportieren.");
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function start() {
+  const key = await rememberKey().catch(() => null);
+  if (key) {
+    bookKey = key;
+    $("input[type=password]").disabled = true;
+    $("input[type=password]").hidden = true;
+    await openWorkbook(key);
+  }
+  form.hidden = false;
+}
+start();
+
+function render(event) {
+  $("#toast").textContent = "";
+  $("audio")?.pause();
+  if (soundURL) {
+    URL.revokeObjectURL(soundURL);
+    soundURL = null;
+  }
+  const [chapter, section] = route().split("/");
+  const ch = book.chapters[Number(chapter) - 1];
+  if (ch) {
+    if (event !== "restore") {
+      state.last = String(ch.n);
+      if (ch.tasks.some((task) => task.label === section) || (section === "audio" && ch.tracks.length))
+        state.last += "/" + section;
+      save();
+    }
+    lesson(ch, section);
+  } else if (chapter === "partner" && book.partners[Number(section) - 1])
+    partner(book.partners[Number(section) - 1]);
+  else overview();
+  scrollTo(0, 0);
+  document.title = (ch ? ch.title + " · " : "") + "Grammatik aktiv";
+}
+
+function overview() {
+  const { chapters, groups } = book;
+  const done = chapters.filter(complete).length;
+  const progress = chapters.reduce((s, c) => s + count(c), 0);
+  let current = chapters[Number(state.last.split("/")[0]) - 1];
+  const resume = current && !complete(current);
+  if (!resume) current = chapters.find((c) => !complete(c)) || chapters[0];
+  main.innerHTML = `
+    <section class="hero"><div><small>Deutsch &nbsp; / &nbsp; A1 – B1</small>
+      <h1>Grammatik <em>aktiv</em></h1>
+      <a class="action" href="#${resume ? state.last : current.n}">${resume ? "Weiterlernen" : "Kapitel " + fmt(current.n) + " öffnen"} ${icon("arrow")}</a>
+    </div><img class="panorama" src="reise.webp" alt=""></section>
+    <section class="journey"><div class="row"><small>Meine Reise</small><span><b>${done}</b> / 80 Kapitel &ensp; · &ensp; <b>${progress}</b> / 506 Übungen</span></div>
+    <div class="rail">${chapters.map((c) => `<a href="#${c.n}" class="${complete(c) ? "done" : started(c) ? "partial" : ""} ${c === current ? "current" : ""}" title="${c.n} · ${esc(c.title)} · ${count(c)}/${c.tasks.length}" aria-label="Kapitel ${c.n}, ${esc(c.title)}"><i></i></a>`).join("")}</div></section>
+    <div class="tools"><h2>Inhalt</h2><label>${icon("search")}<input type="search" placeholder="Kapitel suchen" aria-label="Kapitel suchen" value="${esc(query)}"></label>
+    <select aria-label="Kapitel filtern"><option value="">Alle Kapitel</option><option>In Arbeit</option><option>Erledigt</option><option>Offen</option><option>A1</option><option>A2</option><option>B1</option></select></div>
+    <div id="list"></div>
+    <div id="intro"></div><footer>Grammatik aktiv · Friederike Jin &amp; Ute Voß · Cornelsen<br>Dein Fortschritt bleibt in diesem Browser.</footer>`;
+  player($("#intro"), [1], "Einführung");
+  $("select").value = lastFilter;
+  function list() {
+    query = $(".tools input").value;
+    lastFilter = $("select").value;
+    let html = "";
+    groups.forEach((name, index) => {
+      const matches = chapters.filter(
+        (c) =>
+          c.group === index &&
+          [fmt(c.n), c.title, c.example, name].join(" ").toLowerCase().includes(query.trim().toLowerCase()) &&
+          (!lastFilter ||
+            lastFilter === c.level ||
+            (lastFilter === "Erledigt" && complete(c)) ||
+            (lastFilter === "Offen" && !complete(c)) ||
+            (lastFilter === "In Arbeit" && started(c) && !complete(c))),
+      );
+      const extra = book.partners.find((p) => chapters[p.after - 1].group === index);
+      const showExtra =
+        extra && !lastFilter && (!query || extra.title.toLowerCase().includes(query.toLowerCase()));
+      if (!matches.length && !showExtra) return;
+      html += `<section class="group"><div><small>Teil ${fmt(index + 1)}</small><h3>${esc(name)}</h3></div><div>
+        ${matches.map((c) => `<a class="chapter" href="#${c.n}"><span>${fmt(c.n)}</span><div>${esc(c.title)}<em>${esc(c.example)}</em></div><small>${c.level}</small><span>${complete(c) ? icon("check") : count(c) + " / " + c.tasks.length}</span>${icon("arrow")}</a>`).join("")}
+        ${showExtra ? `<a class="chapter extra" href="#partner/${extra.n}">${icon("book")}<div>Partnerseite · ${esc(extra.title)}</div><span></span><span>${solved("p" + extra.n) ? icon("check") : ""}</span>${icon("arrow")}</a>` : ""}
+      </div></section>`;
+    });
+    $("#list").innerHTML = html || "<p>Keine passenden Kapitel gefunden.</p>";
+  }
+  $("select").onchange = list;
+  $(".tools input").oninput = list;
+  list();
+}
+
+function lesson(ch, section) {
+  main.innerHTML = `<div class="crumb"><a href="#inhalt">← &nbsp; Inhalt</a><small>Kapitel ${fmt(ch.n)} &nbsp; · &nbsp; ${ch.level}</small></div>
+    <div class="heading"><h1>${esc(ch.title)}</h1><em>${esc(ch.example)}</em></div>
+    <div class="lesson"><aside><a href="#${ch.n}" class="${!section ? "active" : ""}">Theorie</a>
+      ${ch.tasks.map((t) => `<a href="#${ch.n}/${t.label}" class="${section === t.label ? "active" : ""} ${solved(t.id) ? "done" : ""}"><span>Übung </span>${t.label}</a>`).join("")}
+      ${ch.tracks.length ? `<a href="#${ch.n}/audio" class="${section === "audio" ? "active" : ""} ${solved("s" + ch.n) ? "done" : ""}">Sprechen</a>` : ""}</aside>
+      <article></article></div>`;
+  const article = $("article");
+  const index = ch.tasks.findIndex((t) => t.label === section);
+  if (index !== -1) exercise(ch, index, article);
+  else if (section === "audio" && ch.tracks.length) speaking(ch, article);
+  else {
+    article.innerHTML = `<div class="reminder"><small>Merke</small><p>${reminders[ch.n - 1]}</p></div>`;
+    article.append(content(book, ch.theory));
+    article.insertAdjacentHTML(
+      "beforeend",
+      `<a class="action" href="#${ch.n}/${ch.tasks[0].label}">Übungen beginnen ${icon("arrow")}</a>`,
+    );
+  }
+}
+
+function download() {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: "application/json" }));
+  a.download = "Grammatik-" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+function validate(data) {
+  const ids = new Set(
+    book.chapters
+      .flatMap((c) => c.tasks.map((t) => t.id))
+      .concat(
+        book.partners.map((p) => "p" + p.n),
+        book.chapters.map((c) => "s" + c.n),
+      ),
+  );
+  if (
+    data?.version !== 1 ||
+    typeof data.entries !== "object" ||
+    Array.isArray(data.entries) ||
+    typeof data.last !== "string" ||
+    !/^(?:[1-9]\d?(?:\/(?:\d[a-z]?|audio))?)?$/.test(data.last)
+  )
+    throw Error();
+  for (const [id, e] of Object.entries(data.entries)) {
+    if (
+      !ids.has(id) ||
+      typeof e.done !== "boolean" ||
+      !Array.isArray(e.values) ||
+      e.values.some((v) => typeof v !== "string")
+    )
+      throw Error();
+  }
+  return data;
+}
+async function restore(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = "";
+  try {
+    if (file.size > 5e6) throw Error();
+    const next = validate(JSON.parse(await file.text()));
+    if (
+      confirm(
+        "Aktuellen Fortschritt ersetzen? Die Datei enthält " +
+          Object.keys(next.entries).length +
+          " Einträge.",
+      )
+    ) {
+      state = next;
+      save();
+      render("restore");
+      say("Fortschritt importiert.");
+    }
+  } catch {
+    say("Keine gültige Fortschrittsdatei. Dein Stand bleibt erhalten.");
+  }
+}
+
+function exercise(ch, index, article) {
+  const task = { ...ch.tasks[index] };
+  const { id, label, prompt, keyImage } = task;
+  article.innerHTML = `<small>Übung ${label}</small><h3>${esc(prompt)}</h3>`;
+  article.insertAdjacentHTML(
+    "beforeend",
+    `<details class="tip"><summary>Hinweis</summary>${reminders[ch.n - 1]}</details>`,
+  );
+  const previous = ch.tasks[index - 1];
+  if (previous && (/b$/.test(label) || /in \d+[ab]/.test(prompt) || id === "c61-num6b")) {
+    const details = document.createElement("details");
+    details.innerHTML = `<summary>Aufgabe ${previous.label} nachlesen</summary>`;
+    details.append(content(book, previous.body));
+    const typed = entry(previous.id).values?.filter(Boolean).join(" · ");
+    if (typed) details.append(typed);
+    article.append(details);
+  }
+  const body = content(book, task.body);
+  if (id === "c1-num1") {
+    const photo = body.querySelector("img").src;
+    body.innerHTML = [
+      "____ sprechen Deutsch.",
+      "Haben ____ Zeit?",
+      "Hilfst ____ mir?",
+      "____ ist Programmierer.",
+    ]
+      .map(
+        (s, i) =>
+          `<div class="scene"><span style="background-image:url(${photo})" role="img" aria-label="${["Zwei Personen sprechen zusammen", "Zwei Männer im Gespräch", "Zwei Kinder sprechen miteinander", "Ein Mann zeigt auf eine andere Person"][i]}"></span><div>${s}</div></div>`,
+      )
+      .join("");
+  }
+  if (id === "c33-num1") {
+    const clues = [
+      "Die Vase steht ___ dem Tisch.",
+      "Der Ball liegt ___ dem Tisch, direkt auf dem Boden.",
+      "Der Stuhl steht rechts ___ dem Tisch.",
+      "Die Lampe hängt ___ dem Tisch.",
+      "Der Tisch steht ___ zwei Stühlen.",
+      "Ich sitze ___ Tisch.",
+      "Der Stuhl verdeckt die Tischbeine. Er steht ___ dem Tisch.",
+      "Die Katze ist vom Tisch verdeckt. Sie sitzt ___ dem Tisch.",
+    ];
+    for (const clue of clues) {
+      const row = document.createElement("p");
+      row.textContent = clue;
+      body.append(row);
+    }
+    task.key = ["auf – unter – neben – über – zwischen – am/an dem – vor – hinter"];
+  }
+  const { key } = task;
+  const { fields, answers, refresh } = prepare(body, task);
+  if (!key.length && !keyImage) {
+    const cue =
+      id === "c76-num5b"
+        ? "Formuliere deine Meinung und begründe sie. Die Aufgabe hat keine feste Lösung."
+        : "Lies die Sätze zweimal laut. Kontrolliere beim zweiten Mal die Betonung.";
+    article.insertAdjacentHTML("beforeend", '<p class="hint">' + cue + "</p>");
+  }
+  if (
+    answers.some((s) => s.includes("…") || s.includes(",")) &&
+    fields.some((f) => f.closest(".responses"))
+  ) {
+    article.insertAdjacentHTML(
+      "beforeend",
+      '<p class="hint">Mehrere Antworten pro Zeile mit Komma trennen.</p>',
+    );
+  }
+  if (fields.some((f) => f.dataset.stem && f.dataset.stem.length > 1) && prompt.includes("Endung")) {
+    article.insertAdjacentHTML(
+      "beforeend",
+      '<p class="hint">Nur die Endung oder das ganze Wort eingeben. Für keine Endung einen Strich (–) setzen.</p>',
+    );
+  }
+  article.append(body);
+  const hasKey = !!(key.length || keyImage);
+  article.insertAdjacentHTML(
+    "beforeend",
+    `
+    <div class="feedback" aria-live="polite"></div>
+    <div class="controls">
+    ${answers.length ? '<button id="check">Prüfen</button>' : ""}
+    ${hasKey ? `<button id="reveal" class="${answers.length ? "plain" : ""}">${answers.length ? "Lösung zeigen" : "Mit Lösung vergleichen"}</button>` : ""}
+    <button class="plain" id="again">Neu üben</button></div>
+    <section class="solution" hidden><small>Lösung · Übung ${label}</small></section>
+    <div class="review" hidden><button id="mark">Als erledigt markieren</button></div>
+    <div class="turn"></div>`,
+  );
+  const solution = $(".solution");
+  if (keyImage) {
+    const picture = document.createElement("button");
+    picture.className = "zoom";
+    picture.innerHTML = `<img alt="Lösung, Übung ${label}" src="${book.picture(keyImage)}">`;
+    solution.append(picture);
+  }
+  for (const [i, line] of key.entries()) {
+    const p = document.createElement("p");
+    const pieces = task.markup?.[i];
+    if (pieces?.some((part) => part.underline)) {
+      for (const part of pieces) {
+        const span = document.createElement(part.underline ? "u" : "span");
+        span.textContent = part.value;
+        p.append(span);
+      }
+    } else p.textContent = line;
+    solution.append(p);
+  }
+  const status = $(".feedback");
+  const saved = entry(id);
+  const next = ch.tasks[index + 1];
+  const href = next
+    ? ch.n + "/" + next.label
+    : ch.tracks.length
+      ? ch.n + "/audio"
+      : ch.n === 80
+        ? "inhalt"
+        : ch.n + 1;
+  $(".turn").innerHTML =
+    `<a href="#${ch.n}">Theorie</a><a href="#${href}">${next ? "Nächste Übung" : ch.tracks.length ? "Sprechtraining" : ch.n === 80 ? "Zum Inhalt" : "Nächstes Kapitel"} ${icon("arrow")}</a>`;
+  function reflect(done) {
+    $("aside .active").classList.toggle("done", done);
+    $(".review").hidden = done || (hasKey && solution.hidden);
+    if (done) status.textContent = "✓ Übung abgeschlossen";
+  }
+  function record(done, reviewed = false) {
+    state.entries[id] = { done, reviewed, values: fields.map((f) => f.value) };
+    save();
+    reflect(done);
+  }
+  fields.forEach((f, i) => {
+    f.value = saved.values?.[i] || "";
+    f.oninput = () => {
+      f.classList.remove("right", "wrong");
+      f.removeAttribute("aria-invalid");
+      status.textContent = "";
+      record(false);
+    };
+    f.onkeydown = (e) => {
+      if (e.key === "Enter" && f.tagName === "INPUT") {
+        e.preventDefault();
+        if (fields[i + 1]) fields[i + 1].focus();
+        else ($("#check") || $("#reveal"))?.click();
+      }
+    };
+  });
+  if ($("#check"))
+    $("#check").onclick = () => {
+      const score = check(fields, answers);
+      const first = fields.find((f) => f.getAttribute("aria-invalid") === "true");
+      status.textContent =
+        score +
+        " von " +
+        fields.length +
+        " passen zur Buchlösung." +
+        (first ? " Prüfe Lücke " + (fields.indexOf(first) + 1) + "." : "");
+      record(!first);
+      refresh?.(first);
+      if (first) {
+        if (first.type !== "hidden") first.focus();
+        say(status.textContent);
+      }
+    };
+  if ($("#reveal"))
+    $("#reveal").onclick = () => {
+      solution.hidden = !solution.hidden;
+      $("#reveal").textContent = solution.hidden ? "Lösung zeigen" : "Lösung ausblenden";
+      reflect(!!solved(id));
+      if (!solution.hidden) solution.scrollIntoView({ block: "nearest" });
+    };
+  $("#mark").onclick = () => {
+    for (const field of fields) {
+      field.classList.remove("wrong");
+      field.removeAttribute("aria-invalid");
+    }
+    record(true, true);
+    refresh?.();
+  };
+  $("#again").onclick = () => {
+    if (
+      (solved(id) || fields.some((f) => f.value)) &&
+      !confirm("Antworten dieser Übung löschen und neu beginnen?")
+    )
+      return;
+    delete state.entries[id];
+    save();
+    render();
+  };
+  reflect(!!saved.done);
+  if (saved.done && answers.length && !saved.reviewed) check(fields, answers);
+  refresh?.();
+}
+
+function selfReview(article, id) {
+  const field = document.createElement("textarea");
+  field.rows = 3;
+  field.placeholder = "Meine Notizen";
+  field.value = entry(id).values?.[0] || "";
+  const button = document.createElement("button");
+  const update = () =>
+    (button.textContent = solved(id) ? "✓ Erledigt · erneut üben" : "Als erledigt markieren");
+  function change(done) {
+    state.entries[id] = { done, values: [field.value] };
+    save();
+    update();
+    $("aside .active")?.classList.toggle("done", done);
+  }
+  field.oninput = () => change(!!solved(id));
+  button.onclick = () => change(!solved(id));
+  update();
+  article.append(field, button);
+}
+
+function partner(p) {
+  main.innerHTML = `<div class="crumb"><a href="#inhalt">← Inhalt</a><small>Partnerseite ${p.n}</small></div>
+    <article class="partner"><h2>${esc(p.title)}</h2></article>`;
+  const article = $("article");
+  article.append(content(book, p.pages));
+  selfReview(article, "p" + p.n);
+}
+
+document.addEventListener("click", (e) => {
+  const image = e.target.closest(".zoom")?.querySelector("img");
+  if (!image) return;
+  const dialog = document.createElement("dialog");
+  dialog.innerHTML = '<button autofocus aria-label="Schließen">×</button>';
+  dialog.append(image.cloneNode());
+  document.body.append(dialog);
+  dialog.onclick = (ev) => {
+    if (ev.target.tagName === "IMG") dialog.classList.toggle("large");
+    else dialog.close();
+  };
+  dialog.onclose = () => dialog.remove();
+  dialog.showModal();
+});
+
+function player(root, tracks, name) {
+  const panel = document.createElement("div");
+  panel.className = "player";
+  panel.innerHTML = `<small>${name}</small><div class="tracks"></div>
+    <audio controls hidden preload="none"></audio>
+    <span role="status"></span>`;
+  const audio = panel.querySelector("audio");
+  const status = panel.querySelector("span");
+  let selection;
+  for (const n of tracks) {
+    const button = document.createElement("button");
+    button.textContent = "▶  " + String(n).padStart(3, "0");
+    button.onclick = async () => {
+      selection = n;
+      audio.pause();
+      status.textContent = "Audio wird geladen …";
+      panel.querySelectorAll("button").forEach((el) => el.classList.toggle("chosen", el === button));
+      try {
+        const response = await fetch("audio/" + n + ".bin");
+        if (!response.ok) throw Error();
+        const data = await unseal(bookKey, await response.blob());
+        if (!panel.isConnected || selection !== n) return;
+        if (soundURL) URL.revokeObjectURL(soundURL);
+        soundURL = URL.createObjectURL(new Blob([data], { type: "audio/mpeg" }));
+        audio.src = soundURL;
+        audio.hidden = false;
+        status.textContent = "";
+        try {
+          await audio.play();
+        } catch {
+          status.textContent = "Zum Abspielen auf ▶ tippen.";
+        }
+      } catch {
+        if (selection === n) {
+          status.textContent = "Aufnahme nicht verfügbar. Bitte später erneut versuchen.";
+          audio.hidden = true;
+        }
+      }
+    };
+    panel.querySelector(".tracks").append(button);
+  }
+  root.append(panel);
+}
+
+function speaking(ch, article) {
+  player(article, ch.tracks, "Sprechtraining");
+  const transcript = content(book, ch.speaking);
+  for (const row of transcript.querySelectorAll("tr")) {
+    if (
+      row.children.length !== 2 ||
+      !row.lastElementChild.textContent.trim() ||
+      row.textContent.includes("Beispiel")
+    )
+      continue;
+    const answer = row.lastElementChild;
+    const details = document.createElement("details");
+    details.innerHTML = "<summary>Antwort</summary>";
+    details.append(...answer.childNodes);
+    answer.append(details);
+  }
+  article.append(transcript);
+  selfReview(article, "s" + ch.n);
+  article.insertAdjacentHTML(
+    "beforeend",
+    `<div class="turn"><a href="#inhalt">Inhalt</a>${ch.n < 80 ? `<a href="#${ch.n + 1}">Nächstes Kapitel ${icon("arrow")}</a>` : ""}</div>`,
+  );
+}

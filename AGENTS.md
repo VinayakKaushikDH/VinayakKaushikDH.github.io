@@ -182,6 +182,8 @@ Run `/remember` to curate updates at the end of a session.
 
 ## Known Preferences
 
+- Remember the Grammatik unlock on this browser and leave the lock icon out of the toolbar. Let the learner pair questions with replies directly, including on a phone.
+
 - Show Wortpost illustration styles by name. Keep the reference numbers internal.
 - Draw Wortpost creatures as different inhabitants of one whimsical world. Let each word suggest a new silhouette, expression and visual joke. The reference supplies the print style and spirit.
 - Keep Wortpost’s 5,432 ranked words visible from day one. Color the letters themselves as stamps accumulate. Keep the map free of checkboxes and tiles. Keep ignored words in rank order on the map and last in the list. Show English meanings only on the map.

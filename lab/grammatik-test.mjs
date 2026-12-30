@@ -1,0 +1,182 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const password = process.env.BOOK_PASSWORD;
+const base = process.env.GRAMMATIK_URL || "http://127.0.0.1:8056/";
+const browser = await chromium.launch();
+const errors = [];
+const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
+page.on("pageerror", (error) => errors.push(error.message));
+const shot = async (n) => {
+  if (process.env.PREVIEW_DIR) await page.screenshot({ path: process.env.PREVIEW_DIR + "/ga-" + n + ".png" });
+};
+async function login() {
+  await page.fill("input[type=password]", password);
+  await page.click("form button");
+  await page.waitForSelector("#export");
+}
+async function route(path) {
+  await page.evaluate((hash) => (location.hash = hash), path);
+  await page.waitForFunction((hash) => location.hash.slice(1) === hash, path);
+  await page.waitForTimeout(100);
+}
+async function fill(values) {
+  for (const [i, v] of values.entries()) await page.locator("article input").nth(i).fill(v);
+}
+try {
+  await page.goto(base);
+  await shot("home");
+  await page.click('a[href="./grammatik/"]');
+  await shot("gate");
+  await page.fill("input[type=password]", "wrong");
+  await page.click("form button");
+  await page.waitForSelector(".cover p:not(:empty)");
+  await page.getByText(/Falsches Passwort/).waitFor();
+  await login();
+  assert.equal(await page.locator(".chapter:not(.extra)").count(), 80);
+  assert.equal(await page.locator(".extra").count(), 11);
+  await page.fill("[type=search]", "Plusquamperfekt");
+  assert.equal(await page.locator(".chapter").count(), 1);
+  await page.fill("[type=search]", "");
+  await page.click(".hero .action");
+  await page.click(".zoom");
+  await page.locator("dialog").waitFor();
+  await page.keyboard.press("Escape");
+  await page.click("article .action");
+  await page.waitForSelector(".gap");
+  assert.equal(await page.locator("aside .done").count(), 0);
+  await shot("exercise");
+  await fill(["Wir", "Sie", "du", "sie"]);
+  await page.click("#check");
+  assert.equal(await page.locator(".wrong").count(), 1);
+  await page.locator(".wrong").fill("Er");
+  await page.click("#check");
+  assert.equal(await page.locator(".right").count(), 4);
+  await page.click(".turn a:last-child");
+  await page.waitForSelector('aside a.active[href="#1/2"]');
+  await page.locator(".gap").first().fill("er");
+  const download = page.waitForEvent("download");
+  await page.click("#export");
+  const json = await readFile(await (await download).path());
+  assert.equal(JSON.parse(json).entries["c1-num1"].done, true);
+  await page.reload();
+  await page.waitForSelector("#export");
+  assert.equal(await page.locator("form, #lock").count(), 0);
+  assert.equal(await page.locator(".gap").first().inputValue(), "er");
+  await page.locator(".gap").first().fill("Test");
+  await page.setInputFiles("#backup", {
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
+  await page.getByText(/Keine gültige/).waitFor();
+  assert.equal(await page.locator(".gap").first().inputValue(), "Test");
+  page.once("dialog", (d) => d.accept());
+  await page.setInputFiles("#backup", { name: "ok.json", mimeType: "application/json", buffer: json });
+  await page.getByText("Fortschritt importiert.").waitFor();
+  assert.equal(await page.locator(".gap").first().inputValue(), "er");
+  await route("2/1");
+  await page.locator(".gap").first().fill("st");
+  await page.click("#check");
+  assert.equal(await page.locator(".right").count(), 1);
+  await route("10/3");
+  await shot("pairs");
+  await page.click('[data-letter="E"]');
+  await page.click('[data-letter="F"]');
+  await page.click('[data-letter="B"]');
+  await page.reload();
+  await page.waitForSelector(".match-prompts");
+  assert.equal(await page.locator(".match-prompts button[aria-pressed=true] b").textContent(), "3");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await shot("pairs-mobile");
+  for (const letter of ["E", "D", "C", "A"]) await page.click('[data-letter="' + letter + '"]');
+  await page.click("#check");
+  assert.equal(await page.locator(".match-prompts .correct").count(), 6);
+  await route("74/3a");
+  await page.click("#reveal");
+  assert.ok((await page.locator(".solution u").count()) > 0);
+  await page.click("#mark");
+  await route("2/audio");
+  await page.click(".tracks button");
+  await page.waitForFunction(() => document.querySelector("audio").currentTime > 0.1);
+  await route("inhalt");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await shot("index");
+  await route("1/1");
+  await shot("mobile");
+  await page.setViewportSize({width:320,height:700});
+  const summary = await page.evaluate(async () => {
+    let checked = 0,
+      total = 0;
+    let matches = 0;
+    const overflow = [],
+      tracks = [],
+      missing = [];
+
+    const go = async (path) => {
+      if (location.hash === "#" + path) return;
+      const event = new Promise((resolve) => window.addEventListener("hashchange", resolve, { once: true }));
+      location.hash = path;
+      await event;
+      if (document.documentElement.scrollWidth > innerWidth + 1) overflow.push(path);
+    };
+    for (let n = 1; n <= 80; n++) {
+      await go(String(n));
+      if (
+        !document.querySelector(".reminder p")?.textContent ||
+        !document.querySelector(".print")?.childElementCount
+      )
+        missing.push(n);
+      const steps = Array.from(document.querySelectorAll("aside a"))
+        .slice(1)
+        .map((a) => a.hash.slice(1));
+      for (const path of steps) {
+        await go(path);
+        if (path.endsWith("audio")) {
+          tracks.push(
+            ...Array.from(document.querySelectorAll(".tracks button")).map((el) => +el.innerText.slice(1)),
+          );
+          continue;
+        }
+        total++;
+        if (document.querySelector(".matching")) matches++;
+        if (document.querySelector("article > .print .li-num-para")) missing.push("pair " + path);
+        if (!document.querySelector("article :is(input,textarea)") || !document.querySelector(".turn"))
+          missing.push(path);
+        if (document.querySelector("#check")) checked++;
+        if (!document.querySelector("#reveal") && !document.querySelector("#mark:not([hidden])"))
+          missing.push(path);
+      }
+    }
+    for (let p = 1; p <= 11; p++) await go("partner/" + p);
+    return { checked, total, overflow, missing, tracks, matches };
+  });
+  console.log(summary);
+  assert.equal(summary.total, 506);
+  assert.equal(summary.checked, 402);
+  assert.equal(summary.matches, 30);
+  assert.deepEqual(summary.missing, []);
+  assert.deepEqual(summary.overflow, []);
+  assert.deepEqual(
+    summary.tracks,
+    Array.from({ length: 84 }, (_, i) => i + 2),
+  );
+  if (process.env.BOOK_EPUB) {
+    await page.route("**/book.bin", (r) => r.fulfill({ status: 404 }));
+    await page.goto(base + "grammatik/");
+    await page.reload();
+    await page.waitForSelector("#picker");
+    await page.setInputFiles("#epub", process.env.BOOK_EPUB);
+    await page.click("form button");
+    await page.waitForSelector("#export");
+    await page.reload();
+    await page.waitForSelector("#export");
+    assert.equal(await page.locator(".chapter:not(.extra)").count(), 80);
+  }
+  assert.deepEqual(errors, []);
+  console.log("Workbook checks passed");
+} finally {
+  if (errors.length) console.log(errors);
+  await browser.close();
+}
