@@ -36,6 +36,7 @@ try {
   await login();
   assert.equal(await page.locator(".chapter:not(.extra)").count(), 80);
   assert.equal(await page.locator(".extra").count(), 11);
+  assert.equal(await page.locator("audio, .player, .tracks").count(), 0);
   await page.fill("[type=search]", "Plusquamperfekt");
   assert.equal(await page.locator(".chapter").count(), 1);
   await page.fill("[type=search]", "");
@@ -101,11 +102,12 @@ try {
   await page.click(".tracks button");
   await page.waitForFunction(() => document.querySelector("audio").currentTime > 0.1);
   await route("inhalt");
+  assert.equal(await page.locator("audio, .player, .tracks").count(), 0);
   await page.setViewportSize({ width: 375, height: 812 });
   await shot("index");
   await route("1/1");
   await shot("mobile");
-  await page.setViewportSize({width:320,height:700});
+  await page.setViewportSize({ width: 320, height: 700 });
   const summary = await page.evaluate(async () => {
     let checked = 0,
       total = 0;

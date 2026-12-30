@@ -14,7 +14,7 @@ node grammatik/audio.mjs
 python3 -m http.server 8056 --bind 127.0.0.1 --directory site
 ```
 
-The first command after export encrypts the personal 2020 A1–B1 EPUB. The next downloads the [speaking tracks](../docs/refs/INDEX.md#grammatik-aktiv) and writes 85 encrypted files. Keep the generated files ignored. For a different password, update the verifier in `vault.mjs`, rebuild the book and regenerate all audio in a fresh output directory. The audio script skips existing files.
+The first command after export encrypts the personal 2020 A1–B1 EPUB. The next downloads the [speaking tracks](../docs/refs/INDEX.md#grammatik-aktiv) and writes 84 encrypted files for tracks 002–085. Keep the generated files ignored. For a different password, update the verifier in `vault.mjs`, rebuild the book and regenerate all audio in a fresh output directory. The audio script skips existing files.
 
 ## Hosting
 

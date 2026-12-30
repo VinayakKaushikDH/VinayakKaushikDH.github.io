@@ -7,7 +7,8 @@ const base =
 const key = await unlock(process.env.BOOK_PASSWORD);
 const dir = new URL("../site/grammatik/audio/", import.meta.url);
 await mkdir(dir, { recursive: true });
-let next = 1;
+// Track 001 introduces the book. Only package chapter recordings.
+let next = 2;
 async function worker() {
   while (next <= 85) {
     const n = next++;

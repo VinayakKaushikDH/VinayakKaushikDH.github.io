@@ -179,8 +179,7 @@ function overview() {
     <div class="tools"><h2>Inhalt</h2><label>${icon("search")}<input type="search" placeholder="Kapitel suchen" aria-label="Kapitel suchen" value="${esc(query)}"></label>
     <select aria-label="Kapitel filtern"><option value="">Alle Kapitel</option><option>In Arbeit</option><option>Erledigt</option><option>Offen</option><option>A1</option><option>A2</option><option>B1</option></select></div>
     <div id="list"></div>
-    <div id="intro"></div><footer>Grammatik aktiv · Friederike Jin &amp; Ute Voß · Cornelsen<br>Dein Fortschritt bleibt in diesem Browser.</footer>`;
-  player($("#intro"), [1], "Einführung");
+    <footer>Grammatik aktiv · Friederike Jin &amp; Ute Voß · Cornelsen<br>Dein Fortschritt bleibt in diesem Browser.</footer>`;
   $("select").value = lastFilter;
   function list() {
     query = $(".tools input").value;
@@ -528,10 +527,10 @@ document.addEventListener("click", (e) => {
   dialog.showModal();
 });
 
-function player(root, tracks, name) {
+function player(root, tracks) {
   const panel = document.createElement("div");
   panel.className = "player";
-  panel.innerHTML = `<small>${name}</small><div class="tracks"></div>
+  panel.innerHTML = `<small>Sprechtraining</small><div class="tracks"></div>
     <audio controls hidden preload="none"></audio>
     <span role="status"></span>`;
   const audio = panel.querySelector("audio");
@@ -573,7 +572,7 @@ function player(root, tracks, name) {
 }
 
 function speaking(ch, article) {
-  player(article, ch.tracks, "Sprechtraining");
+  player(article, ch.tracks);
   const transcript = content(book, ch.speaking);
   for (const row of transcript.querySelectorAll("tr")) {
     if (

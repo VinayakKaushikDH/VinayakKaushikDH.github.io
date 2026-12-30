@@ -228,5 +228,5 @@ Collected 25 December 2026. Start with the [research map](../shadowing/README.md
 ## Grammatik aktiv
 
 - Friederike Jin and Ute Voß, _Grammatik aktiv A1–B1_, Cornelsen, 2020. The learner supplied the EPUB on 30 December 2026. Its contents, 80 chapter files, speaking appendix and answer links drive the [workbook](../../grammatik/README.md).
-- [A1–B1 recordings](https://github.com/SpringNuance/Deutsch-Goethe-Zertifikat-Materials/tree/main/Grammatik%20Aktiv/A1-B1%20Grammatik%20Aktiv) — The learner supplied the three audio directories. Track 001 introduces the book. The speaking appendix identifies the remaining tracks by number.
+- [A1–B1 recordings](https://github.com/SpringNuance/Deutsch-Goethe-Zertifikat-Materials/tree/main/Grammatik%20Aktiv/A1-B1%20Grammatik%20Aktiv) — The learner supplied the three audio directories. The workbook uses chapter recordings 002–085 and omits the introduction on track 001 at the learner’s request.
 - Learner screenshots supplied on 30 December 2026 at 23.41 and 23.43 inspired the engraved blue landscape and editorial typography. The 23.59 screenshot of chapter 10, exercise 3 showed why matching prompts need their responses beside them.
