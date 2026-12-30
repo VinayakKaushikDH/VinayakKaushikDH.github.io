@@ -32,7 +32,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download grammatik-audio-v1 --repo "$GITHUB_REPOSITORY" --pattern grammatik-audio-v1.tar
+          gh release download veil-4c91 --repo "$GITHUB_REPOSITORY" --pattern grammatik-audio-v1.tar
           sha256sum --check grammatik/audio.sha256
       - name: Restore Grammatik chapter audio for Pages
         env:

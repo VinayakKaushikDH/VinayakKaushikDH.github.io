@@ -11,14 +11,14 @@ read -rs 'BOOK_PASSWORD?Workbook password '
 export BOOK_PASSWORD
 node grammatik/prepare.mjs ~/Downloads/*Grammatik*epub
 export GRAMMATIK_ARCHIVE_KEY="$(cat secrets/grammatik-archive.key)"
-gh release download grammatik-audio-v1 --pattern grammatik-audio-v1.tar --dir secrets --skip-existing
+gh release download veil-4c91 --pattern grammatik-audio-v1.tar --dir secrets --skip-existing
 (cd secrets && shasum -a 256 -c ../grammatik/audio.sha256)
 node grammatik/audio.mjs restore secrets/grammatik-audio-v1.tar
 unset BOOK_PASSWORD GRAMMATIK_ARCHIVE_KEY
 python3 -m http.server 8056 --bind 127.0.0.1 --directory site
 ```
 
-The encrypted [audio archive](https://github.com/VinayakKaushikDH/VinayakKaushikDH.github.io/releases/tag/grammatik-audio-v1) holds the 84 original chapter MP3s. This workspace has a recovery key in the ignored file `secrets/grammatik-archive.key`. A fresh checkout needs the key from a trusted backup. GitHub Actions can use its secret but cannot display it for recovery. Keep an independent backup of the key and archive. Once restored, local playback needs only the ignored `site/grammatik/audio/` files.
+The encrypted [audio archive](https://github.com/VinayakKaushikDH/VinayakKaushikDH.github.io/releases/tag/veil-4c91) holds the 84 original chapter MP3s. This workspace has a recovery key in the ignored file `secrets/grammatik-archive.key`. A fresh checkout needs the key from a trusted backup. GitHub Actions can use its secret but cannot display it for recovery. Keep an independent backup of the key and archive. Once restored, local playback needs only the ignored `site/grammatik/audio/` files.
 
 ## Hosting
 
