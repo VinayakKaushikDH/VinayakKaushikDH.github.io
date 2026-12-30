@@ -1,37 +1,39 @@
-import { mkdir, writeFile, stat } from "node:fs/promises";
-import { setTimeout as pause } from "node:timers/promises";
-import { unlock, seal } from "../site/grammatik/vault.mjs";
+import { execFileSync } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { seal, unlock, unseal } from "../site/grammatik/vault.mjs";
 
-const base =
-  "https://raw.githubusercontent.com/SpringNuance/Deutsch-Goethe-Zertifikat-Materials/main/Grammatik%20Aktiv/A1-B1%20Grammatik%20Aktiv";
-const key = await unlock(process.env.BOOK_PASSWORD);
-const dir = new URL("../site/grammatik/audio/", import.meta.url);
-await mkdir(dir, { recursive: true });
-// Track 001 introduces the book. Only package chapter recordings.
-let next = 2;
-async function worker() {
-  while (next <= 85) {
-    const n = next++;
-    const path = new URL(n + ".bin", dir);
-    if ((await stat(path).catch(() => null))?.size > 10000) continue;
-    const url = base + "/AUDIO_" + Math.min(3, Math.ceil(n / 25)) + "/" + String(n).padStart(3, "0") + ".mp3";
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        const res = await fetch(url, { signal: AbortSignal.timeout(90000) });
-        if (!res.ok) throw Error(res.status);
-        const data = new Uint8Array(await res.arrayBuffer());
-        if (data.length < 10000 || !(data[0] === 255 || new TextDecoder().decode(data.slice(0, 3)) === "ID3"))
-          throw Error("Not an MP3");
-        const blob = await seal(key, data);
-        await writeFile(path, new Uint8Array(await blob.arrayBuffer()));
-        console.log(n, data.length);
-        break;
-      } catch (e) {
-        console.error(n, e.message, e.cause?.message);
-        if (attempt === 2) process.exitCode = 1;
-        else await pause(1200 * (attempt + 1));
-      }
-    }
-  }
+// Archive and playback use different keys. Only the playback key reaches a reader.
+const [mode, archive, output] = process.argv.slice(2);
+if (!["pack", "restore"].includes(mode) || !archive) {
+  throw Error("Usage: node grammatik/audio.mjs pack|restore ARCHIVE [AUDIO_DIR]");
 }
-await Promise.all([worker(), worker(), worker()]);
+const dir = output || fileURLToPath(new URL("../site/grammatik/audio/", import.meta.url));
+const book = await unlock(process.env.BOOK_PASSWORD);
+const master = Buffer.from(process.env.GRAMMATIK_ARCHIVE_KEY || "", "base64");
+if (master.length !== 32) throw Error("Expected a 32-byte GRAMMATIK_ARCHIVE_KEY");
+const archiveKey = await crypto.subtle.importKey("raw", master, "AES-GCM", false, ["encrypt", "decrypt"]);
+const pack = mode === "pack";
+const scratch = await mkdtemp(join(tmpdir(), "grammatik-"));
+const names = Array.from({ length: 84 }, (_, i) => i + 2 + ".bin");
+try {
+  if (!pack) {
+    execFileSync("tar", ["-xf", archive, "-C", scratch, ...names]);
+    await mkdir(dir, { recursive: true });
+  }
+  for (const name of names) {
+    const source = await readFile(join(pack ? dir : scratch, name));
+    const data = await unseal(pack ? book : archiveKey, new Blob([source]));
+    const encrypted = await seal(pack ? archiveKey : book, data);
+    await writeFile(join(pack ? scratch : dir, name), new Uint8Array(await encrypted.arrayBuffer()));
+  }
+  if (pack)
+    execFileSync("tar", ["-cf", archive, "-C", scratch, ...names], {
+      env: { ...process.env, COPYFILE_DISABLE: "1" },
+    });
+  console.log(mode, names.length, "chapter recordings (002–085)");
+} finally {
+  await rm(scratch, { recursive: true, force: true });
+}

@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'grammatik/audio.mjs'
+      - 'grammatik/audio.sha256'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -26,13 +28,17 @@ jobs:
         run: |
           cd site/echo
           sed -Ei "s#(\./[a-z0-9-]+\.(js|css|woff2))#\1?rev=$GITHUB_SHA#g" index.html *.js style.css
-      - name: Encrypt Grammatik speaking tracks for Pages
+      - name: Verify the archived chapter recordings
         env:
-          BOOK_PASSWORD: ${{ secrets.GRAMMATIK_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -n "$BOOK_PASSWORD" ]; then
-            node grammatik/audio.mjs
-          fi
+          gh release download grammatik-audio-v1 --repo "$GITHUB_REPOSITORY" --pattern grammatik-audio-v1.tar
+          sha256sum --check grammatik/audio.sha256
+      - name: Restore Grammatik chapter audio for Pages
+        env:
+          GRAMMATIK_ARCHIVE_KEY: ${{ secrets.GRAMMATIK_ARCHIVE_KEY }}
+          BOOK_PASSWORD: ${{ secrets.GRAMMATIK_PASSWORD }}
+        run: node grammatik/audio.mjs restore grammatik-audio-v1.tar
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
