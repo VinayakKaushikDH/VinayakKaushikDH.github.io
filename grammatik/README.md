@@ -11,9 +11,9 @@ read -rs 'BOOK_PASSWORD?Workbook password '
 export BOOK_PASSWORD
 node grammatik/prepare.mjs ~/Downloads/*Grammatik*epub
 export GRAMMATIK_ARCHIVE_KEY="$(cat secrets/grammatik-archive.key)"
-gh release download veil-4c91 --pattern grammatik-audio-v1.tar --dir secrets --skip-existing
+gh release download veil-4c91 --pattern veil-4c91.tar --dir secrets --skip-existing
 (cd secrets && shasum -a 256 -c ../grammatik/audio.sha256)
-node grammatik/audio.mjs restore secrets/grammatik-audio-v1.tar
+node grammatik/audio.mjs restore secrets/veil-4c91.tar
 unset BOOK_PASSWORD GRAMMATIK_ARCHIVE_KEY
 python3 -m http.server 8056 --bind 127.0.0.1 --directory site
 ```
@@ -22,7 +22,7 @@ The encrypted [audio archive](https://github.com/VinayakKaushikDH/VinayakKaushik
 
 ## Hosting
 
-The Pages checkout contains the reader. On a first visit without a local `book.bin`, select the EPUB after unlocking. The browser encrypts it in IndexedDB. It stays on that device.
+The Pages build downloads the encrypted workbook and audio from the `veil-4c91` release and verifies their digests. After unlocking, the browser opens the workbook directly. You no longer need to select the EPUB in each browser.
 
 Pages downloads the versioned release from this repository and verifies its SHA-256 before extraction. It uses `GRAMMATIK_ARCHIVE_KEY` to open each original recording and `GRAMMATIK_PASSWORD` to encrypt it for the browser. The build fails if any track is missing or fails authentication. Only the playback copies go into the Pages artifact. Browser requests stay on this site.
 

@@ -7,6 +7,7 @@ on:
       - 'site/**'
       - 'grammatik/audio.mjs'
       - 'grammatik/audio.sha256'
+      - 'grammatik/book.sha256'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -32,13 +33,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download veil-4c91 --repo "$GITHUB_REPOSITORY" --pattern grammatik-audio-v1.tar
+          gh release download veil-4c91 --repo "$GITHUB_REPOSITORY" --pattern veil-4c91.tar
           sha256sum --check grammatik/audio.sha256
       - name: Restore Grammatik chapter audio for Pages
         env:
           GRAMMATIK_ARCHIVE_KEY: ${{ secrets.GRAMMATIK_ARCHIVE_KEY }}
           BOOK_PASSWORD: ${{ secrets.GRAMMATIK_PASSWORD }}
-        run: node grammatik/audio.mjs restore grammatik-audio-v1.tar
+        run: node grammatik/audio.mjs restore veil-4c91.tar
+      - name: Download the encrypted Grammatik workbook
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download veil-4c91 --repo "$GITHUB_REPOSITORY" --pattern book.bin --dir site/grammatik
+          sha256sum --check grammatik/book.sha256
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
