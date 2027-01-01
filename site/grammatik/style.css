@@ -259,6 +259,22 @@ select {
     sans-serif;
   color: var(--ink);
 }
+.tools label.filter {
+  display: grid;
+  align-items: stretch;
+  gap: 2px;
+  height: auto;
+  min-width: 118px;
+  border: 0;
+}
+.tools .filter span {
+  color: #545e77;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.tools .filter select {
+  width: 100%;
+}
 .tools input {
   border: 0;
   padding: 7px;

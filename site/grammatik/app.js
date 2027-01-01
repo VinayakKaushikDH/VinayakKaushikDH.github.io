@@ -6,6 +6,7 @@ import { readBook, content } from "./book.js";
 const $ = (s) => document.querySelector(s);
 const main = $("main");
 const store = "grammatik-aktiv-2020";
+const levelStore = "grammatik-aktiv-level";
 const fmt = (n) => String(n).padStart(2, "0");
 const esc = (s) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -24,7 +25,8 @@ let book,
   bookKey,
   soundURL,
   state = { version: 1, entries: {}, last: "" },
-  lastFilter = "",
+  statusFilter = "",
+  levelFilter = "",
   query = "";
 const entry = (id) => state.entries[id] || {};
 const solved = (id) => entry(id).done;
@@ -101,6 +103,8 @@ async function openWorkbook(storedKey) {
     try {
       const data = localStorage.getItem(store);
       if (data) state = validate(JSON.parse(data));
+      const savedLevel = localStorage.getItem(levelStore);
+      if (["", "A1", "A2", "B1"].includes(savedLevel)) levelFilter = savedLevel;
     } catch {
       saved = false;
     }
@@ -169,8 +173,6 @@ function render(event) {
 
 function overview() {
   const { chapters, groups } = book;
-  const done = chapters.filter(complete).length;
-  const progress = chapters.reduce((s, c) => s + count(c), 0);
   let current = chapters[Number(state.last.split("/")[0]) - 1];
   const resume = current && !complete(current);
   if (!resume) current = chapters.find((c) => !complete(c)) || chapters[0];
@@ -179,31 +181,47 @@ function overview() {
       <h1>Grammatik <em>aktiv</em></h1>
       <a class="action" href="#${resume ? state.last : current.n}">${resume ? "Weiterlernen" : "Kapitel " + fmt(current.n) + " öffnen"} ${icon("arrow")}</a>
     </div><img class="panorama" src="reise.webp" alt=""></section>
-    <section class="journey"><div class="row"><small>Meine Reise</small><span><b>${done}</b> / 80 Kapitel &ensp; · &ensp; <b>${progress}</b> / 506 Übungen</span></div>
-    <div class="rail">${chapters.map((c) => `<a href="#${c.n}" class="${complete(c) ? "done" : started(c) ? "partial" : ""} ${c === current ? "current" : ""}" title="${c.n} · ${esc(c.title)} · ${count(c)}/${c.tasks.length}" aria-label="Kapitel ${c.n}, ${esc(c.title)}"><i></i></a>`).join("")}</div></section>
+    <section class="journey"><div class="row"><small>Meine Reise</small><span id="journeyStats"></span></div>
+    <div class="rail" id="journeyRail"></div></section>
     <div class="tools"><h2>Inhalt</h2><label>${icon("search")}<input type="search" placeholder="Kapitel suchen" aria-label="Kapitel suchen" value="${esc(query)}"></label>
-    <select aria-label="Kapitel filtern"><option value="">Alle Kapitel</option><option>In Arbeit</option><option>Erledigt</option><option>Offen</option><option>A1</option><option>A2</option><option>B1</option></select></div>
+    <label class="filter"><span>Status</span><select aria-label="Status filtern"><option value="">Alle</option><option>In Arbeit</option><option>Erledigt</option><option>Offen</option></select></label>
+    <label class="filter"><span>Niveau</span><select aria-label="Niveau filtern"><option value="">Alle</option><option>A1</option><option>A2</option><option>B1</option></select></label></div>
     <div id="list"></div>
     <footer>Grammatik aktiv · Friederike Jin &amp; Ute Voß · Cornelsen<br>Dein Fortschritt bleibt in diesem Browser.</footer>`;
-  $("select").value = lastFilter;
+  const selects = [...document.querySelectorAll(".tools select")];
+  const statusSelect = selects[0];
+  const levelSelect = selects[1];
+  statusSelect.value = statusFilter;
+  levelSelect.value = levelFilter;
   function list() {
     query = $(".tools input").value;
-    lastFilter = $("select").value;
+    statusFilter = statusSelect.value;
+    levelFilter = levelSelect.value;
+    const levelChapters = chapters.filter((c) => !levelFilter || c.level === levelFilter);
+    const levelDone = levelChapters.filter(complete).length;
+    const levelProgress = levelChapters.reduce((sum, c) => sum + count(c), 0);
+    $("#journeyStats").innerHTML = `<b>${levelDone}</b> / ${levelChapters.length} Kapitel &ensp; · &ensp; <b>${levelProgress}</b> / ${levelChapters.reduce((sum, c) => sum + c.tasks.length, 0)} Übungen`;
+    $("#journeyRail").innerHTML = levelChapters
+      .map(
+        (c) =>
+          `<a href="#${c.n}" class="${complete(c) ? "done" : started(c) ? "partial" : ""} ${c === current ? "current" : ""}" title="${c.n} · ${esc(c.title)} · ${count(c)}/${c.tasks.length}" aria-label="Kapitel ${c.n}, ${esc(c.title)}"><i></i></a>`,
+      )
+      .join("");
     let html = "";
     groups.forEach((name, index) => {
       const matches = chapters.filter(
         (c) =>
           c.group === index &&
           [fmt(c.n), c.title, c.example, name].join(" ").toLowerCase().includes(query.trim().toLowerCase()) &&
-          (!lastFilter ||
-            lastFilter === c.level ||
-            (lastFilter === "Erledigt" && complete(c)) ||
-            (lastFilter === "Offen" && !complete(c)) ||
-            (lastFilter === "In Arbeit" && started(c) && !complete(c))),
+          (!levelFilter || levelFilter === c.level) &&
+          (!statusFilter ||
+            (statusFilter === "Erledigt" && complete(c)) ||
+            (statusFilter === "Offen" && !complete(c)) ||
+            (statusFilter === "In Arbeit" && started(c) && !complete(c))),
       );
       const extra = book.partners.find((p) => chapters[p.after - 1].group === index);
       const showExtra =
-        extra && !lastFilter && (!query || extra.title.toLowerCase().includes(query.toLowerCase()));
+        extra && !statusFilter && !levelFilter && (!query || extra.title.toLowerCase().includes(query.toLowerCase()));
       if (!matches.length && !showExtra) return;
       html += `<section class="group"><div><small>Teil ${fmt(index + 1)}</small><h3>${esc(name)}</h3></div><div>
         ${matches.map((c) => `<a class="chapter" href="#${c.n}"><span>${fmt(c.n)}</span><div>${esc(c.title)}<em>${esc(c.example)}</em></div><small>${c.level}</small><span>${complete(c) ? icon("check") : count(c) + " / " + c.tasks.length}</span>${icon("arrow")}</a>`).join("")}
@@ -212,7 +230,15 @@ function overview() {
     });
     $("#list").innerHTML = html || "<p>Keine passenden Kapitel gefunden.</p>";
   }
-  $("select").onchange = list;
+  statusSelect.onchange = list;
+  levelSelect.onchange = () => {
+    try {
+      localStorage.setItem(levelStore, levelSelect.value);
+    } catch {
+      say("Niveau konnte nicht gespeichert werden.");
+    }
+    list();
+  };
   $(".tools input").oninput = list;
   list();
 }

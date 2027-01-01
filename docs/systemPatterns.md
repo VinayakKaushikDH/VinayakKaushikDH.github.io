@@ -37,3 +37,5 @@ Keep Anki GUIDs and template positions stable. Advance the model timestamp in `w
 Keep EPUB exercise IDs stable in progress files. Split answer paragraphs at each link, including links inside a line. Chapters 43 and 62 include image keys and chapter 71 combines two answers under the previous exercise.
 
 The Fahrkarte sets `stamped` only on unfinished exercises. Removing the stamp restores earlier work. Keep these flags in progress exports and leave typed answers in place.
+
+Keep the Grammatik overview's remembered level filter in its own local-storage key, separate from exported exercise progress. The journey rail and chapter/exercise totals follow the selected level; the status filter narrows only the chapter list.
