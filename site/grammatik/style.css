@@ -631,6 +631,11 @@ textarea {
 textarea:focus {
   background: white;
 }
+.gap:focus-visible {
+  outline: none;
+  background: #edf0fb;
+  box-shadow: inset 0 -2px #6173c0;
+}
 .responses {
   display: grid;
   gap: 12px;
