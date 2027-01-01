@@ -209,6 +209,12 @@ nav button:hover,
   inset: 50% 0 auto;
   border-top: 1px solid #9faada;
 }
+.rail a:first-child:before {
+  left: 50%;
+}
+.rail a:last-child:before {
+  right: 50%;
+}
 .rail i {
   width: 7px;
   height: 7px;
