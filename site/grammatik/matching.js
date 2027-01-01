@@ -42,7 +42,7 @@ export function pairExercise(root, task) {
   const full = (i) => selection(i).length >= capacity(i);
 
   function update() {
-    focusLine.textContent = active + 1 + ". " + questions[active];
+    focusLine.textContent = active < 0 ? "" : active + 1 + ". " + questions[active];
     buttons.forEach((button, i) => {
       const letters = selection(i);
       button.setAttribute("aria-pressed", String(i === active));
@@ -54,7 +54,7 @@ export function pairExercise(root, task) {
         .join(" ");
     });
     options.forEach((button) =>
-      button.setAttribute("aria-pressed", String(selection(active).includes(button.dataset.letter))),
+      button.setAttribute("aria-pressed", String(active >= 0 && selection(active).includes(button.dataset.letter))),
     );
   }
   function select(index) {
@@ -62,6 +62,7 @@ export function pairExercise(root, task) {
     update();
   }
   function pick(letter) {
+    if (active < 0) return;
     let list = selection(active);
     if (list.includes(letter)) list = list.filter((l) => l !== letter);
     else if (capacity(active) === 1) list = [letter];
@@ -142,15 +143,9 @@ export function pairExercise(root, task) {
   return {
     fields,
     answers,
-    refresh(first) {
-      const i = fields.indexOf(first);
-      if (i >= 0 && buttons[i]) {
-        select(i);
-        buttons[i].focus();
-      } else if (!first) {
-        const next = buttons.findIndex((_, j) => !full(j));
-        select(next === -1 ? active : next);
-      } else update();
+    refresh() {
+      active = -1;
+      update();
     },
   };
 }
