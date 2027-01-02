@@ -50,8 +50,8 @@ try {
   await page.waitForFunction(() => [...document.images].every((img) => img.complete && img.naturalWidth));
   await shot("home");
   assert.equal(await page.locator("main > a").count(), 5);
-  assert.match(await page.locator("main > a").nth(4).innerText(), /Grammatik/);
-  assert.match(await page.locator("main > a").last().innerText(), /Lesebuch/);
+  assert.match(await page.locator("main > a").nth(3).innerText(), /Grammatik/);
+  assert.match(await page.locator('main > a[href="./grammatik/?lesen"]').innerText(), /Lesebuch/);
   assert.equal(await page.locator('main > a[href="./grammatik/?lesen"]').count(), 1);
   await page.click('a[href="./grammatik/"]');
   await shot("gate");
