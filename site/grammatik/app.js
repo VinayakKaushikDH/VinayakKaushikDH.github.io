@@ -11,7 +11,7 @@ const editions = {
   a1b1: {
     name: "aktiv",
     range: "A1 – B1",
-    levels: ["A1", "A2", "B1"],
+    levels: ["A1", "A2", "B1", "Anhang"],
     art: "reise.webp",
     filter: "grammatik-aktiv-level",
     hints: reminders,
@@ -19,7 +19,7 @@ const editions = {
   b2c1: {
     name: "ultraaktiv",
     range: "B2 – C1",
-    levels: ["B2", "C1"],
+    levels: ["B2", "C1", "Anhang"],
     art: "ruinen.webp",
     filter: "grammatik-ultraaktiv-level",
     hints: ultraReminders,
@@ -224,6 +224,7 @@ function render(event) {
   }
   const [chapter, section] = route().split("/");
   const ch = book.chapters[Number(chapter) - 1];
+  const appendix = chapter === "anhang" && book.extras.find((item) => item.route === route());
   if (ch) {
     if (event !== "restore") {
       state.last = String(ch.n);
@@ -234,8 +235,7 @@ function render(event) {
     lesson(ch, section);
   } else if (chapter === "partner" && book.partners[Number(section) - 1])
     partner(book.partners[Number(section) - 1]);
-  else if (chapter === "anhang" && book.extras?.[Number(section) - 1])
-    partner(book.extras[Number(section) - 1]);
+  else if (appendix) partner(appendix);
   else overview();
   if ($("#list")) restoreList();
   else scrollTo(0, 0);
@@ -262,12 +262,15 @@ function overview() {
   const selects = [...document.querySelectorAll(".tools select")];
   const statusSelect = selects[0];
   const levelSelect = selects[1];
-  statusSelect.value = statusFilter;
   levelSelect.value = levelFilter;
   function list() {
     query = $(".tools input").value;
-    statusFilter = statusSelect.value;
     levelFilter = levelSelect.value;
+    const appendixOnly = levelFilter === "Anhang";
+    statusSelect.disabled = appendixOnly;
+    statusSelect.value = appendixOnly ? "" : statusFilter;
+    $(".tools input").placeholder = appendixOnly ? "Anhang durchsuchen" : "Kapitel suchen";
+    $(".journey").hidden = appendixOnly;
     const levelChapters = chapters.filter((c) => !levelFilter || c.level.includes(levelFilter));
     const levelDone = levelChapters.filter(complete).length;
     const levelProgress = levelChapters.reduce((sum, c) => sum + count(c), 0);
@@ -281,6 +284,7 @@ function overview() {
       .join("");
     let html = "";
     groups.forEach((name, index) => {
+      if (appendixOnly) return;
       const matches = chapters.filter(
         (c) =>
           c.group === index &&
@@ -303,19 +307,22 @@ function overview() {
         ${showExtra ? `<a class="chapter extra" href="#partner/${extra.n}">${icon("book")}<div>Partnerseite · ${esc(extra.title)}</div><span></span><span>${solved("p" + extra.n) ? icon("check") : ""}</span>${icon("arrow")}</a>` : ""}
       </div></section>`;
     });
-    if (book.extras && !statusFilter && !levelFilter) {
+    if (appendixOnly || (!statusFilter && !levelFilter)) {
       const links = book.extras
-        .map((item, i) =>
-          item.title.toLowerCase().includes(query.toLowerCase())
-            ? `<a class="chapter extra" href="#anhang/${i + 1}">${icon("book")}<div>${esc(item.title)}</div><span></span><span></span>${icon("arrow")}</a>`
+        .map((item) =>
+          item.title.toLowerCase().includes(query.trim().toLowerCase())
+            ? `<a class="chapter extra" href="#${item.route}">${icon("book")}<div>${esc(item.title)}</div><span></span><span></span>${icon("arrow")}</a>`
             : "",
         )
         .join("");
       if (links) html += `<section class="group"><div><h3>Anhang</h3></div><div>${links}</div></section>`;
     }
-    $("#list").innerHTML = html || "<p>Keine passenden Kapitel gefunden.</p>";
+    $("#list").innerHTML = html || "<p>Keine passenden Einträge gefunden.</p>";
   }
-  statusSelect.onchange = list;
+  statusSelect.onchange = () => {
+    statusFilter = statusSelect.value;
+    list();
+  };
   levelSelect.onchange = () => {
     try {
       localStorage.setItem(edition.filter, levelSelect.value);
@@ -636,7 +643,7 @@ function partner(p) {
   main.innerHTML = `<div class="crumb"><a href="#inhalt">← Inhalt</a><small>${p.n ? "Partnerseite " + p.n : "Anhang"}</small></div>
     <article class="partner"><h2>${esc(p.title)}</h2></article>`;
   const article = $("article");
-  article.append(content(book, p.pages));
+  article.append(content(book, p.pages, p.title.trim().toLowerCase() === "register"));
   if (p.solution) {
     const details = document.createElement("details");
     details.innerHTML = "<summary>Lösung</summary>";

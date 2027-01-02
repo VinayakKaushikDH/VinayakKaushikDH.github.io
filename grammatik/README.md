@@ -41,6 +41,10 @@ To change the workbook password, update the verifier in `vault.mjs` and the Acti
 
 The browser remembers a non-extractable decryption key in IndexedDB. Opening either edition removes the old imported book from that browser and origin. Anyone using that profile can reopen both workbooks. Progress and JSON exports contain plain text, including drafts. Export before clearing site data or moving to another browser. One export covers both books. After confirmation a combined import replaces both sets of progress. An old single-book import replaces only A1–B1.
 
+## Appendix
+
+Choose **Anhang** under **Niveau** to search only the appendix. The reader shows seven entries for aktiv and twelve for ultraaktiv. Select a page number in either **Register** to open its lesson. Solutions remain available inside exercises.
+
 ## Exercises
 
 The 506 numbered A1–B1 exercises include lettered parts. Check answers against the printed forms or compare manually with the key. An alternative sentence can be valid even when it differs from the book. Three speaking or opinion prompts have no fixed answer. Chapter 33 adds location clues for an unkeyed drawing.

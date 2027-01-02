@@ -60,7 +60,12 @@ try {
   await login();
   assert.equal(await page.locator(".chapter:not(.extra)").count(), 80);
   assert.equal(await page.locator('a[href^="#partner/"]').count(), 11);
-  assert.equal(await page.locator('a[href^="#anhang/"]').count(), 11);
+  const appendix = page.locator('a[href^="#anhang/"]');
+  const routes = await appendix.evaluateAll((items) => items.map((item) => item.hash.slice(1)));
+  assert.deepEqual(
+    routes,
+    [3, 4, 5, 6, 7, 8, 10].map((id) => "anhang/" + id),
+  );
   assert.equal(await page.locator("audio, .player, .tracks").count(), 0);
   await page.fill("[type=search]", "Plusquamperfekt");
   assert.equal(await page.locator(".chapter").count(), 1);
@@ -174,10 +179,35 @@ try {
   assert.equal(await page.locator("audio, .player, .tracks").count(), 0);
   await page.setViewportSize({ width: 375, height: 812 });
   await shot("index");
+  const level = page.getByLabel("Niveau filtern");
+  const status = page.getByLabel("Status filtern");
+  await status.selectOption("Offen");
+  await level.selectOption("Anhang");
+  assert.equal(await page.locator(".chapter").count(), 7);
+  assert.ok(await status.isDisabled());
+  await page.fill("[type=search]", "Register");
+  assert.equal(await appendix.count(), 1);
+  await appendix.click();
+  const link = page.locator('.partner .print a[href^="#"]').first();
+  const destination = await link.getAttribute("href");
+  assert.match(destination, /^#\d+$/);
+  await link.click();
+  await page.waitForSelector(".heading");
+  assert.equal(new URL(page.url()).hash, destination);
+  await page.click(".brand");
+  await page.fill("[type=search]", "");
+  await level.selectOption("");
+  assert.equal(await status.inputValue(), "Offen");
+  await level.selectOption("Anhang");
+  await page.reload();
+  await level.waitFor();
+  assert.equal(await level.inputValue(), "Anhang");
+  assert.equal(await appendix.count(), 7);
+  await level.selectOption("");
   await route("1/1");
   await shot("mobile");
   await page.setViewportSize({ width: 320, height: 700 });
-  const summary = await page.evaluate(async () => {
+  const summary = await page.evaluate(async (routes) => {
     let checked = 0,
       total = 0;
     let matches = 0;
@@ -221,12 +251,12 @@ try {
       }
     }
     for (let p = 1; p <= 11; p++) await go("partner/" + p);
-    for (let i = 1; i <= 11; i++) {
-      await go("anhang/" + i);
-      if (!document.querySelector(".partner .print")?.childElementCount) missing.push("anhang/" + i);
+    for (const path of routes) {
+      await go(path);
+      if (!document.querySelector(".partner .print")?.childElementCount) missing.push(path);
     }
     return { checked, total, overflow, missing, tracks, matches };
-  });
+  }, routes);
   console.log(summary);
   assert.equal(summary.total, 506);
   assert.equal(summary.checked, 409);

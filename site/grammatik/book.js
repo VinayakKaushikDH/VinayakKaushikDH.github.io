@@ -11,6 +11,11 @@ export async function readBook(key, edition) {
   const files = unzipSync(new Uint8Array(bytes));
   const book = JSON.parse(new TextDecoder().decode(files["lessons.json"]));
   book.edition = edition;
+  // Keep the original route numbers so saved links still open the same pages.
+  const excluded = /^(Impressum|Vorwort|Lösungen|Buchumschlag und Titel)$/i;
+  book.extras = book.extras
+    .map((item, index) => ({ ...item, route: "anhang/" + (index + 1) }))
+    .filter((item) => !excluded.test(item.title.trim()));
   const pictures = new Map();
   book.illustrate = async (img, name) => {
     if (!/^\d+\.jpg$/.test(name)) return;
@@ -36,13 +41,49 @@ function fragment(xml) {
   return [...page.documentElement.children];
 }
 
+// A1–B1 kept the printed page markers but lost the destinations of index links.
+// Each chapter and partner spread starts on an even page and spans two pages.
+function printedPages(book) {
+  const pages = new Map();
+  function spread(source, route) {
+    const start = source.match(/\bid="page_(\d+)"/);
+    if (!start) return;
+    const first = 2 * Math.floor(Number(start[1]) / 2);
+    pages.set(first, route);
+    pages.set(first + 1, route);
+  }
+  for (const chapter of book.chapters) spread(chapter.heading + chapter.theory, String(chapter.n));
+  for (const partner of book.partners) spread(partner.pages, "partner/" + partner.n);
+  for (const item of book.extras) {
+    for (const [, page] of item.pages.matchAll(/\bid="page_(\d+)"/g)) pages.set(Number(page), item.route);
+  }
+  return pages;
+}
+
 // Build fresh elements. Only render known elements and local image references.
-export function content(book, nodes) {
+export function content(book, nodes, register = false) {
+  const pages = register && book.edition === "aktiv" ? printedPages(book) : null;
   const root = document.createElement("div");
   root.className = "print";
   function add(parent, node) {
     if (node.nodeType === 3) {
-      parent.append(node.data.replaceAll("\u00a0", " "));
+      const text = node.data.replaceAll("\u00a0", " ");
+      if (!pages) {
+        parent.append(text);
+        return;
+      }
+      for (const part of text.split(/(\b\d+\b)/)) {
+        if (!part) continue;
+        const route = pages.get(Number(part));
+        if (!route) {
+          parent.append(part);
+          continue;
+        }
+        const link = document.createElement("a");
+        link.href = "#" + route;
+        link.textContent = part;
+        parent.append(link);
+      }
       return;
     }
     const tag = node.localName;

@@ -182,7 +182,9 @@ Run `/remember` to curate updates at the end of a session.
 
 ## Known Preferences
 
-- Keep both Grammatik books complete in extracted form, including reference sections, illustrations and printed answers. Never store or require the original EPUBs.
+- Align the two Grammatik panoramas for the wipe. Keep the alpine engraving’s fine hatching, snowy ridges, village and wildflowers. Let angular machines, human cells and small glitches reveal the simulation on closer inspection. Preview artwork locally before publishing.
+
+- Preserve both extracted Grammatik books. Omit Impressum, Vorwort, Lösungen and Buchumschlag und Titel from the reader’s appendix. Keep exercise answers and link both registers. Never store or require the original EPUBs.
 
 - Keep each book’s list position when returning from a chapter. Let learners mark text and sort phrases directly. Show correct selections in green in both books.
 - Export both Grammatik books together. Keep drafts, progress and level filters separate. Use compact headings on ultraaktiv lesson pages so long titles leave room for practice.

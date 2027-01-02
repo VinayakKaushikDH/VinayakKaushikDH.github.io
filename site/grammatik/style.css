@@ -302,6 +302,9 @@ select {
 .tools .filter select {
   width: 100%;
 }
+.tools select:disabled {
+  opacity: 0.45;
+}
 .tools input {
   border: 0;
   padding: 7px;
@@ -563,6 +566,8 @@ article .action {
   }
   .hero h1 {
     font-size: 12vw;
+    /* Hold the panorama still when the longer ultraaktiv title shrinks. */
+    line-height: 11vw;
     margin: 0;
   }
   .hero em,
@@ -1312,7 +1317,8 @@ body:has(dialog[open]) {
 .ultra .print :is(.pink-b, .bold3, .ch-title, .red-b, .pink-b1) {
   font-weight: 650;
 }
-.ultra .print :is(.un-line, .un-line1, .un-line2, .un-line3, .un-ln, a) {
+.ultra .print :is(.un-line, .un-line1, .un-line2, .un-line3, .un-ln),
+.print a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

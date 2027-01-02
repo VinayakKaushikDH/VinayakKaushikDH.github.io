@@ -44,4 +44,6 @@ Keep the extracted exercise IDs stable in progress files. A1–B1 chapters 43 an
 
 The Fahrkarte sets `stamped` only on unfinished exercises. Removing the stamp restores earlier work. Keep these flags in progress exports and leave typed answers in place.
 
-Keep the Grammatik overview's remembered level filter in its own local-storage key, separate from exported exercise progress. The journey rail and chapter/exercise totals follow the selected level; the status filter narrows only the chapter list.
+Remember each book’s Niveau filter separately from exported progress. Anhang suppresses chapter status and progress. Assign appendix routes before filtering so old bookmarks keep their destinations.
+
+A1–B1 Register links use the `page_N` markers in chapter headings and partner spreads. B2–C1 retains its chapter links.

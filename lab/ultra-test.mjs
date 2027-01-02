@@ -53,7 +53,16 @@ try {
   await shot("ultra");
   assert.equal(await page.locator(".chapter:not(.extra)").count(), 88);
   assert.equal(await page.locator('a[href^="#partner/"]').count(), 9);
-  assert.equal(await page.locator('a[href^="#anhang/"]').count(), 16);
+  const appendix = page.locator('a[href^="#anhang/"]');
+  const routes = await appendix.evaluateAll((items) => items.map((item) => item.hash.slice(1)));
+  assert.deepEqual(
+    routes,
+    [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15].map((id) => "anhang/" + id),
+  );
+  await page.getByLabel("Niveau filtern").selectOption("Anhang");
+  assert.equal(await page.locator(".chapter").count(), 12);
+  assert.equal(await appendix.count(), 12);
+  await page.getByLabel("Niveau filtern").selectOption("");
   await page.setViewportSize({ width: 375, height: 812 });
   await shot("ultra-mobile");
   await page.selectOption(".tools select:last-of-type >> nth=1", "C1");
@@ -122,7 +131,7 @@ try {
   await page.click(".tracks button");
   await page.waitForFunction(() => document.querySelector("audio").currentTime > 0.1);
   await page.setViewportSize({ width: 320, height: 710 });
-  const report = await page.evaluate(async () => {
+  const report = await page.evaluate(async (routes) => {
     const counts = { total: 0, automatic: 0, matched: 0, marked: 0, images: 0 };
     const problems = [],
       tracks = new Set();
@@ -168,9 +177,9 @@ try {
       }
     }
     for (let n = 1; n <= 9; n++) await visit("partner/" + n);
-    for (let n = 1; n <= 16; n++) await visit("anhang/" + n);
+    for (const path of routes) await visit(path);
     return { counts, problems, tracks: [...tracks] };
-  });
+  }, routes);
   console.log(report);
   assert.deepEqual(errors, []);
   assert.deepEqual(report.problems, []);
