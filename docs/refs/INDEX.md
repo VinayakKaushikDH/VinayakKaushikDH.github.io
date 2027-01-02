@@ -225,7 +225,13 @@ Collected 25 December 2026. Start with the [research map](../shadowing/README.md
 - [Node child processes](https://nodejs.org/api/child_process.html) — Run a fixed executable without shell interpolation.
 - [Codex authentication](https://developers.openai.com/codex/auth) — The CLI manages credentials.
 
-## Grammatik aktiv
+## Grammatik
+
+### Reading reference
+
+- [A Foundation Course in Reading German](2027-01-02-reading-german.md) — The Wisconsin edition supplies the Lesebuch text, chapter links and unit order.
+
+### Workbooks and recordings
 
 - Friederike Jin and Ute Voß, _Grammatik aktiv A1–B1_, Cornelsen, 2020. The learner supplied the EPUB on 30 December 2026. Its contents, 80 chapter files, speaking appendix and answer links drive the [workbook](../../grammatik/README.md).
 - [A1–B1 recordings](https://github.com/SpringNuance/Deutsch-Goethe-Zertifikat-Materials/tree/main/Grammatik%20Aktiv/A1-B1%20Grammatik%20Aktiv) — The learner supplied the original three directories. Pages restores our [encrypted archive](https://github.com/VinayakKaushikDH/VinayakKaushikDH.github.io/releases/tag/veil-4c91). The workbook uses chapter recordings 002–085 and omits the introduction on track 001 at the learner’s request.

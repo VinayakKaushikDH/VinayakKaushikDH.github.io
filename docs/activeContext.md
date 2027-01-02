@@ -2,7 +2,7 @@
 
 ## Current Focus
 
-[Grammatik](../grammatik/README.md) is the fourth app. Both editions use encrypted lesson indexes, illustrations and recordings. The arrow after the ticket switches between aktiv and [ultraaktiv](https://vinayakkaushikdh.github.io/grammatik/?ultra).
+[Grammatik](../grammatik/README.md) is the fourth app. Both editions use encrypted lesson indexes, illustrations and recordings. The question mark opens the [Lesebuch](../grammatik/README.md#lesebuch). The arrow switches between aktiv and [ultraaktiv](https://vinayakkaushikdh.github.io/grammatik/?ultra).
 
 The third website project is a [German Anki deck builder](specs/2026-12-27-anki-deck-builder-design.md). Use the [local Wortpost server](../wortpost/README.md) for the full catalog, stamp workshop and Anki recovery. The published prototype still has the starter set.
 

@@ -36,7 +36,9 @@ Keep Anki GUIDs and template positions stable. Advance the model timestamp in `w
 
 Both editions load structured lessons and request numbered illustrations on demand. A1–B1 exercise 75.6 has its entire prompt in the image. Preserve B2–C1 exercises 68.4 and 82.1 and the shared track 20 for chapters 34 and 35.
 
-Version 2 backups wrap the original progress format in `books.a1b1` and `books.b2c1`. Validate both before writing either. Every version 1 file targets A1–B1, even when imported from ultraaktiv.
+Version 2 backups hold `books.a1b1`, `books.b2c1` and an optional `reading` object keyed by Pressbooks slugs. Validate all three before writing and preserve reading marks when the field is absent. Version 1 targets only A1–B1.
+
+Keep the workbook return route in `history.state.workbook` across Lesebuch hash changes. The guide opens without a workbook key, so a return can lead to the password form.
 
 Preserve the order of saved fields when adapting exercises. B2–C1 stores marking indices before the note. A1–B1 appends new controls after existing drafts. The image keys for B2–C1 tables 6.1 and 7.1 use the encrypted supplement in `grammatik/tables.bin`, merged during restore.
 

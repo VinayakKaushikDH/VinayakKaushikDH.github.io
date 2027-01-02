@@ -1,8 +1,31 @@
-# Grammatik aktiv and ultraaktiv
+# Grammatik aktiv, ultraaktiv and Lesebuch
 
 Use the arrow beside the ticket to switch editions. [Grammatik ultraaktiv](http://127.0.0.1:8056/grammatik/?ultra) also opens directly. Both editions remember the same unlock.
 
 Open the [workbook](http://127.0.0.1:8056/grammatik/) in the same browser and origin each time. The fourth link on the [homepage](http://127.0.0.1:8056/) opens the same app.
+
+## Lesebuch
+
+The question mark opens the [Lesebuch](http://127.0.0.1:8056/grammatik/?lesen). Use the down arrow to return to the workbook you left. The guide also works on its own. Serve `site/` with the command below and open the direct link. No password or archive is needed.
+
+```sh
+python3 -m http.server 8056 --bind 127.0.0.1 --directory site
+```
+
+Search the English text, German examples and German topic labels. **Buchindex** opens the full index on a phone. Mark sections read or unread from **Inhalt** or at either end of a section. **Weiterlesen** opens the last page you visited, regardless of its mark.
+
+The 122 pages include two introductory texts, 16 unit introductions, 92 numbered sections, eight appendices and four reviews. Unit bars count the introduction and numbered sections in each unit. Reviews remain plain reading material.
+
+### Source and rebuild
+
+Adapted from [A Foundation Course in Reading German](https://wisc.pb.unizin.org/readinggerman/) by Howard Martin, revised by Alan Ng. © 2014 Board of Regents of the University of Wisconsin System. The original and adapted book text, including German topic labels, use [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) except where noted. We changed the layout, added German labels and routed cross-references within the guide.
+
+To refresh the guide, download the [public export](https://wisc.pb.unizin.org/readinggerman/open/download?type=epub) outside the repository. Run the converter with Python 3.9 or later. Commit the generated JSON and any changes to [the German labels](reading-titles.tsv). Preserve the source slugs used by bookmarks and progress.
+
+```sh
+python3 grammatik/reading.py /tmp/readinggerman.epub
+node lab/reading-test.mjs
+```
 
 ## Run locally
 
@@ -39,7 +62,7 @@ Use the extracted archives as the source for both editions. Keep their lesson ID
 
 To change the workbook password, update the verifier in `vault.mjs` and the Actions secret `GRAMMATIK_PASSWORD`, then repeat all three restores. Anyone can download the encrypted files from a public site. Changing the password cannot revoke previously downloaded copies.
 
-The browser remembers a non-extractable decryption key in IndexedDB. Opening either edition removes the old imported book from that browser and origin. Anyone using that profile can reopen both workbooks. Progress and JSON exports contain plain text, including drafts. Export before clearing site data or moving to another browser. One export covers both books. After confirmation a combined import replaces both sets of progress. An old single-book import replaces only A1–B1.
+The browser remembers a non-extractable decryption key in IndexedDB. Opening either edition removes the old imported book from that browser and origin. Anyone using that profile can reopen both workbooks. Progress and JSON exports contain plain text, including drafts. Export before clearing site data or moving to another browser. Export from either workbook to save both workbooks, the Lesebuch bookmark and reading marks. Imports without reading data leave the guide alone. An old single-book import replaces only A1–B1.
 
 ## Appendix
 
@@ -61,6 +84,7 @@ With the preview running, use a second terminal and set `BOOK_PASSWORD` there to
 npm ci --prefix lab
 node lab/grammatik-test.mjs
 node lab/ultra-test.mjs
+node lab/reading-test.mjs
 node lab/grammatik-interactions.mjs
 node lab/grammatik-survey.mjs
 ```

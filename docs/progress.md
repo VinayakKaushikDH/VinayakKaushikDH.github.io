@@ -2,6 +2,8 @@
 
 ## Completed
 
+- [x] Added the [Lesebuch](../grammatik/README.md#lesebuch) with manual reading marks. Checked 122 pages and 75 internal links at 320 pixels.
+
 - [x] Replaced Grammatik imports with extracted lessons. Verified all 978 images and 27 appendix sections at phone width.
 
 - [x] [Surveyed both Grammatik books](notes/grammatik-exercises.md), added direct practice controls and restored the list position on return.
