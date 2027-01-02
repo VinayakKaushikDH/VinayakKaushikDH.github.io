@@ -94,6 +94,8 @@ An in-memory personal key selects direct API requests. Otherwise Wortpost uses f
 
 ## Grammatik aktiv
 
+Keep the Pages package job on Ubuntu 24.04 until the lab upgrades Playwright. Version 1.58.2 cannot install its Chromium headless shell on Ubuntu 26.04.
+
 Run `node lab/grammatik-interactions.mjs` for gestures and list navigation. Run `node lab/grammatik-survey.mjs` for counts by control.
 
 Use [the workbook instructions](../grammatik/README.md) to prepare private media and run the browser checks on port 8056. Both editions use the same workbook password. Keep the two archive keys separate from it. IndexedDB stores the unlock key. On startup, delete only the old `a1b1` import from the `books` store. Local storage holds progress separately.
