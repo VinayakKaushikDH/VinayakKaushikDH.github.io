@@ -43,10 +43,36 @@ export function writeProgress(id, data) {
   localStorage.setItem(stores[id], JSON.stringify(data));
 }
 
+const readingKey = "grammatik-lesebuch";
+function validateReading(data, guide) {
+  if (!Array.isArray(data?.read) || typeof data.last !== "string") throw Error();
+  const ids = new Set(data.read);
+  if (ids.size !== data.read.length) throw Error();
+  if (data.last) ids.add(data.last);
+  for (const id of ids) {
+    if (
+      typeof id !== "string" ||
+      !/^[a-z0-9-]+$/.test(id) ||
+      (guide && !guide.pages.some((p) => p.slug === id))
+    )
+      throw Error();
+  }
+  return data;
+}
+
+export function readGuideProgress() {
+  const raw = localStorage.getItem(readingKey);
+  return raw ? validateReading(JSON.parse(raw)) : { read: [], last: "" };
+}
+
+export function saveGuideProgress(data) {
+  localStorage.setItem(readingKey, JSON.stringify(data));
+}
+
 export function backup(active, state) {
   const books = {};
   for (const id of Object.keys(stores)) books[id] = id === active ? state : readProgress(id);
-  return { version: 2, books };
+  return { version: 2, books, reading: readGuideProgress() };
 }
 
 export async function importBackup(data, load) {
@@ -54,22 +80,30 @@ export async function importBackup(data, load) {
   const ids = data?.version === 1 ? ["a1b1"] : ["a1b1", "b2c1"];
   if (![1, 2].includes(data?.version) || !books) throw Error();
   for (const id of ids) validate(books[id], await load(id));
-  const message =
-    ids.length === 2
+  const reading = data.version === 2 && Object.hasOwn(data, "reading");
+  if (reading) validateReading(data.reading, await load("reading"));
+  const message = reading
+    ? "Fortschritt in beiden Übungsbüchern und im Lesebuch ersetzen?"
+    : ids.length === 2
       ? "Fortschritt in beiden Büchern ersetzen?"
       : "Nur den Fortschritt in Grammatik aktiv (A1–B1) ersetzen?";
   if (!confirm(message)) return;
-  // Validate both halves before changing either. Roll back on a quota error.
-  const before = localStorage.getItem(stores.a1b1);
-  writeProgress("a1b1", books.a1b1);
-  if (ids.length === 2) {
-    try {
-      writeProgress("b2c1", books.b2c1);
-    } catch (error) {
-      if (before === null) localStorage.removeItem(stores.a1b1);
-      else localStorage.setItem(stores.a1b1, before);
-      throw error;
+  // Old backups leave the reading marks untouched. Roll back earlier writes on failure.
+  const updates = ids.map((id) => [stores[id], books[id]]);
+  if (reading) updates.push([readingKey, data.reading]);
+  const before = [];
+  try {
+    for (const [key, value] of updates) {
+      const previous = localStorage.getItem(key);
+      localStorage.setItem(key, JSON.stringify(value));
+      before.push([key, previous]);
     }
+  } catch (error) {
+    for (const [key, value] of before.reverse()) {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    }
+    throw error;
   }
   return books;
 }

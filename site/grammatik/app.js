@@ -3,11 +3,13 @@ import { backup, importBackup, readProgress, writeProgress, empty } from "./prog
 import { prepare, check } from "./practice.js";
 import { reminders } from "./reminders.js";
 import { unlock, unseal, rememberKey } from "./vault.mjs";
+import { loadGuide, renderGuide } from "./reading.js";
 import { readBook, content } from "./book.js";
 
 const $ = (s) => document.querySelector(s);
 const main = $("main");
 const editions = {
+  reading: { name: "Lesebuch", range: "Lesehilfe", art: "jenseits.webp" },
   a1b1: {
     name: "aktiv",
     range: "A1 – B1",
@@ -36,7 +38,7 @@ function rememberList() {
     [...document.querySelectorAll("#list .chapter")].find((link) => link.getBoundingClientRect().bottom > 0);
   positions[active] = {
     y: scrollY,
-    hash: row?.hash,
+    hash: scrollY ? row?.hash : null,
     top: row?.getBoundingClientRect().top,
     query,
     statusFilter,
@@ -48,22 +50,42 @@ function restoreList() {
     pos?.hash && [...document.querySelectorAll("#list .chapter")].find((link) => link.hash === pos.hash);
   scrollTo(0, row ? scrollY + row.getBoundingClientRect().top - pos.top : pos?.y || 0);
 }
-const requested = () => (new URLSearchParams(location.search).has("ultra") ? "b2c1" : "a1b1");
+function requested() {
+  const params = new URLSearchParams(location.search);
+  return params.has("lesen") ? "reading" : params.has("ultra") ? "b2c1" : "a1b1";
+}
 let active = requested(),
   edition = editions[active];
 const ultra = () => active === "b2c1";
-function cover() {
+const reading = () => active === "reading";
+const gate = $(".cover");
+const gateHeader = $("header").innerHTML;
+function theme() {
   document.documentElement.classList.toggle("ultra", ultra());
+  document.documentElement.classList.toggle("reading", reading());
+}
+function cover() {
+  theme();
+  main.replaceChildren(gate);
+  $("header").innerHTML = gateHeader;
   $("header span").textContent = "Deutsch / " + edition.range;
   $(".cover em").textContent = edition.name;
   $(".panorama").src = edition.art;
   document.title = "Grammatik " + edition.name + " · " + edition.range;
+  if (reading()) {
+    $(".cover small").textContent = "Das Nachschlagewerk";
+  } else {
+    $(".cover small").textContent = "Das Übungsbuch · Nº 04";
+    $("header").insertAdjacentHTML("beforeend", `<nav>${toolbarButton(["help", "Lesehilfe öffnen"])}</nav>`);
+    $("#help").onclick = () => switchBook("reading");
+  }
 }
-cover();
 const fmt = (n) => String(n).padStart(2, "0");
 const esc = (s) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const icons = {
+  help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14m0 3v.15",
+  index: "M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13",
   ticket:
     "M2 5h20v4.5a2.5 2.5 0 0 0 0 5V19H2v-4.5a2.5 2.5 0 0 0 0-5ZM16 5v2m0 4v2m0 4v2M10 8l1.2 2.6 2.8.4-2 2 .45 2.8L10 14.5l-2.45 1.3L8 13l-2-2 2.8-.4Z",
   import: "M12 16V3m-5 8 5 5 5-5M4 15v6h16v-6",
@@ -74,6 +96,9 @@ const icons = {
   check: "M4 12l5 5L20 6",
 };
 const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}"/></svg>`;
+function toolbarButton([name, label]) {
+  return `<button id="${name}" title="${label}" aria-label="${label}">${icon(name === "switch" ? "arrow" : name)}</button>`;
+}
 let book,
   bookKey,
   soundURL,
@@ -102,17 +127,21 @@ function save() {
 }
 
 const form = $("form");
+let workbookReturn = history.state?.workbook || { id: "a1b1", hash: "#inhalt", y: 0 };
 form.onsubmit = (e) => {
   e.preventDefault();
   openWorkbook(bookKey);
 };
 async function load(id) {
+  if (id === "reading") return (books[id] ??= await loadGuide());
   return (books[id] ??= await readBook(bookKey, id === "b2c1" ? "ultra" : "aktiv"));
 }
 
 async function openWorkbook(storedKey) {
   const status = $(".cover p");
   const button = $("form button");
+  const help = $("#help");
+  help.disabled = true;
   button.disabled = true;
   status.textContent = "Buch wird geöffnet …";
   try {
@@ -120,55 +149,84 @@ async function openWorkbook(storedKey) {
     await load(active);
     let saved = true;
     if (!storedKey) await rememberKey(bookKey).catch(() => (saved = false));
-    window.onhashchange = () => {
-      if (requested() === active) render();
-    };
-    window.onpopstate = () => {
-      if (requested() !== active) switchBook(requested(), false);
-    };
+    form.reset();
     display(active);
     if (!saved) say("Zugang konnte nicht gespeichert werden.");
   } catch (error) {
     status.textContent = error.message;
   } finally {
     button.disabled = false;
+    help.disabled = false;
   }
 }
 async function start() {
-  const key = await rememberKey().catch(() => null);
-  if (key) {
+  cover();
+  const help = $("#help");
+  if (help) help.disabled = true;
+  bookKey = await rememberKey().catch(() => null);
+  if (help) help.disabled = false;
+  window.onhashchange = () => {
+    if (requested() === active && book) render();
+  };
+  window.onpopstate = () => {
+    if (requested() !== active) switchBook(requested(), false);
+  };
+  if (reading()) {
+    try {
+      await load(active);
+      display(active);
+    } catch {
+      $(".cover p").textContent = "Lesehilfe nicht verfügbar. Bitte neu laden.";
+    }
+  } else if (bookKey) {
     $("input[type=password]").disabled = true;
     $("input[type=password]").hidden = true;
-    await openWorkbook(key);
+    await openWorkbook(bookKey);
   }
-  form.hidden = false;
+  if (!reading()) form.hidden = false;
 }
+let switching = false;
 start();
 
-let switching = false;
 async function switchBook(id, push = true) {
   if (switching) return;
   switching = true;
-  const arrow = $("#switch");
-  arrow.setAttribute("aria-busy", "true");
+  const control = id === "reading" ? $("#help") : $("#switch");
+  control?.setAttribute("aria-busy", "true");
+  const returning = reading();
+  const vertical = returning || id === "reading";
+  const root = document.documentElement;
   try {
     const art = new Image();
     art.src = editions[id].art;
-    await Promise.all([load(id), art.decode().catch(() => {})]);
+    await Promise.all([id === "reading" || bookKey ? load(id) : null, art.decode().catch(() => {})]);
     const change = () => {
-      if (push) history.pushState(null, "", id === "b2c1" ? "?ultra#inhalt" : location.pathname + "#inhalt");
+      if (push) {
+        if (id === "reading") workbookReturn = { id: active, hash: location.hash, y: scrollY };
+        const path = id === "reading" ? "?lesen" : id === "b2c1" ? "?ultra" : location.pathname;
+        history.pushState(
+          id === "reading" ? { workbook: workbookReturn } : null,
+          "",
+          path + (returning ? workbookReturn.hash : "#inhalt"),
+        );
+      }
       display(id);
-      $("#switch").focus({ preventScroll: true });
+      if (returning && id === workbookReturn.id && location.hash === workbookReturn.hash && !$("#list"))
+        scrollTo(0, workbookReturn.y);
+      $(returning ? "#help" : "#switch")?.focus({ preventScroll: true });
     };
     if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (vertical) root.dataset.transition = returning ? "down" : "up";
       await document.startViewTransition(change).finished;
     } else change();
   } catch {
     say("Buchwechsel fehlgeschlagen. Bitte erneut versuchen.");
   } finally {
-    arrow.removeAttribute("aria-busy");
+    delete root.dataset.transition;
+    control?.removeAttribute("aria-busy");
     switching = false;
-    if (requested() !== active && books[requested()]) switchBook(requested(), false);
+    if (requested() !== active && (books[requested()] || (!bookKey && requested() !== "reading")))
+      switchBook(requested(), false);
   }
 }
 
@@ -177,7 +235,23 @@ function display(id) {
   active = id;
   book = books[id];
   edition = editions[id];
-  document.documentElement.classList.toggle("ultra", ultra());
+  theme();
+  if (reading()) {
+    workbookReturn = history.state?.workbook || workbookReturn;
+    const name = editions[workbookReturn.id].name;
+    $("header").innerHTML =
+      `<a href="#inhalt" class="brand">${icon("book")}<span>Grammatik <em>Lesebuch</em></span></a>
+      <nav><button id="switch" aria-label="Zurück zu Grammatik ${name}">${icon("arrow")} ${name}</button></nav>`;
+    $("#switch").onclick = () => switchBook(workbookReturn.id);
+    render("display");
+    return;
+  }
+  if (!book) {
+    cover();
+    form.hidden = false;
+    scrollTo(0, 0);
+    return;
+  }
   query = positions[id]?.query || "";
   statusFilter = positions[id]?.statusFilter || "";
   levelFilter = "";
@@ -195,15 +269,14 @@ function display(id) {
     `<a href="#inhalt" class="brand">${icon("book")}<span>Grammatik <em>${edition.name}</em></span></a>
     <nav>${[
       ["import", "Fortschritt importieren"],
-      ["export", "Fortschritt beider Bücher exportieren"],
+      ["export", "Fortschritt aller Bücher exportieren"],
       ["ticket", "Cheat-Modus · Kapitel markieren"],
+      ["help", "Lesehilfe öffnen"],
       ["switch", "Zu Grammatik " + editions[other].name + " · " + editions[other].range],
     ]
-      .map(
-        ([name, label]) =>
-          `<button id="${name}" title="${label}" aria-label="${label}">${icon(name === "switch" ? "arrow" : name)}</button>`,
-      )
+      .map(toolbarButton)
       .join("")}</nav>`;
+  $("#help").onclick = () => switchBook("reading");
   $("#switch").onclick = () => switchBook(other);
   $("#ticket").onclick = ticket;
   $("#ticket").setAttribute("aria-haspopup", "dialog");
@@ -221,6 +294,13 @@ function render(event) {
   if (soundURL) {
     URL.revokeObjectURL(soundURL);
     soundURL = null;
+  }
+  if (reading()) {
+    if (!history.state?.workbook) history.replaceState({ workbook: workbookReturn }, "");
+    renderGuide(main, book, route(), { icon, esc, fmt, say, art: edition.art });
+    if ($("#list")) restoreList();
+    else scrollTo(0, 0);
+    return;
   }
   const [chapter, section] = route().split("/");
   const ch = book.chapters[Number(chapter) - 1];
@@ -367,7 +447,7 @@ function download() {
   try {
     data = backup(active, state);
   } catch {
-    say("Beide Lernstände konnten nicht gelesen werden.");
+    say("Lernstände konnten nicht gelesen werden.");
     return;
   }
   const a = document.createElement("a");

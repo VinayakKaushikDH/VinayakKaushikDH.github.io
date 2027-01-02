@@ -73,6 +73,7 @@ jobs:
           trap 'kill "$!"' EXIT
           node lab/grammatik-test.mjs
           node lab/ultra-test.mjs
+          node lab/reading-test.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
