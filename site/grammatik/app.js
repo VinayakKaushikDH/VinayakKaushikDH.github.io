@@ -356,12 +356,26 @@ function overview() {
     const levelProgress = levelChapters.reduce((sum, c) => sum + count(c), 0);
     $("#journeyStats").innerHTML =
       `<b>${levelDone}</b> / ${levelChapters.length} Kapitel &ensp; · &ensp; <b>${levelProgress}</b> / ${levelChapters.reduce((sum, c) => sum + c.tasks.length, 0)} Übungen`;
-    $("#journeyRail").innerHTML = levelChapters
-      .map(
-        (c) =>
-          `<a href="#${c.n}" class="${complete(c) ? "done" : started(c) ? "partial" : ""} ${c === current ? "current" : ""}" title="${c.n} · ${esc(c.title)} · ${count(c)}/${c.tasks.length}" aria-label="Kapitel ${c.n}, ${esc(c.title)}"><i></i></a>`,
-      )
+    const rail = $("#journeyRail");
+    rail.innerHTML = levelChapters
+      .map((c) => {
+        const done = count(c);
+        const total = c.tasks.length;
+        const title = esc(c.title);
+        return `<a href="#${c.n}" class="${c === current ? "current" : ""}" style="--progress:${100 * done / total}%"
+          aria-label="Kapitel ${c.n}, ${title}, ${done} von ${total} Übungen erledigt">
+          <i></i><span aria-hidden="true">${fmt(c.n)} · ${title} <strong>${done}/${total}</strong></span></a>`;
+      })
       .join("");
+    for (const dot of rail.children) {
+      dot.onpointerenter = dot.onfocus = () => {
+        const tip = dot.querySelector("span");
+        const rect = dot.getBoundingClientRect();
+        const center = rect.left + rect.width / 2;
+        const edge = tip.offsetWidth / 2 + 8;
+        tip.style.left = Math.max(edge, Math.min(innerWidth - edge, center)) - rect.left + "px";
+      };
+    }
     let html = "";
     groups.forEach((name, index) => {
       if (appendixOnly) return;
@@ -723,7 +737,10 @@ function partner(p) {
   main.innerHTML = `<div class="crumb"><a href="#inhalt">← Inhalt</a><small>${p.n ? "Partnerseite " + p.n : "Anhang"}</small></div>
     <article class="partner"><h2>${esc(p.title)}</h2></article>`;
   const article = $("article");
-  article.append(content(book, p.pages, p.title.trim().toLowerCase() === "register"));
+  const pages = content(book, p.pages, p.title.trim().toLowerCase() === "register");
+  // The second scan faces the partner across the table. Zoom clones the image.
+  if (p.n) pages.querySelectorAll(".zoom img")[1]?.classList.add("partner-reverse");
+  article.append(pages);
   if (p.solution) {
     const details = document.createElement("details");
     details.innerHTML = "<summary>Lösung</summary>";

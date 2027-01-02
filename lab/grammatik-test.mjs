@@ -59,6 +59,11 @@ try {
   await page.getByText(/Falsches Passwort/).waitFor();
   await login();
   await page.waitForSelector("#ticket + #help + #switch");
+  const firstDot = page.locator('.rail a[href="#1"]');
+  await firstDot.hover();
+  await firstDot.locator("span").waitFor();
+  assert.equal(await firstDot.locator("strong").innerText(), "0/7");
+  assert.equal(await firstDot.evaluate((dot) => dot.style.getPropertyValue("--progress")), "0%");
   assert.equal(await page.locator(".chapter:not(.extra)").count(), 80);
   assert.equal(await page.locator('a[href^="#partner/"]').count(), 11);
   const appendix = page.locator('a[href^="#anhang/"]');
@@ -128,6 +133,7 @@ try {
   await page.locator(".journey").waitFor();
   assert.equal(await page.locator(".journey b").first().textContent(), "1");
   assert.equal(await page.locator(".journey b").last().textContent(), "7");
+  assert.equal(await firstDot.evaluate((dot) => dot.style.getPropertyValue("--progress")), "100%");
   await page.setViewportSize({ width: 375, height: 812 });
   await page.reload();
   await page.click("#ticket");
@@ -151,6 +157,9 @@ try {
   await page.locator(".ticket").waitFor({ state: "detached" });
   assert.equal(await page.locator(".journey b").first().textContent(), "0");
   assert.equal(await page.locator(".journey b").last().textContent(), "1");
+  await firstDot.hover();
+  assert.equal(await firstDot.locator("strong").innerText(), "1/7");
+  assert.ok(await firstDot.evaluate((dot) => Math.abs(parseFloat(dot.style.getPropertyValue("--progress")) - 100 / 7) < 0.01));
   await page.setViewportSize({ width: 1366, height: 900 });
   await route("2/1");
   await page.locator(".gap").first().fill("st");
@@ -251,7 +260,12 @@ try {
           missing.push(path);
       }
     }
-    for (let p = 1; p <= 11; p++) await go("partner/" + p);
+    for (let p = 1; p <= 11; p++) {
+      await go("partner/" + p);
+      const scans = document.querySelectorAll(".partner > .print .zoom img");
+      if (scans.length !== 2 || !scans[1].classList.contains("partner-reverse"))
+        missing.push(`partner/${p}: ${scans.length} scans`);
+    }
     for (const path of routes) {
       await go(path);
       if (!document.querySelector(".partner .print")?.childElementCount) missing.push(path);

@@ -176,7 +176,12 @@ try {
           problems.push("task " + path);
       }
     }
-    for (let n = 1; n <= 9; n++) await visit("partner/" + n);
+    for (let n = 1; n <= 9; n++) {
+      await visit("partner/" + n);
+      const scans = document.querySelectorAll(".partner > .print .zoom img");
+      if (scans.length !== 2 || !scans[1].classList.contains("partner-reverse"))
+        problems.push(`partner/${n}: ${scans.length} scans`);
+    }
     for (const path of routes) await visit(path);
     return { counts, problems, tracks: [...tracks] };
   }, routes);
