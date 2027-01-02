@@ -40,6 +40,8 @@ Version 2 backups hold `books.a1b1`, `books.b2c1` and an optional `reading` obje
 
 Keep the workbook return route in `history.state.workbook` across Lesebuch hash changes. The guide opens without a workbook key, so a return can lead to the password form.
 
+Each aktiv Partnerseite has two scans. Rotate the second image itself so the zoom dialog copies its orientation. Ultraaktiv mixes text with four to eight illustrations per spread, so its second image still belongs to the first page.
+
 Preserve the order of saved fields when adapting exercises. B2–C1 stores marking indices before the note. A1–B1 appends new controls after existing drafts. The image keys for B2–C1 tables 6.1 and 7.1 use the encrypted supplement in `grammatik/tables.bin`, merged during restore.
 
 Keep the extracted exercise IDs stable in progress files. A1–B1 chapters 43 and 62 use image keys. Chapter 71 stores separate answers for exercises 4 and 5.
