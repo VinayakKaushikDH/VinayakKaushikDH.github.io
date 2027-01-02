@@ -1977,6 +1977,7 @@ body:has(dialog[open]) {
 .read-mark:hover {
   background: var(--wash);
 }
+.reading footer a,
 .prose a {
   color: var(--accent);
   text-decoration: underline;

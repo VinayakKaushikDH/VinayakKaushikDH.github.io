@@ -184,7 +184,8 @@ Run `/remember` to curate updates at the end of a session.
 
 - Align the three Grammatik panoramas for the wipe. Keep the alpine engraving’s fine hatching, snowy ridges, village and wildflowers. Let angular machines, human cells and small glitches reveal the simulation on closer inspection. Preview artwork locally before publishing.
 
-- Reveal the purple Lesebuch with an upward wipe. Keep the whole index within reach and let the learner mark sections read or unread. Opening a section only moves the bookmark.
+- Keep the Lesebuch inside Grammatik. Open it from the question mark before the workbook switch. Keep one Grammatik card on the homepage.
+- Reveal the purple Lesebuch with an upward wipe. Keep the index narrow and put credits only on the contents page. Opening a section moves the bookmark. Only the learner marks sections read or unread.
 
 - Preserve both extracted Grammatik books. Omit Impressum, Vorwort, Lösungen and Buchumschlag und Titel from the reader’s appendix. Keep exercise answers and link both registers. Never store or require the original EPUBs.
 

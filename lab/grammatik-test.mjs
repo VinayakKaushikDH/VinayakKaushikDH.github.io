@@ -49,10 +49,8 @@ try {
   await page.goto(base);
   await page.waitForFunction(() => [...document.images].every((img) => img.complete && img.naturalWidth));
   await shot("home");
-  assert.equal(await page.locator("main > a").count(), 5);
+  assert.equal(await page.locator("main > a").count(), 4);
   assert.match(await page.locator('main > a[href="./grammatik/"]').innerText(), /Grammatik/);
-  assert.match(await page.locator('main > a[href="./grammatik/?lesen"]').innerText(), /Lesebuch/);
-  assert.equal(await page.locator('main > a[href="./grammatik/?lesen"]').count(), 1);
   await page.click('a[href="./grammatik/"]');
   await shot("gate");
   await page.fill("input[type=password]", "wrong");
@@ -60,6 +58,7 @@ try {
   await page.waitForSelector(".cover p:not(:empty)");
   await page.getByText(/Falsches Passwort/).waitFor();
   await login();
+  await page.waitForSelector("#ticket + #help + #switch");
   assert.equal(await page.locator(".chapter:not(.extra)").count(), 80);
   assert.equal(await page.locator('a[href^="#partner/"]').count(), 11);
   const appendix = page.locator('a[href^="#anhang/"]');

@@ -1,5 +1,9 @@
 import { readGuideProgress, saveGuideProgress } from "./progress.js";
 
+const credit = `<footer lang="en"><a href="https://wisc.pb.unizin.org/readinggerman/">A Foundation Course in Reading German</a> · Howard Martin, revised by Alan Ng.<br>
+  © 2014 Board of Regents of the University of Wisconsin System. Text and this reading adaptation
+  (layout, German headings and links) licensed under <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, except where noted.</footer>`;
+
 const normalize = (text) =>
   text
     .toLowerCase()
