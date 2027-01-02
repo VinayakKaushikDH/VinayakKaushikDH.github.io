@@ -362,7 +362,7 @@ function overview() {
         const done = count(c);
         const total = c.tasks.length;
         const title = esc(c.title);
-        return `<a href="#${c.n}" class="${c === current ? "current" : ""}" style="--progress:${100 * done / total}%"
+        return `<a href="#${c.n}" class="${c === current ? "current" : ""}" style="--progress:${(100 * done) / total}%"
           aria-label="Kapitel ${c.n}, ${title}, ${done} von ${total} Übungen erledigt">
           <i></i><span aria-hidden="true">${fmt(c.n)} · ${title} <strong>${done}/${total}</strong></span></a>`;
       })
@@ -738,8 +738,9 @@ function partner(p) {
     <article class="partner"><h2>${esc(p.title)}</h2></article>`;
   const article = $("article");
   const pages = content(book, p.pages, p.title.trim().toLowerCase() === "register");
-  // The second scan faces the partner across the table. Zoom clones the image.
-  if (p.n) pages.querySelectorAll(".zoom img")[1]?.classList.add("partner-reverse");
+  // Aktiv uses two whole pages. Ultraaktiv also has illustrations within each page.
+  // Put the rotation on the image so the zoom dialog inherits it when cloning.
+  if (p.n && !ultra()) pages.querySelectorAll(".zoom img")[1].classList.add("partner-reverse");
   article.append(pages);
   if (p.solution) {
     const details = document.createElement("details");

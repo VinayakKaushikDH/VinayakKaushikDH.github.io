@@ -159,7 +159,11 @@ try {
   assert.equal(await page.locator(".journey b").last().textContent(), "1");
   await firstDot.hover();
   assert.equal(await firstDot.locator("strong").innerText(), "1/7");
-  assert.ok(await firstDot.evaluate((dot) => Math.abs(parseFloat(dot.style.getPropertyValue("--progress")) - 100 / 7) < 0.01));
+  assert.ok(
+    await firstDot.evaluate(
+      (dot) => Math.abs(parseFloat(dot.style.getPropertyValue("--progress")) - 100 / 7) < 0.01,
+    ),
+  );
   await page.setViewportSize({ width: 1366, height: 900 });
   await route("2/1");
   await page.locator(".gap").first().fill("st");

@@ -176,14 +176,24 @@ try {
           problems.push("task " + path);
       }
     }
+    const partnerLayouts = [];
     for (let n = 1; n <= 9; n++) {
       await visit("partner/" + n);
-      const scans = document.querySelectorAll(".partner > .print .zoom img");
-      if (scans.length !== 2 || !scans[1].classList.contains("partner-reverse"))
-        problems.push(`partner/${n}: ${scans.length} scans`);
+      const spread = document.querySelector(".partner > .print");
+      const images = [...spread.querySelectorAll(".zoom img")];
+      partnerLayouts.push(
+        [
+          spread.textContent.trim().length,
+          ...images.map(
+            (img) => `${img.parentElement.parentElement.className}:${img.naturalWidth}x${img.naturalHeight}`,
+          ),
+        ].join(" "),
+      );
+      if (!spread.textContent.trim() || !images.length || spread.querySelector(".partner-reverse"))
+        problems.push("partner/" + n);
     }
     for (const path of routes) await visit(path);
-    return { counts, problems, tracks: [...tracks] };
+    return { counts, problems, tracks: [...tracks], partnerLayouts };
   }, routes);
   console.log(report);
   assert.deepEqual(errors, []);
