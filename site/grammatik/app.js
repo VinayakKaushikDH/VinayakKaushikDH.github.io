@@ -1,9 +1,8 @@
-import { readUltra } from "./ultra.js";
 import { ultraReminders } from "./ultra-reminders.js";
 import { backup, importBackup, readProgress, writeProgress, empty } from "./progress.js";
 import { prepare, check } from "./practice.js";
 import { reminders } from "./reminders.js";
-import { unlock, unseal, seal, rememberKey, bookshelf } from "./vault.mjs";
+import { unlock, unseal, rememberKey } from "./vault.mjs";
 import { readBook, content } from "./book.js";
 
 const $ = (s) => document.querySelector(s);
@@ -108,26 +107,7 @@ form.onsubmit = (e) => {
   openWorkbook(bookKey);
 };
 async function load(id) {
-  if (books[id]) return books[id];
-  if (id === "b2c1") return (books[id] = await readUltra(bookKey));
-  const file = $("#epub")?.files[0];
-  let bytes;
-  if (file) {
-    if (file.size > 50e6) throw Error("Datei zu groß.");
-    bytes = await file.arrayBuffer();
-  } else {
-    let blob = await bookshelf().catch(() => null);
-    if (!blob) {
-      const response = await fetch("book.bin");
-      if (response.ok) blob = await response.blob();
-    }
-    if (!blob) throw Error("Wähle einmal dein Grammatik aktiv A1–B1 EPUB. Es bleibt auf diesem Gerät.");
-    bytes = await unseal(bookKey, blob);
-  }
-  const parsed = readBook(bytes);
-  if (file)
-    await bookshelf(await seal(bookKey, bytes)).catch(() => say("EPUB konnte nicht gespeichert werden."));
-  return (books[id] = parsed);
+  return (books[id] ??= await readBook(bookKey, id === "b2c1" ? "ultra" : "aktiv"));
 }
 
 async function openWorkbook(storedKey) {
@@ -149,7 +129,6 @@ async function openWorkbook(storedKey) {
     display(active);
     if (!saved) say("Zugang konnte nicht gespeichert werden.");
   } catch (error) {
-    if (!ultra() && bookKey) $("#picker").hidden = false;
     status.textContent = error.message;
   } finally {
     button.disabled = false;
@@ -363,6 +342,12 @@ function lesson(ch, section) {
   else {
     article.innerHTML = `<div class="reminder"><small>Merke</small><p>${edition.hints[ch.n - 1]}</p></div>`;
     article.append(content(book, ch.theory));
+    const heading = document.createElement("details");
+    heading.innerHTML = "<summary>Kapitelüberschrift im Buch</summary>";
+    heading.ontoggle = () => {
+      if (heading.open && !heading.querySelector(".print")) heading.append(content(book, ch.heading));
+    };
+    article.append(heading);
     article.insertAdjacentHTML(
       "beforeend",
       `<a class="action" href="#${ch.n}/${ch.tasks[0].label}">Übungen beginnen ${icon("arrow")}</a>`,
@@ -429,7 +414,11 @@ function exercise(ch, index, article) {
   }
   const body = content(book, task.body);
   if (id === "c1-num1") {
-    const photo = body.querySelector("img").src;
+    const photo = body.querySelector("img");
+    photo.onload = () => {
+      for (const scene of body.querySelectorAll(".scene span"))
+        scene.style.backgroundImage = "url(" + photo.src + ")";
+    };
     body.innerHTML = [
       "____ sprechen Deutsch.",
       "Haben ____ Zeit?",
@@ -438,7 +427,7 @@ function exercise(ch, index, article) {
     ]
       .map(
         (s, i) =>
-          `<div class="scene"><span style="background-image:url(${photo})" role="img" aria-label="${["Zwei Personen sprechen zusammen", "Zwei Männer im Gespräch", "Zwei Kinder sprechen miteinander", "Ein Mann zeigt auf eine andere Person"][i]}"></span><div>${s}</div></div>`,
+          `<div class="scene"><span role="img" aria-label="${["Zwei Personen sprechen zusammen", "Zwei Männer im Gespräch", "Zwei Kinder sprechen miteinander", "Ein Mann zeigt auf eine andere Person"][i]}"></span><div>${s}</div></div>`,
       )
       .join("");
   }
@@ -512,7 +501,10 @@ function exercise(ch, index, article) {
   if (keyImage) {
     const picture = document.createElement("button");
     picture.className = "zoom";
-    picture.innerHTML = `<img alt="Lösung, Übung ${label}" src="${book.picture(keyImage)}">`;
+    const img = new Image();
+    img.alt = "Lösung, Übung " + label;
+    book.illustrate(img, keyImage + ".jpg");
+    picture.append(img);
     solution.append(picture);
   }
   if (task.printed) solution.append(task.printed);

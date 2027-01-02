@@ -11,6 +11,27 @@ page.on("pageerror", (error) => errors.push(error.message));
 const shot = async (n) => {
   if (process.env.PREVIEW_DIR) await page.screenshot({ path: process.env.PREVIEW_DIR + "/ga-" + n + ".png" });
 };
+async function storedKeys(seed = false) {
+  return page.evaluate(
+    (seed) =>
+      new Promise((resolve, reject) => {
+        const req = indexedDB.open("de.grammatik.aktiv");
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const tx = req.result.transaction("books", "readwrite");
+          const store = tx.objectStore("books");
+          if (seed) store.put(new Blob(["old import"]), "a1b1");
+          const keys = store.getAllKeys();
+          tx.oncomplete = () => {
+            req.result.close();
+            resolve(keys.result);
+          };
+          tx.onabort = () => reject(tx.error);
+        };
+      }),
+    seed,
+  );
+}
 async function login() {
   await page.fill("input[type=password]", password);
   await page.click("form button");
@@ -38,18 +59,21 @@ try {
   await page.getByText(/Falsches Passwort/).waitFor();
   await login();
   assert.equal(await page.locator(".chapter:not(.extra)").count(), 80);
-  assert.equal(await page.locator(".extra").count(), 11);
+  assert.equal(await page.locator('a[href^="#partner/"]').count(), 11);
+  assert.equal(await page.locator('a[href^="#anhang/"]').count(), 11);
   assert.equal(await page.locator("audio, .player, .tracks").count(), 0);
   await page.fill("[type=search]", "Plusquamperfekt");
   assert.equal(await page.locator(".chapter").count(), 1);
   await page.fill("[type=search]", "");
   await page.click(".hero .action");
+  await page.waitForSelector(".zoom img[src]");
   await page.click(".zoom");
   await page.locator("dialog").waitFor();
   await page.keyboard.press("Escape");
   await page.click("article .action");
   await page.waitForSelector(".gap");
   assert.equal(await page.locator("aside .done").count(), 0);
+  await page.waitForFunction(() => document.querySelectorAll(".scene span[style]").length === 4);
   await shot("exercise");
   await fill(["Wir", "Sie", "du", "sie"]);
   await page.click("#check");
@@ -64,9 +88,13 @@ try {
   await page.click("#export");
   const json = await readFile(await (await download).path());
   assert.equal(JSON.parse(json).books.a1b1.entries["c1-num1"].done, true);
+  assert.ok((await storedKeys(true)).includes("a1b1"));
   await page.reload();
   await page.waitForSelector("#export");
   assert.equal(await page.locator("form, #lock").count(), 0);
+  const stored = await storedKeys();
+  assert.equal(stored.length, 1);
+  assert.match(stored[0], /^key:/);
   assert.equal(await page.locator(".gap").first().inputValue(), "er");
   await page.locator(".gap").first().fill("Test");
   await page.setInputFiles("#backup", {
@@ -193,6 +221,10 @@ try {
       }
     }
     for (let p = 1; p <= 11; p++) await go("partner/" + p);
+    for (let i = 1; i <= 11; i++) {
+      await go("anhang/" + i);
+      if (!document.querySelector(".partner .print")?.childElementCount) missing.push("anhang/" + i);
+    }
     return { checked, total, overflow, missing, tracks, matches };
   });
   console.log(summary);
@@ -205,18 +237,6 @@ try {
     summary.tracks,
     Array.from({ length: 84 }, (_, i) => i + 2),
   );
-  if (process.env.BOOK_EPUB) {
-    await page.route("**/book.bin", (r) => r.fulfill({ status: 404 }));
-    await page.goto(base + "grammatik/");
-    await page.reload();
-    await page.waitForSelector("#picker");
-    await page.setInputFiles("#epub", process.env.BOOK_EPUB);
-    await page.click("form button");
-    await page.waitForSelector("#export");
-    await page.reload();
-    await page.waitForSelector("#export");
-    assert.equal(await page.locator(".chapter:not(.extra)").count(), 80);
-  }
   assert.deepEqual(errors, []);
   console.log("Workbook checks passed");
 } finally {

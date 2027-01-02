@@ -246,7 +246,9 @@ temp/
 .claude/sessions/
 .claude/debug/
 
-# Local workbook encrypted from a personal EPUB
+# Private workbook material
+*.epub
+/site/grammatik/aktiv/
 /site/grammatik/book.bin
 /site/grammatik/audio/
 /site/grammatik/ultra/

@@ -2,6 +2,8 @@
 
 ## Completed
 
+- [x] Replaced Grammatik imports with extracted lessons. Verified all 978 images and 27 appendix sections at phone width.
+
 - [x] [Surveyed both Grammatik books](notes/grammatik-exercises.md), added direct practice controls and restored the list position on return.
 
 - [x] Added Grammatik ultraaktiv with 88 chapters, 499 numbered exercises, nine partner spreads and 36 recordings. Verified both editions and legacy backup recovery in Chromium.

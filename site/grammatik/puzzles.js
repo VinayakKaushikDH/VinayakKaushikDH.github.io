@@ -1,4 +1,4 @@
-// The EPUB supplies empty grids as illustrations. Positions are column, row,
+// The book supplies empty grids as illustrations. Positions are column, row,
 // direction (1 = down) and length. Keep one saved word per clue.
 const puzzles = {
   "ch78-en5": [

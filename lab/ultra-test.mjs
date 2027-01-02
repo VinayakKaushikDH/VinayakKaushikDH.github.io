@@ -53,7 +53,7 @@ try {
   await shot("ultra");
   assert.equal(await page.locator(".chapter:not(.extra)").count(), 88);
   assert.equal(await page.locator('a[href^="#partner/"]').count(), 9);
-  assert.equal(await page.locator('a[href^="#anhang/"]').count(), 11);
+  assert.equal(await page.locator('a[href^="#anhang/"]').count(), 16);
   await page.setViewportSize({ width: 375, height: 812 });
   await shot("ultra-mobile");
   await page.selectOption(".tools select:last-of-type >> nth=1", "C1");
@@ -168,7 +168,7 @@ try {
       }
     }
     for (let n = 1; n <= 9; n++) await visit("partner/" + n);
-    for (let n = 1; n <= 11; n++) await visit("anhang/" + n);
+    for (let n = 1; n <= 16; n++) await visit("anhang/" + n);
     return { counts, problems, tracks: [...tracks] };
   });
   console.log(report);

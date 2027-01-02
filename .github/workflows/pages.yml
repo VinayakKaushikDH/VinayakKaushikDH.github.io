@@ -5,12 +5,11 @@ on:
     branches: [main]
     paths:
       - 'site/**'
-      - 'grammatik/ultra.mjs'
+      - 'grammatik/restore.mjs'
       - 'grammatik/tables.bin'
-      - 'grammatik/ultra.sha256'
       - 'grammatik/audio.mjs'
       - 'grammatik/audio.sha256'
-      - 'grammatik/book.sha256'
+      - 'grammatik/lessons.sha256'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -47,23 +46,33 @@ jobs:
           GRAMMATIK_ARCHIVE_KEY: ${{ secrets.GRAMMATIK_ARCHIVE_KEY }}
           BOOK_PASSWORD: ${{ secrets.GRAMMATIK_PASSWORD }}
         run: node grammatik/audio.mjs restore veil-4c91.tar
-      - name: Download the encrypted Grammatik workbook
+      - name: Verify the extracted workbooks
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download veil-4c91 --repo "$GITHUB_REPOSITORY" --pattern book.bin --dir site/grammatik
-          sha256sum --check grammatik/book.sha256
-      - name: Verify the encrypted ultraaktiv archive
+          gh release download veil-4c91 --repo "$GITHUB_REPOSITORY" --pattern aktiv.bin
+          gh release download veil-8f72 --repo "$GITHUB_REPOSITORY" --pattern ultra.bin
+          sha256sum --check grammatik/lessons.sha256
+      - name: Prepare lessons, illustrations and B2–C1 speech
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download veil-8f72 --repo "$GITHUB_REPOSITORY" --pattern veil-8f72.bin
-          sha256sum --check grammatik/ultra.sha256
-      - name: Prepare B2–C1 lessons, illustrations and speech
-        env:
+          GRAMMATIK_ARCHIVE_KEY: ${{ secrets.GRAMMATIK_ARCHIVE_KEY }}
           ULTRA_ARCHIVE_KEY: ${{ secrets.ULTRA_ARCHIVE_KEY }}
           BOOK_PASSWORD: ${{ secrets.GRAMMATIK_PASSWORD }}
-        run: node grammatik/ultra.mjs restore veil-8f72.bin site/grammatik/ultra
+        run: |
+          node grammatik/restore.mjs aktiv aktiv.bin site/grammatik/aktiv
+          node grammatik/restore.mjs ultra ultra.bin site/grammatik/ultra
+      - name: Install workbook checks
+        run: |
+          npm ci --prefix lab --ignore-scripts
+          lab/node_modules/.bin/playwright install chromium --only-shell
+      - name: Check both workbooks before deployment
+        env:
+          BOOK_PASSWORD: ${{ secrets.GRAMMATIK_PASSWORD }}
+        run: |
+          python3 -m http.server 8056 --bind 127.0.0.1 --directory site > /dev/null 2>&1 &
+          trap 'kill "$!"' EXIT
+          node lab/grammatik-test.mjs
+          node lab/ultra-test.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site

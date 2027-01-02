@@ -35,17 +35,19 @@ export async function unseal(key, blob) {
 
 // IndexedDB can persist the non-extractable CryptoKey without serializing the
 // password. Tie it to the verifier so rotating the password invalidates it.
-export const rememberKey = (key) => bookshelf(key, "key:" + verifier);
-export function bookshelf(blob, slot = "a1b1") {
+export function rememberKey(key) {
+  const slot = "key:" + verifier;
   return new Promise((resolve, reject) => {
     const req = indexedDB.open("de.grammatik.aktiv", 1);
     req.onupgradeneeded = () => req.result.createObjectStore("books");
     req.onerror = () => reject(req.error);
     req.onsuccess = () => {
       const db = req.result;
-      const tx = db.transaction("books", blob ? "readwrite" : "readonly");
+      const tx = db.transaction("books", "readwrite");
       const store = tx.objectStore("books");
-      const op = blob ? store.put(blob, slot) : store.get(slot);
+      // Discard any imported book on startup, even when opening ultraaktiv first.
+      store.delete("a1b1");
+      const op = key ? store.put(key, slot) : store.get(slot);
       tx.oncomplete = () => {
         db.close();
         resolve(op.result);

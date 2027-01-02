@@ -955,9 +955,6 @@ td details summary {
   .heading h1 {
     hyphens: auto;
   }
-  #picker input {
-    width: 100%;
-  }
 }
 .match-focus {
   display: none;

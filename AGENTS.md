@@ -182,6 +182,8 @@ Run `/remember` to curate updates at the end of a session.
 
 ## Known Preferences
 
+- Keep both Grammatik books complete in extracted form, including reference sections, illustrations and printed answers. Never store or require the original EPUBs.
+
 - Keep each book’s list position when returning from a chapter. Let learners mark text and sort phrases directly. Show correct selections in green in both books.
 - Export both Grammatik books together. Keep drafts, progress and level filters separate. Use compact headings on ultraaktiv lesson pages so long titles leave room for practice.
 
