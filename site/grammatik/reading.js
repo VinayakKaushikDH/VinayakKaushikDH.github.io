@@ -1,9 +1,5 @@
 import { readGuideProgress, saveGuideProgress } from "./progress.js";
 
-const source = "https://wisc.pb.unizin.org/readinggerman/";
-const credit = `<footer lang="en"><a href="${source}">A Foundation Course in Reading German</a> · Howard Martin, revised by Alan Ng.<br>
-  © 2014 Board of Regents of the University of Wisconsin System. Text and this reading adaptation
-  (layout, German headings and links) licensed under <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, except where noted.</footer>`;
 const normalize = (text) =>
   text
     .toLowerCase()
@@ -23,10 +19,22 @@ export async function loadGuide() {
       page.number = group.unit ? i : i + 1;
       page.group = group;
       template.innerHTML = page.html;
-      page.search = normalize([group.title, page.title, page.german, template.content.textContent].join(" "));
+      page.search = normalize(
+        [
+          group.title,
+          page.title,
+          page.german,
+          template.content.textContent,
+        ].join(" "),
+      );
     });
   }
-  return { groups, pages: groups.flatMap((g) => g.pages), query: "", status: "" };
+  return {
+    groups,
+    pages: groups.flatMap((g) => g.pages),
+    query: "",
+    status: "",
+  };
 }
 
 export function renderGuide(main, guide, route, { icon, esc, fmt, say, art }) {
@@ -34,7 +42,9 @@ export function renderGuide(main, guide, route, { icon, esc, fmt, say, art }) {
   const current = pages.find((p) => p.slug === route);
   const $ = (selector) => main.querySelector(selector);
   document.title =
-    (current ? (current.number ? current.title : current.group.title) + " · " : "") + "Grammatik Lesebuch";
+    (current
+      ? (current.number ? current.title : current.group.title) + " · "
+      : "") + "Grammatik Lesebuch";
   let progress;
   try {
     progress = readGuideProgress();
@@ -51,7 +61,8 @@ export function renderGuide(main, guide, route, { icon, esc, fmt, say, art }) {
       say("Lesestand konnte nicht gespeichert werden.");
     }
   }
-  const label = (g) => (g.unit ? `Unit ${fmt(g.unit)} · ${esc(g.title)}` : esc(g.title));
+  const label = (g) =>
+    g.unit ? `Unit ${fmt(g.unit)} · ${esc(g.title)}` : esc(g.title);
   const title = (p) => (p.number ? esc(p.title) : esc(p.group.title));
   const number = (p) => (p.number ? fmt(p.number) : icon("book"));
   const search = (value) =>
@@ -65,7 +76,8 @@ export function renderGuide(main, guide, route, { icon, esc, fmt, say, art }) {
     const done = read.has(button.dataset.mark);
     button.setAttribute("aria-pressed", done);
     button.title = done ? "Als ungelesen markieren" : "Als gelesen markieren";
-    if (current) button.querySelector("b").textContent = done ? "Gelesen" : button.title;
+    if (current)
+      button.querySelector("b").textContent = done ? "Gelesen" : button.title;
   }
   function bindMarks() {
     for (const button of main.querySelectorAll("[data-mark]")) {
@@ -77,7 +89,8 @@ export function renderGuide(main, guide, route, { icon, esc, fmt, say, art }) {
         if (current) {
           main.querySelectorAll("[data-mark]").forEach(updateMark);
           const link = $(".index-groups [aria-current]");
-          if (read.has(slug)) link?.insertAdjacentHTML("beforeend", icon("check"));
+          if (read.has(slug))
+            link?.insertAdjacentHTML("beforeend", icon("check"));
           else link?.querySelector(":scope > svg")?.remove();
         } else {
           list();
@@ -109,7 +122,8 @@ export function renderGuide(main, guide, route, { icon, esc, fmt, say, art }) {
     guide.query = $(".tools input").value;
     guide.status = $(".tools select").value;
     const q = normalize(guide.query);
-    $("#journeyStats").textContent = `${read.size} / ${pages.length} Abschnitte gelesen`;
+    $("#journeyStats").textContent =
+      `${read.size} / ${pages.length} Abschnitte gelesen`;
     $(".unit-rail").innerHTML = groups
       .filter((g) => g.unit)
       .map((g) => {
@@ -124,7 +138,9 @@ export function renderGuide(main, guide, route, { icon, esc, fmt, say, art }) {
           const links = g.pages
             .filter(
               (p) =>
-                p.search.includes(q) && (!guide.status || read.has(p.slug) === (guide.status === "Gelesen")),
+                p.search.includes(q) &&
+                (!guide.status ||
+                  read.has(p.slug) === (guide.status === "Gelesen")),
             )
             .map(
               (p) =>
@@ -149,7 +165,9 @@ export function renderGuide(main, guide, route, { icon, esc, fmt, say, art }) {
           return `<details ${q || g === current.group ? "open" : ""}><summary>${label(g)}</summary>
         ${matches
           .map(
-            (p) => `<a href="#${p.slug}" lang="en" ${p === current ? 'aria-current="page"' : ""}>
+            (
+              p,
+            ) => `<a href="#${p.slug}" lang="en" ${p === current ? 'aria-current="page"' : ""}>
           <span>${number(p)}</span>${esc(p.title)}${read.has(p.slug) ? icon("check") : ""}</a>`,
           )
           .join("")}</details>`;
@@ -179,8 +197,6 @@ export function renderGuide(main, guide, route, { icon, esc, fmt, say, art }) {
           <div class="prose" lang="en">${current.html}</div>
           <div class="page-end">${mark(current)}</div>
           <div class="turn">${turn(pages[i - 1], false)}${turn(pages[i + 1], true)}</div>
-          <a class="original" href="${source}${current.source}">Original bei UW–Madison ↗</a>
-          ${credit}
         </article>
       </div>`;
     for (const table of main.querySelectorAll("table")) {
@@ -195,7 +211,9 @@ export function renderGuide(main, guide, route, { icon, esc, fmt, say, art }) {
       const link = index.querySelector("[aria-current]");
       if (link)
         index.scrollTop +=
-          link.getBoundingClientRect().top - index.getBoundingClientRect().top - index.clientHeight / 3;
+          link.getBoundingClientRect().top -
+          index.getBoundingClientRect().top -
+          index.clientHeight / 3;
     }
     toggle.onclick = () => {
       const open = toggle.getAttribute("aria-expanded") !== "true";
@@ -203,10 +221,14 @@ export function renderGuide(main, guide, route, { icon, esc, fmt, say, art }) {
       if (open) reveal();
     };
     $(".reader").onpointerdown = (event) => {
-      if (!event.target.closest(".book-index")) toggle.setAttribute("aria-expanded", "false");
+      if (!event.target.closest(".book-index"))
+        toggle.setAttribute("aria-expanded", "false");
     };
     $(".book-index").onkeydown = (event) => {
-      if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+      if (
+        event.key === "Escape" &&
+        toggle.getAttribute("aria-expanded") === "true"
+      ) {
         toggle.click();
         toggle.focus();
       }

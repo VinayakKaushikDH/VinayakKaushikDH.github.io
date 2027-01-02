@@ -1977,17 +1977,15 @@ body:has(dialog[open]) {
 .read-mark:hover {
   background: var(--wash);
 }
-.reading footer a,
-.prose a,
-.original {
+.prose a {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: .15em;
 }
 .reader {
   display: grid;
-  grid-template-columns: 27% minmax(0, 740px);
-  gap: 6%;
+  grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 52px);
   padding-top: 24px;
 }
 .book-index {
@@ -2143,11 +2141,6 @@ body:has(dialog[open]) {
 }
 .reader .turn a:last-child {
   text-align: right;
-}
-.original {
-  display: inline-block;
-  margin: 24px 0 12px;
-  font-size: 16px;
 }
 @media (max-width: 850px) {
   .reader {
