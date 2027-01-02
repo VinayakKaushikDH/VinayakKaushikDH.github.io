@@ -182,6 +182,9 @@ Run `/remember` to curate updates at the end of a session.
 
 ## Known Preferences
 
+- Keep each book’s list position when returning from a chapter. Let learners mark text and sort phrases directly. Show correct selections in green in both books.
+- Export both Grammatik books together. Keep drafts, progress and level filters separate. Use compact headings on ultraaktiv lesson pages so long titles leave room for practice.
+
 - Match Grammatik’s homepage link to the other ink collages. Use a starred railway ticket for chapter overrides. Keep audio on Grammatik’s speaking pages. Remember the unlock on this browser and leave the lock icon out of the toolbar. Let the learner pair questions with replies directly, including on a phone.
 
 - Show Wortpost illustration styles by name. Keep the reference numbers internal.

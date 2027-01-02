@@ -2,6 +2,10 @@
 
 This is my personal wiki. Free-form, no pruning, no size limit.
 
+## Grammatik
+
+- [Exercise survey](grammatik-exercises.md) counts interaction types across both books.
+
 ## Looped
 
 - [Creative direction](creative-direction.md) explains the human experience behind the story and artwork.

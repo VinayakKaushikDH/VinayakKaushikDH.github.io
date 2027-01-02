@@ -94,4 +94,6 @@ An in-memory personal key selects direct API requests. Otherwise Wortpost uses f
 
 ## Grammatik aktiv
 
-Use [the workbook instructions](../grammatik/README.md) to prepare private media and run the browser checks on port 8056. Keep the archive key separate from the workbook password when rotating credentials. IndexedDB stores the unlock key and any imported EPUB. Local storage holds progress separately.
+Run `node lab/grammatik-interactions.mjs` for gestures and list navigation. Run `node lab/grammatik-survey.mjs` for counts by control.
+
+Use [the workbook instructions](../grammatik/README.md) to prepare private media and run the browser checks on port 8056. Both editions use the same workbook password. Keep the two archive keys separate from it. IndexedDB stores the unlock key and any imported EPUB. Local storage holds progress separately.

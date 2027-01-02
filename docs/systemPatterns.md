@@ -34,6 +34,12 @@ Keep Anki GUIDs and template positions stable. Advance the model timestamp in `w
 
 ## Grammatik aktiv
 
+The B2–C1 extractor groups lettered parts under the numbered exercise. A key may start inside a table or image. Keep 68.4 despite its missing anchor and 82.1 despite its image-only prompt. Track 20 serves both 34 and 35.
+
+Version 2 backups wrap the original progress format in `books.a1b1` and `books.b2c1`. Validate both before writing either. Every version 1 file targets A1–B1, even when imported from ultraaktiv.
+
+Preserve the order of saved fields when adapting exercises. B2–C1 stores marking indices before the note. A1–B1 appends new controls after existing drafts. The image keys for B2–C1 tables 6.1 and 7.1 use the encrypted supplement in `grammatik/tables.bin`, merged during restore.
+
 Keep EPUB exercise IDs stable in progress files. Split answer paragraphs at each link, including links inside a line. Chapters 43 and 62 include image keys and chapter 71 combines two answers under the previous exercise.
 
 The Fahrkarte sets `stamped` only on unfinished exercises. Removing the stamp restores earlier work. Keep these flags in progress exports and leave typed answers in place.

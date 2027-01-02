@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'grammatik/ultra.mjs'
+      - 'grammatik/tables.bin'
+      - 'grammatik/ultra.sha256'
       - 'grammatik/audio.mjs'
       - 'grammatik/audio.sha256'
       - 'grammatik/book.sha256'
@@ -29,6 +32,10 @@ jobs:
         run: |
           cd site/echo
           sed -Ei "s#(\./[a-z0-9-]+\.(js|css|woff2))#\1?rev=$GITHUB_SHA#g" index.html *.js style.css
+      - name: Keep Grammatik modules together across editions
+        run: |
+          cd site/grammatik
+          sed -Ei "s#(\./[a-z0-9-]+\.(m?js|css))#\1?rev=$GITHUB_SHA#g" index.html *.js
       - name: Verify the archived chapter recordings
         env:
           GH_TOKEN: ${{ github.token }}
@@ -46,6 +53,17 @@ jobs:
         run: |
           gh release download veil-4c91 --repo "$GITHUB_REPOSITORY" --pattern book.bin --dir site/grammatik
           sha256sum --check grammatik/book.sha256
+      - name: Verify the encrypted ultraaktiv archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download veil-8f72 --repo "$GITHUB_REPOSITORY" --pattern veil-8f72.bin
+          sha256sum --check grammatik/ultra.sha256
+      - name: Prepare B2–C1 lessons, illustrations and speech
+        env:
+          ULTRA_ARCHIVE_KEY: ${{ secrets.ULTRA_ARCHIVE_KEY }}
+          BOOK_PASSWORD: ${{ secrets.GRAMMATIK_PASSWORD }}
+        run: node grammatik/ultra.mjs restore veil-8f72.bin site/grammatik/ultra
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site

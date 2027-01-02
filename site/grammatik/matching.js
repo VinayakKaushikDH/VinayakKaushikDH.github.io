@@ -1,25 +1,36 @@
 // The print edition puts all numbered prompts before all lettered choices.
 // Pair by position because a few printed prompt numbers repeat.
 export function pairExercise(root, task) {
-  const lines = [...root.querySelectorAll(".li-num-para")];
+  const spec = task.controls;
+  const lines = [...root.querySelectorAll(spec ? ".li-para" : ".li-num-para")];
   const questions = [],
     choices = new Map();
   for (const line of lines) {
     const value = line.textContent.trim().replace(/\s+/g, " ").replace(/^○\s*/, "");
-    if (/^\d/.test(value)) questions.push(value.replace(/^\d+\s*/, ""));
+    if (/^\d/.test(value)) questions.push(value.replace(/^\d+\.?\s*/, ""));
     else {
       // One answer in 50.6a shares a paragraph with the preceding option.
       for (const item of value.split(" o ")) choices.set(item[0], item.slice(1).trim());
     }
   }
+  if (spec?.questions) {
+    questions.push(...spec.questions);
+    spec.choices.forEach((value, i) => choices.set(String.fromCharCode(65 + i), value));
+    // Keep the original three-column example available for reference.
+    const original = document.createElement("details");
+    original.innerHTML = "<summary>Abbildung im Buch</summary>";
+    original.append(...root.childNodes);
+    root.append(original);
+  }
   const numbers = task.key.join(" ").matchAll(/(?:^|\s|–)\d+\.?\s*([A-H](?:,\s*[A-H]\b)*)\b/g);
-  const pairs = [...numbers].map((m) => m[1].replace(/,\s*$/, ""));
+  const pairs = spec?.pairs || [...numbers].map((m) => m[1].replace(/,\s*$/, ""));
   if (pairs.length !== questions.length || !pairs.every((p) => p.split(/,\s*/).every((l) => choices.has(l))))
     return null;
   const panel = document.createElement("section");
   panel.className = "matching";
   panel.innerHTML = `<div class="match-prompts"></div><div class="match-replies"></div>`;
-  lines[0].before(panel);
+  if (lines.length) lines[0].before(panel);
+  else root.append(panel);
   lines.forEach((el) => el.remove());
   const hint = document.createElement("p");
   hint.className = "hint";
@@ -53,9 +64,13 @@ export function pairExercise(root, task) {
         .concat(Array(Math.max(0, capacity(i) - letters.length)).fill("·"))
         .join(" ");
     });
-    options.forEach((button) =>
-      button.setAttribute("aria-pressed", String(active >= 0 && selection(active).includes(button.dataset.letter))),
-    );
+    options.forEach((button, i) => {
+      button.hidden = !!spec?.blocks && Math.floor(i / 2) !== Math.floor(active / spec.blocks);
+      button.setAttribute(
+        "aria-pressed",
+        String(active >= 0 && selection(active).includes(button.dataset.letter)),
+      );
+    });
   }
   function select(index) {
     active = index;
@@ -109,7 +124,22 @@ export function pairExercise(root, task) {
 
   // In mixed exercises keep the second part separately editable.
   const answers = [...pairs];
-  if (task.id === "c19-num5" || task.id === "c72-num3") {
+  if (spec?.middle) {
+    const group = document.createElement("div");
+    group.className = "responses";
+    questions.forEach((question, i) => {
+      const label = document.createElement("label");
+      const select = document.createElement("select");
+      select.add(new Option(question, ""));
+      for (const value of spec.middle) select.add(new Option(question + " " + value + " …", value));
+      select.setAttribute("aria-label", question);
+      label.append(String(i + 1), select);
+      group.append(label);
+      fields.push(select);
+      answers.push(spec.middle[spec.forms[i]]);
+    });
+    root.append(group);
+  } else if (task.id === "c19-num5" || task.id === "c72-num3") {
     const dativ = task.id === "c19-num5";
     const extra = dativ
       ? [...task.key.join(" ").matchAll(/\b[Ww]elch\w+/g)].map((m) => m[0])
@@ -132,7 +162,7 @@ export function pairExercise(root, task) {
     });
     answers.push(...extra);
     root.append(section);
-  } else if (/schreiben|unterstreichen/i.test(task.prompt)) {
+  } else if (spec?.write || /schreiben|unterstreichen/i.test(task.prompt)) {
     const notes = document.createElement("textarea");
     notes.rows = 5;
     notes.placeholder = task.id === "c50-num2" ? "Verben im Plusquamperfekt" : "Deine Sätze";
@@ -143,8 +173,10 @@ export function pairExercise(root, task) {
   return {
     fields,
     answers,
-    refresh() {
-      active = -1;
+    refresh(first) {
+      const wrong = fields.indexOf(first);
+      active = wrong >= 0 && wrong < questions.length ? wrong : questions.findIndex((_, i) => !full(i));
+      if (active < 0) active = 0;
       update();
     },
   };

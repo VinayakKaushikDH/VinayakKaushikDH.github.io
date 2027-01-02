@@ -63,7 +63,7 @@ try {
   const download = page.waitForEvent("download");
   await page.click("#export");
   const json = await readFile(await (await download).path());
-  assert.equal(JSON.parse(json).entries["c1-num1"].done, true);
+  assert.equal(JSON.parse(json).books.a1b1.entries["c1-num1"].done, true);
   await page.reload();
   await page.waitForSelector("#export");
   assert.equal(await page.locator("form, #lock").count(), 0);
@@ -107,10 +107,10 @@ try {
   const ticketDownload = page.waitForEvent("download");
   await page.click("#export");
   const ticketJson = JSON.parse(await readFile(await (await ticketDownload).path()));
-  assert.equal(ticketJson.entries["c1-num1"].done, true);
-  assert.equal(ticketJson.entries["c1-num2"].done, false);
-  assert.equal(ticketJson.entries["c1-num2"].values[0], "er");
-  assert.equal(ticketJson.entries["c50-num1"].done, true);
+  assert.equal(ticketJson.books.a1b1.entries["c1-num1"].done, true);
+  assert.equal(ticketJson.books.a1b1.entries["c1-num2"].done, false);
+  assert.equal(ticketJson.books.a1b1.entries["c1-num2"].values[0], "er");
+  assert.equal(ticketJson.books.a1b1.entries["c50-num1"].done, true);
   await page.click("#ticket");
   await page.click('[data-chapter="50"]');
   await page.click(".ticket .close");
@@ -197,7 +197,7 @@ try {
   });
   console.log(summary);
   assert.equal(summary.total, 506);
-  assert.equal(summary.checked, 402);
+  assert.equal(summary.checked, 409);
   assert.equal(summary.matches, 30);
   assert.deepEqual(summary.missing, []);
   assert.deepEqual(summary.overflow, []);

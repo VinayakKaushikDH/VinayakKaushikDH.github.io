@@ -1,3 +1,4 @@
+import { fragment } from "./ultra.js";
 import { unzipSync } from "../wortpost/export-libs.mjs";
 
 // The appendix identifies each recording range in a raster heading.
@@ -219,9 +220,10 @@ export function content(book, nodes) {
     }
     const tag = node.localName;
     if (tag === "img") {
-      const n = number(node);
+      const n = book.illustrate ? null : number(node);
       const img = new Image();
-      img.src = book.picture(n);
+      if (book.illustrate) book.illustrate(img, node.getAttribute("src"));
+      else img.src = book.picture(n);
       img.alt = n === 28 ? "A2" : n === 14 ? "Ausnahme" : "Abbildung aus dem Buch";
       if (n === 28 || n === 14) {
         img.className = "mark";
@@ -234,6 +236,21 @@ export function content(book, nodes) {
       zoom.append(img);
       parent.append(zoom);
       return;
+    }
+    if (tag === "a" && book.illustrate) {
+      const match = node.getAttribute("href")?.match(/_Chapter(\d+)\.html/);
+      if (
+        match &&
+        +match[1] >= 1 &&
+        +match[1] <= book.chapters.length &&
+        !node.closest(".end-num") &&
+        !node.querySelector("img")
+      ) {
+        const link = document.createElement("a");
+        link.href = "#" + Number(match[1]);
+        parent.append(link);
+        parent = link;
+      }
     }
     if (tag === "table") {
       const wrap = document.createElement("div");
@@ -269,6 +286,7 @@ export function content(book, nodes) {
     }
     node.childNodes.forEach((child) => add(parent, child));
   }
+  if (typeof nodes === "string") nodes = fragment(nodes);
   nodes.forEach((node) => add(root, node));
   return root;
 }

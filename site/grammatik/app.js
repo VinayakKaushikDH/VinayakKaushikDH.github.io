@@ -1,3 +1,6 @@
+import { readUltra } from "./ultra.js";
+import { ultraReminders } from "./ultra-reminders.js";
+import { backup, importBackup, readProgress, writeProgress, empty } from "./progress.js";
 import { prepare, check } from "./practice.js";
 import { reminders } from "./reminders.js";
 import { unlock, unseal, seal, rememberKey, bookshelf } from "./vault.mjs";
@@ -5,8 +8,59 @@ import { readBook, content } from "./book.js";
 
 const $ = (s) => document.querySelector(s);
 const main = $("main");
-const store = "grammatik-aktiv-2020";
-const levelStore = "grammatik-aktiv-level";
+const editions = {
+  a1b1: {
+    name: "aktiv",
+    range: "A1 – B1",
+    levels: ["A1", "A2", "B1"],
+    art: "reise.webp",
+    filter: "grammatik-aktiv-level",
+    hints: reminders,
+  },
+  b2c1: {
+    name: "ultraaktiv",
+    range: "B2 – C1",
+    levels: ["B2", "C1"],
+    art: "ruinen.webp",
+    filter: "grammatik-ultraaktiv-level",
+    hints: ultraReminders,
+  },
+};
+const books = {};
+// Hash routes replace the entire list before the browser can restore it.
+history.scrollRestoration = "manual";
+const positions = {};
+function rememberList() {
+  if (!$("#list")) return;
+  const row =
+    $("#list .chapter:focus") ||
+    [...document.querySelectorAll("#list .chapter")].find((link) => link.getBoundingClientRect().bottom > 0);
+  positions[active] = {
+    y: scrollY,
+    hash: row?.hash,
+    top: row?.getBoundingClientRect().top,
+    query,
+    statusFilter,
+  };
+}
+function restoreList() {
+  const pos = positions[active];
+  const row =
+    pos?.hash && [...document.querySelectorAll("#list .chapter")].find((link) => link.hash === pos.hash);
+  scrollTo(0, row ? scrollY + row.getBoundingClientRect().top - pos.top : pos?.y || 0);
+}
+const requested = () => (new URLSearchParams(location.search).has("ultra") ? "b2c1" : "a1b1");
+let active = requested(),
+  edition = editions[active];
+const ultra = () => active === "b2c1";
+function cover() {
+  document.documentElement.classList.toggle("ultra", ultra());
+  $("header span").textContent = "Deutsch / " + edition.range;
+  $(".cover em").textContent = edition.name;
+  $(".panorama").src = edition.art;
+  document.title = "Grammatik " + edition.name + " · " + edition.range;
+}
+cover();
 const fmt = (n) => String(n).padStart(2, "0");
 const esc = (s) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -24,7 +78,7 @@ const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${i
 let book,
   bookKey,
   soundURL,
-  state = { version: 1, entries: {}, last: "" },
+  state = empty(),
   statusFilter = "",
   levelFilter = "",
   query = "";
@@ -42,7 +96,7 @@ function say(message) {
 }
 function save() {
   try {
-    localStorage.setItem(store, JSON.stringify(state));
+    writeProgress(active, state);
   } catch {
     say("Speichern fehlgeschlagen. Bitte den Fortschritt exportieren.");
   }
@@ -53,92 +107,57 @@ form.onsubmit = (e) => {
   e.preventDefault();
   openWorkbook(bookKey);
 };
+async function load(id) {
+  if (books[id]) return books[id];
+  if (id === "b2c1") return (books[id] = await readUltra(bookKey));
+  const file = $("#epub")?.files[0];
+  let bytes;
+  if (file) {
+    if (file.size > 50e6) throw Error("Datei zu groß.");
+    bytes = await file.arrayBuffer();
+  } else {
+    let blob = await bookshelf().catch(() => null);
+    if (!blob) {
+      const response = await fetch("book.bin");
+      if (response.ok) blob = await response.blob();
+    }
+    if (!blob) throw Error("Wähle einmal dein Grammatik aktiv A1–B1 EPUB. Es bleibt auf diesem Gerät.");
+    bytes = await unseal(bookKey, blob);
+  }
+  const parsed = readBook(bytes);
+  if (file)
+    await bookshelf(await seal(bookKey, bytes)).catch(() => say("EPUB konnte nicht gespeichert werden."));
+  return (books[id] = parsed);
+}
+
 async function openWorkbook(storedKey) {
   const status = $(".cover p");
   const button = $("form button");
   button.disabled = true;
   status.textContent = "Buch wird geöffnet …";
   try {
-    const key = storedKey || (await unlock($("input").value));
-    const file = $("#epub").files[0];
-    let bytes;
-    if (file) {
-      if (file.size > 50e6) throw Error("Datei zu groß.");
-      bytes = await file.arrayBuffer();
-    } else {
-      let blob = await bookshelf().catch(() => null);
-      if (!blob) {
-        const response = await fetch("book.bin");
-        if (response.ok) blob = await response.blob();
-      }
-      if (!blob) {
-        $("#picker").hidden = false;
-        status.textContent = "Wähle einmal dein Grammatik aktiv A1–B1 EPUB. Es bleibt auf diesem Gerät.";
-        return;
-      }
-      try {
-        bytes = await unseal(key, blob);
-      } catch {
-        $("#picker").hidden = false;
-        throw Error("Diese Ausgabe lässt sich nicht mehr öffnen. Wähle das EPUB erneut aus.");
-      }
-    }
-    try {
-      book = readBook(bytes);
-      bookKey = key;
-    } catch (error) {
-      console.error(error);
-      $("#picker").hidden = false;
-      throw Error("Dieses Buch konnte nicht gelesen werden. Bitte die EPUB-Ausgabe von 2020 auswählen.");
-    }
+    bookKey = storedKey || (await unlock($("input").value));
+    await load(active);
     let saved = true;
-    if (!storedKey)
-      await rememberKey(key).catch(() => {
-        saved = false;
-      });
-    if (file)
-      await bookshelf(await seal(key, bytes)).catch(() => {
-        saved = false;
-      });
-    try {
-      const data = localStorage.getItem(store);
-      if (data) state = validate(JSON.parse(data));
-      const savedLevel = localStorage.getItem(levelStore);
-      if (["", "A1", "A2", "B1"].includes(savedLevel)) levelFilter = savedLevel;
-    } catch {
-      saved = false;
-    }
-    $("header").innerHTML =
-      `<a href="#inhalt" class="brand">${icon("book")}<span>Grammatik <em>aktiv</em></span></a>
-      <nav>${[
-        ["import", "Fortschritt importieren"],
-        ["export", "Fortschritt exportieren"],
-        ["ticket", "Cheat-Modus · Kapitel markieren"],
-      ]
-        .map(
-          ([name, label]) =>
-            `<button id="${name}" title="${label}" aria-label="${label}">${icon(name)}</button>`,
-        )
-        .join("")}</nav>`;
-    $("#ticket").onclick = ticket;
-    $("#ticket").setAttribute("aria-haspopup", "dialog");
-    $("#export").onclick = download;
-    $("#import").onclick = () => $("#backup").click();
-    $("#backup").onchange = restore;
-    window.onhashchange = render;
-    render();
-    if (!saved) say("Lokaler Speicher nicht verfügbar. Fortschritt bitte exportieren.");
+    if (!storedKey) await rememberKey(bookKey).catch(() => (saved = false));
+    window.onhashchange = () => {
+      if (requested() === active) render();
+    };
+    window.onpopstate = () => {
+      if (requested() !== active) switchBook(requested(), false);
+    };
+    display(active);
+    if (!saved) say("Zugang konnte nicht gespeichert werden.");
   } catch (error) {
+    if (!ultra() && bookKey) $("#picker").hidden = false;
     status.textContent = error.message;
   } finally {
     button.disabled = false;
   }
 }
-
 async function start() {
   const key = await rememberKey().catch(() => null);
   if (key) {
-    bookKey = key;
     $("input[type=password]").disabled = true;
     $("input[type=password]").hidden = true;
     await openWorkbook(key);
@@ -147,7 +166,77 @@ async function start() {
 }
 start();
 
+let switching = false;
+async function switchBook(id, push = true) {
+  if (switching) return;
+  switching = true;
+  const arrow = $("#switch");
+  arrow.setAttribute("aria-busy", "true");
+  try {
+    const art = new Image();
+    art.src = editions[id].art;
+    await Promise.all([load(id), art.decode().catch(() => {})]);
+    const change = () => {
+      if (push) history.pushState(null, "", id === "b2c1" ? "?ultra#inhalt" : location.pathname + "#inhalt");
+      display(id);
+      $("#switch").focus({ preventScroll: true });
+    };
+    if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      await document.startViewTransition(change).finished;
+    } else change();
+  } catch {
+    say("Buchwechsel fehlgeschlagen. Bitte erneut versuchen.");
+  } finally {
+    arrow.removeAttribute("aria-busy");
+    switching = false;
+    if (requested() !== active && books[requested()]) switchBook(requested(), false);
+  }
+}
+
+function display(id) {
+  rememberList();
+  active = id;
+  book = books[id];
+  edition = editions[id];
+  document.documentElement.classList.toggle("ultra", ultra());
+  query = positions[id]?.query || "";
+  statusFilter = positions[id]?.statusFilter || "";
+  levelFilter = "";
+  state = empty();
+  let saved = true;
+  try {
+    state = readProgress(id, book);
+    const level = localStorage.getItem(edition.filter);
+    if (edition.levels.includes(level)) levelFilter = level;
+  } catch {
+    saved = false;
+  }
+  const other = ultra() ? "a1b1" : "b2c1";
+  $("header").innerHTML =
+    `<a href="#inhalt" class="brand">${icon("book")}<span>Grammatik <em>${edition.name}</em></span></a>
+    <nav>${[
+      ["import", "Fortschritt importieren"],
+      ["export", "Fortschritt beider Bücher exportieren"],
+      ["ticket", "Cheat-Modus · Kapitel markieren"],
+      ["switch", "Zu Grammatik " + editions[other].name + " · " + editions[other].range],
+    ]
+      .map(
+        ([name, label]) =>
+          `<button id="${name}" title="${label}" aria-label="${label}">${icon(name === "switch" ? "arrow" : name)}</button>`,
+      )
+      .join("")}</nav>`;
+  $("#switch").onclick = () => switchBook(other);
+  $("#ticket").onclick = ticket;
+  $("#ticket").setAttribute("aria-haspopup", "dialog");
+  $("#export").onclick = download;
+  $("#import").onclick = () => $("#backup").click();
+  $("#backup").onchange = restore;
+  render("display");
+  if (!saved) say("Lokaler Speicher nicht verfügbar. Fortschritt bitte exportieren.");
+}
+
 function render(event) {
+  if (event !== "display") rememberList();
   $("#toast").textContent = "";
   $("audio")?.pause();
   if (soundURL) {
@@ -166,9 +255,12 @@ function render(event) {
     lesson(ch, section);
   } else if (chapter === "partner" && book.partners[Number(section) - 1])
     partner(book.partners[Number(section) - 1]);
+  else if (chapter === "anhang" && book.extras?.[Number(section) - 1])
+    partner(book.extras[Number(section) - 1]);
   else overview();
-  scrollTo(0, 0);
-  document.title = (ch ? ch.title + " · " : "") + "Grammatik aktiv";
+  if ($("#list")) restoreList();
+  else scrollTo(0, 0);
+  document.title = (ch ? ch.title + " · " : "") + "Grammatik " + edition.name;
 }
 
 function overview() {
@@ -177,15 +269,15 @@ function overview() {
   const resume = current && !complete(current);
   if (!resume) current = chapters.find((c) => !complete(c)) || chapters[0];
   main.innerHTML = `
-    <section class="hero"><div><small>Deutsch &nbsp; / &nbsp; A1 – B1</small>
-      <h1>Grammatik <em>aktiv</em></h1>
+    <section class="hero"><div><small>Deutsch &nbsp; / &nbsp; ${edition.range}</small>
+      <h1>Grammatik <em>${edition.name}</em></h1>
       <a class="action" href="#${resume ? state.last : current.n}">${resume ? "Weiterlernen" : "Kapitel " + fmt(current.n) + " öffnen"} ${icon("arrow")}</a>
-    </div><img class="panorama" src="reise.webp" alt=""></section>
+    </div><img class="panorama" src="${edition.art}" alt=""></section>
     <section class="journey"><div class="row"><small>Meine Reise</small><span id="journeyStats"></span></div>
     <div class="rail" id="journeyRail"></div></section>
     <div class="tools"><h2>Inhalt</h2><label>${icon("search")}<input type="search" placeholder="Kapitel suchen" aria-label="Kapitel suchen" value="${esc(query)}"></label>
     <label class="filter"><span>Status</span><select aria-label="Status filtern"><option value="">Alle</option><option>In Arbeit</option><option>Erledigt</option><option>Offen</option></select></label>
-    <label class="filter"><span>Niveau</span><select aria-label="Niveau filtern"><option value="">Alle</option><option>A1</option><option>A2</option><option>B1</option></select></label></div>
+    <label class="filter"><span>Niveau</span><select aria-label="Niveau filtern"><option value="">Alle</option>${edition.levels.map((l) => `<option>${l}</option>`).join("")}</select></label></div>
     <div id="list"></div>
     <footer>Grammatik aktiv · Friederike Jin &amp; Ute Voß · Cornelsen<br>Dein Fortschritt bleibt in diesem Browser.</footer>`;
   const selects = [...document.querySelectorAll(".tools select")];
@@ -197,10 +289,11 @@ function overview() {
     query = $(".tools input").value;
     statusFilter = statusSelect.value;
     levelFilter = levelSelect.value;
-    const levelChapters = chapters.filter((c) => !levelFilter || c.level === levelFilter);
+    const levelChapters = chapters.filter((c) => !levelFilter || c.level.includes(levelFilter));
     const levelDone = levelChapters.filter(complete).length;
     const levelProgress = levelChapters.reduce((sum, c) => sum + count(c), 0);
-    $("#journeyStats").innerHTML = `<b>${levelDone}</b> / ${levelChapters.length} Kapitel &ensp; · &ensp; <b>${levelProgress}</b> / ${levelChapters.reduce((sum, c) => sum + c.tasks.length, 0)} Übungen`;
+    $("#journeyStats").innerHTML =
+      `<b>${levelDone}</b> / ${levelChapters.length} Kapitel &ensp; · &ensp; <b>${levelProgress}</b> / ${levelChapters.reduce((sum, c) => sum + c.tasks.length, 0)} Übungen`;
     $("#journeyRail").innerHTML = levelChapters
       .map(
         (c) =>
@@ -213,7 +306,7 @@ function overview() {
         (c) =>
           c.group === index &&
           [fmt(c.n), c.title, c.example, name].join(" ").toLowerCase().includes(query.trim().toLowerCase()) &&
-          (!levelFilter || levelFilter === c.level) &&
+          (!levelFilter || c.level.includes(levelFilter)) &&
           (!statusFilter ||
             (statusFilter === "Erledigt" && complete(c)) ||
             (statusFilter === "Offen" && !complete(c)) ||
@@ -221,19 +314,32 @@ function overview() {
       );
       const extra = book.partners.find((p) => chapters[p.after - 1].group === index);
       const showExtra =
-        extra && !statusFilter && !levelFilter && (!query || extra.title.toLowerCase().includes(query.toLowerCase()));
+        extra &&
+        !statusFilter &&
+        !levelFilter &&
+        (!query || extra.title.toLowerCase().includes(query.toLowerCase()));
       if (!matches.length && !showExtra) return;
       html += `<section class="group"><div><small>Teil ${fmt(index + 1)}</small><h3>${esc(name)}</h3></div><div>
         ${matches.map((c) => `<a class="chapter" href="#${c.n}"><span>${fmt(c.n)}</span><div>${esc(c.title)}<em>${esc(c.example)}</em></div><small>${c.level}</small><span>${complete(c) ? icon("check") : count(c) + " / " + c.tasks.length}</span>${icon("arrow")}</a>`).join("")}
         ${showExtra ? `<a class="chapter extra" href="#partner/${extra.n}">${icon("book")}<div>Partnerseite · ${esc(extra.title)}</div><span></span><span>${solved("p" + extra.n) ? icon("check") : ""}</span>${icon("arrow")}</a>` : ""}
       </div></section>`;
     });
+    if (book.extras && !statusFilter && !levelFilter) {
+      const links = book.extras
+        .map((item, i) =>
+          item.title.toLowerCase().includes(query.toLowerCase())
+            ? `<a class="chapter extra" href="#anhang/${i + 1}">${icon("book")}<div>${esc(item.title)}</div><span></span><span></span>${icon("arrow")}</a>`
+            : "",
+        )
+        .join("");
+      if (links) html += `<section class="group"><div><h3>Anhang</h3></div><div>${links}</div></section>`;
+    }
     $("#list").innerHTML = html || "<p>Keine passenden Kapitel gefunden.</p>";
   }
   statusSelect.onchange = list;
   levelSelect.onchange = () => {
     try {
-      localStorage.setItem(levelStore, levelSelect.value);
+      localStorage.setItem(edition.filter, levelSelect.value);
     } catch {
       say("Niveau konnte nicht gespeichert werden.");
     }
@@ -255,7 +361,7 @@ function lesson(ch, section) {
   if (index !== -1) exercise(ch, index, article);
   else if (section === "audio" && ch.tracks.length) speaking(ch, article);
   else {
-    article.innerHTML = `<div class="reminder"><small>Merke</small><p>${reminders[ch.n - 1]}</p></div>`;
+    article.innerHTML = `<div class="reminder"><small>Merke</small><p>${edition.hints[ch.n - 1]}</p></div>`;
     article.append(content(book, ch.theory));
     article.insertAdjacentHTML(
       "beforeend",
@@ -265,57 +371,31 @@ function lesson(ch, section) {
 }
 
 function download() {
+  let data;
+  try {
+    data = backup(active, state);
+  } catch {
+    say("Beide Lernstände konnten nicht gelesen werden.");
+    return;
+  }
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: "application/json" }));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
   a.download = "Grammatik-" + new Date().toISOString().slice(0, 10) + ".json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-}
-function validate(data) {
-  const ids = new Set(
-    book.chapters
-      .flatMap((c) => c.tasks.map((t) => t.id))
-      .concat(
-        book.partners.map((p) => "p" + p.n),
-        book.chapters.map((c) => "s" + c.n),
-      ),
-  );
-  if (
-    data?.version !== 1 ||
-    typeof data.entries !== "object" ||
-    Array.isArray(data.entries) ||
-    typeof data.last !== "string" ||
-    !/^(?:[1-9]\d?(?:\/(?:\d[a-z]?|audio))?)?$/.test(data.last)
-  )
-    throw Error();
-  for (const [id, e] of Object.entries(data.entries)) {
-    if (
-      !ids.has(id) ||
-      typeof e.done !== "boolean" ||
-      !Array.isArray(e.values) ||
-      e.values.some((v) => typeof v !== "string")
-    )
-      throw Error();
-  }
-  return data;
 }
 async function restore(e) {
   const file = e.target.files[0];
   if (!file) return;
   e.target.value = "";
   try {
-    if (file.size > 5e6) throw Error();
-    const next = validate(JSON.parse(await file.text()));
-    if (
-      confirm(
-        "Aktuellen Fortschritt ersetzen? Die Datei enthält " +
-          Object.keys(next.entries).length +
-          " Einträge.",
-      )
-    ) {
-      state = next;
-      save();
-      render("restore");
+    if (file.size > 12e6) throw Error();
+    const updated = await importBackup(JSON.parse(await file.text()), load);
+    if (updated) {
+      if (updated[active]) {
+        state = updated[active];
+        render("restore");
+      }
       say("Fortschritt importiert.");
     }
   } catch {
@@ -326,17 +406,24 @@ async function restore(e) {
 function exercise(ch, index, article) {
   const task = { ...ch.tasks[index] };
   const { id, label, prompt, keyImage } = task;
-  article.innerHTML = `<small>Übung ${label}</small><h3>${esc(prompt)}</h3>`;
+  article.innerHTML = `<small>Übung ${label}${task.level ? " · " + task.level : ""}</small><h3>${esc(prompt)}</h3>`;
   article.insertAdjacentHTML(
     "beforeend",
-    `<details class="tip"><summary>Hinweis</summary>${reminders[ch.n - 1]}</details>`,
+    `<details class="tip"><summary>Hinweis</summary>${edition.hints[ch.n - 1]}</details>`,
   );
   const previous = ch.tasks[index - 1];
   if (previous && (/b$/.test(label) || /in \d+[ab]/.test(prompt) || id === "c61-num6b")) {
     const details = document.createElement("details");
     details.innerHTML = `<summary>Aufgabe ${previous.label} nachlesen</summary>`;
     details.append(content(book, previous.body));
-    const typed = entry(previous.id).values?.filter(Boolean).join(" · ");
+    const values = entry(previous.id).values || [];
+    // A1 marking exercises append a private word index after the original fields.
+    const written =
+      /markieren|unterstreichen/i.test(previous.prompt) &&
+      /^\d+(:[123])?(,\d+(:[123])?)*$/.test(values.at(-1))
+        ? values.slice(0, -1)
+        : values;
+    const typed = written.filter(Boolean).join(" · ");
     if (typed) details.append(typed);
     article.append(details);
   }
@@ -373,11 +460,21 @@ function exercise(ch, index, article) {
     }
     task.key = ["auf – unter – neben – über – zwischen – am/an dem – vor – hinter"];
   }
+  if (ultra()) {
+    if (id === "ch43-en6") task.solution = "";
+    task.printed = content(book, task.solution);
+    task.key = [...task.printed.children]
+      .map((el) => el.textContent.replace(/\s+/g, " ").trim())
+      .filter(Boolean);
+    if (task.key.length) task.key[0] = task.key[0].replace(/^\d+[a-z]?(?:\/b)?\s+/, "");
+  }
   const { key } = task;
-  const { fields, answers, refresh } = prepare(body, task);
-  if (!key.length && !keyImage) {
-    const cue =
-      id === "c76-num5b"
+  const { fields, answers, refresh, assess } = prepare(body, task);
+  const canCheck = answers.length || assess;
+  if (!key.length && !keyImage && !task.solution) {
+    const cue = ultra()
+      ? "Diese Aufgabe hat keine Buchlösung. Vergleiche deine Auswahl mit der Theorie."
+      : id === "c76-num5b"
         ? "Formuliere deine Meinung und begründe sie. Die Aufgabe hat keine feste Lösung."
         : "Lies die Sätze zweimal laut. Kontrolliere beim zweiten Mal die Betonung.";
     article.insertAdjacentHTML("beforeend", '<p class="hint">' + cue + "</p>");
@@ -398,14 +495,14 @@ function exercise(ch, index, article) {
     );
   }
   article.append(body);
-  const hasKey = !!(key.length || keyImage);
+  const hasKey = !!(key.length || keyImage || task.solution);
   article.insertAdjacentHTML(
     "beforeend",
     `
     <div class="feedback" aria-live="polite"></div>
     <div class="controls">
-    ${answers.length ? '<button id="check">Prüfen</button>' : ""}
-    ${hasKey ? `<button id="reveal" class="${answers.length ? "plain" : ""}">${answers.length ? "Lösung zeigen" : "Mit Lösung vergleichen"}</button>` : ""}
+    ${canCheck ? '<button id="check">Prüfen</button>' : ""}
+    ${hasKey ? `<button id="reveal" class="${canCheck ? "plain" : ""}">${canCheck ? "Lösung zeigen" : "Mit Lösung vergleichen"}</button>` : ""}
     <button class="plain" id="again">Neu üben</button></div>
     <section class="solution" hidden><small>Lösung · Übung ${label}</small></section>
     <div class="review" hidden><button id="mark">Als erledigt markieren</button></div>
@@ -418,18 +515,20 @@ function exercise(ch, index, article) {
     picture.innerHTML = `<img alt="Lösung, Übung ${label}" src="${book.picture(keyImage)}">`;
     solution.append(picture);
   }
-  for (const [i, line] of key.entries()) {
-    const p = document.createElement("p");
-    const pieces = task.markup?.[i];
-    if (pieces?.some((part) => part.underline)) {
-      for (const part of pieces) {
-        const span = document.createElement(part.underline ? "u" : "span");
-        span.textContent = part.value;
-        p.append(span);
-      }
-    } else p.textContent = line;
-    solution.append(p);
-  }
+  if (task.printed) solution.append(task.printed);
+  else
+    for (const [i, line] of key.entries()) {
+      const p = document.createElement("p");
+      const pieces = task.markup?.[i];
+      if (pieces?.some((part) => part.underline)) {
+        for (const part of pieces) {
+          const span = document.createElement(part.underline ? "u" : "span");
+          span.textContent = part.value;
+          p.append(span);
+        }
+      } else p.textContent = line;
+      solution.append(p);
+    }
   const status = $(".feedback");
   const saved = entry(id);
   const next = ch.tasks[index + 1];
@@ -437,11 +536,11 @@ function exercise(ch, index, article) {
     ? ch.n + "/" + next.label
     : ch.tracks.length
       ? ch.n + "/audio"
-      : ch.n === 80
+      : ch.n === book.chapters.length
         ? "inhalt"
         : ch.n + 1;
   $(".turn").innerHTML =
-    `<a href="#${ch.n}">Theorie</a><a href="#${href}">${next ? "Nächste Übung" : ch.tracks.length ? "Sprechtraining" : ch.n === 80 ? "Zum Inhalt" : "Nächstes Kapitel"} ${icon("arrow")}</a>`;
+    `<a href="#${ch.n}">Theorie</a><a href="#${href}">${next ? "Nächste Übung" : ch.tracks.length ? "Sprechtraining" : ch.n === book.chapters.length ? "Zum Inhalt" : "Nächstes Kapitel"} ${icon("arrow")}</a>`;
   function reflect(done) {
     $("aside .active").classList.toggle("done", done);
     $(".review").hidden = done || (hasKey && solution.hidden);
@@ -470,16 +569,21 @@ function exercise(ch, index, article) {
   });
   if ($("#check"))
     $("#check").onclick = () => {
-      const score = check(fields, answers);
-      const first = fields.find((f) => f.getAttribute("aria-invalid") === "true");
+      const { score, total, first } = assess
+        ? assess()
+        : {
+            score: check(fields, answers),
+            total: fields.length,
+            first: fields.find((f) => f.getAttribute("aria-invalid") === "true"),
+          };
       status.textContent =
         score +
         " von " +
-        fields.length +
-        " passen zur Buchlösung." +
-        (first ? " Prüfe Lücke " + (fields.indexOf(first) + 1) + "." : "");
+        total +
+        " richtig." +
+        (first && !assess ? " Prüfe Lücke " + (fields.indexOf(first) + 1) + "." : "");
       record(!first);
-      refresh?.(first);
+      if (!assess) refresh?.(first);
       if (first) {
         if (first.type !== "hidden") first.focus();
         say(status.textContent);
@@ -513,6 +617,7 @@ function exercise(ch, index, article) {
   reflect(!!saved.done);
   if (saved.done && answers.length && !saved.reviewed) check(fields, answers);
   refresh?.();
+  if (saved.done && !saved.reviewed) assess?.();
 }
 
 function selfReview(article, id) {
@@ -536,11 +641,17 @@ function selfReview(article, id) {
 }
 
 function partner(p) {
-  main.innerHTML = `<div class="crumb"><a href="#inhalt">← Inhalt</a><small>Partnerseite ${p.n}</small></div>
+  main.innerHTML = `<div class="crumb"><a href="#inhalt">← Inhalt</a><small>${p.n ? "Partnerseite " + p.n : "Anhang"}</small></div>
     <article class="partner"><h2>${esc(p.title)}</h2></article>`;
   const article = $("article");
   article.append(content(book, p.pages));
-  selfReview(article, "p" + p.n);
+  if (p.solution) {
+    const details = document.createElement("details");
+    details.innerHTML = "<summary>Lösung</summary>";
+    details.append(content(book, p.solution));
+    article.append(details);
+  }
+  if (p.n) selfReview(article, "p" + p.n);
 }
 
 document.addEventListener("click", (e) => {
@@ -576,7 +687,7 @@ function player(root, tracks) {
       status.textContent = "Audio wird geladen …";
       panel.querySelectorAll("button").forEach((el) => el.classList.toggle("chosen", el === button));
       try {
-        const response = await fetch("audio/" + n + ".bin");
+        const response = await fetch((ultra() ? "ultra/audio/" : "audio/") + n + ".bin");
         if (!response.ok) throw Error();
         const data = await unseal(bookKey, await response.blob());
         if (!panel.isConnected || selection !== n) return;
@@ -618,11 +729,29 @@ function speaking(ch, article) {
     details.append(...answer.childNodes);
     answer.append(details);
   }
+  if (ultra()) {
+    // The second example in a block starts its answers. Some of the vocabulary
+    // drills use another structure. Leave those complete for reading along.
+    const blocks = [];
+    for (const line of [...transcript.children]) {
+      if (!blocks.length || line.matches(".noindent3b")) blocks.push([]);
+      blocks.at(-1).push(line);
+    }
+    for (const lines of blocks) {
+      const parts = lines.filter((line) => line.querySelector(".bi"));
+      if (parts.length !== 3 || !parts[0].textContent.includes("Beispiel")) continue;
+      const start = lines.indexOf(parts[2]);
+      const details = document.createElement("details");
+      details.innerHTML = "<summary>Antworten</summary>";
+      parts[2].before(details);
+      details.append(...lines.slice(start));
+    }
+  }
   article.append(transcript);
   selfReview(article, "s" + ch.n);
   article.insertAdjacentHTML(
     "beforeend",
-    `<div class="turn"><a href="#inhalt">Inhalt</a>${ch.n < 80 ? `<a href="#${ch.n + 1}">Nächstes Kapitel ${icon("arrow")}</a>` : ""}</div>`,
+    `<div class="turn"><a href="#inhalt">Inhalt</a>${ch.n < book.chapters.length ? `<a href="#${ch.n + 1}">Nächstes Kapitel ${icon("arrow")}</a>` : ""}</div>`,
   );
 }
 
@@ -649,7 +778,7 @@ function ticket() {
   dialog.setAttribute("aria-labelledby", "ticket-title");
   dialog.innerHTML = `
     <div class="ticket-head">
-      <small>Cheat-Modus &nbsp; · &nbsp; A1 — B1</small>
+      <small>Cheat-Modus &nbsp; · &nbsp; ${edition.range}</small>
       <button class="close" aria-label="Schließen" autofocus>×</button>
       <div class="row"><h2 id="ticket-title">Fahrkarte</h2><output aria-live="polite"></output></div>
       <p>Tippe auf ein Kapitel, um es abzuhaken oder wieder zu öffnen. Deine Antworten bleiben erhalten.</p>
@@ -661,7 +790,8 @@ function ticket() {
   const current = Number(route().split("/")[0]);
   const changed = new Set();
   function totals() {
-    dialog.querySelector("output").textContent = book.chapters.filter(complete).length + " / 80 Kapitel";
+    dialog.querySelector("output").textContent =
+      book.chapters.filter(complete).length + " / " + book.chapters.length + " Kapitel";
   }
   function show(button, ch) {
     const done = complete(ch);
@@ -697,8 +827,11 @@ function ticket() {
   dialog.onclose = () => {
     dialog.remove();
     if (!changed.size) return;
-    if ($("#list")) overview();
-    else if (changed.has(current) && !route().endsWith("/audio")) {
+    if ($("#list")) {
+      rememberList();
+      overview();
+      restoreList();
+    } else if (changed.has(current) && !route().endsWith("/audio")) {
       lesson(book.chapters[current - 1], route().split("/")[1]);
     }
   };

@@ -2,6 +2,9 @@
 
 ## Completed
 
+- [x] [Surveyed both Grammatik books](notes/grammatik-exercises.md), added direct practice controls and restored the list position on return.
+
+- [x] Added Grammatik ultraaktiv with 88 chapters, 499 numbered exercises, nine partner spreads and 36 recordings. Verified both editions and legacy backup recovery in Chromium.
 - [x] Built Grammatik with 80 chapters, 506 numbered exercises, 11 partner spreads and 84 chapter recordings. Tested local progress transfers and mobile chapter navigation.
 
 - [x] Published the homepage and Looper on GitHub Pages
