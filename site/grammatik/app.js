@@ -297,7 +297,7 @@ function render(event) {
   }
   if (reading()) {
     if (!history.state?.workbook) history.replaceState({ workbook: workbookReturn }, "");
-    renderGuide(main, book, route(), { icon, esc, fmt, say, art: edition.art });
+    renderGuide(main, book, route(), { icon, esc, fmt, say, bindRailTips, art: edition.art });
     if ($("#list")) restoreList();
     else scrollTo(0, 0);
     return;
@@ -320,6 +320,18 @@ function render(event) {
   if ($("#list")) restoreList();
   else scrollTo(0, 0);
   document.title = (ch ? ch.title + " · " : "") + "Grammatik " + edition.name;
+}
+
+function bindRailTips(rail) {
+  for (const dot of rail.children) {
+    dot.onpointerenter = dot.onfocus = () => {
+      const tip = dot.querySelector("span");
+      const rect = dot.getBoundingClientRect();
+      const center = rect.left + rect.width / 2;
+      const edge = tip.offsetWidth / 2 + 8;
+      tip.style.left = Math.max(edge, Math.min(innerWidth - edge, center)) - rect.left + "px";
+    };
+  }
 }
 
 function overview() {
@@ -367,15 +379,7 @@ function overview() {
           <i></i><span aria-hidden="true">${fmt(c.n)} · ${title} <strong>${done}/${total}</strong></span></a>`;
       })
       .join("");
-    for (const dot of rail.children) {
-      dot.onpointerenter = dot.onfocus = () => {
-        const tip = dot.querySelector("span");
-        const rect = dot.getBoundingClientRect();
-        const center = rect.left + rect.width / 2;
-        const edge = tip.offsetWidth / 2 + 8;
-        tip.style.left = Math.max(edge, Math.min(innerWidth - edge, center)) - rect.left + "px";
-      };
-    }
+    bindRailTips(rail);
     let html = "";
     groups.forEach((name, index) => {
       if (appendixOnly) return;

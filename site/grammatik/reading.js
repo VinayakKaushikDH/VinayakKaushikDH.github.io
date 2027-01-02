@@ -41,7 +41,7 @@ export async function loadGuide() {
   };
 }
 
-export function renderGuide(main, guide, route, { icon, esc, fmt, say, art }) {
+export function renderGuide(main, guide, route, { icon, esc, fmt, say, bindRailTips, art }) {
   const { groups, pages } = guide;
   const current = pages.find((p) => p.slug === route);
   const $ = (selector) => main.querySelector(selector);
@@ -112,7 +112,7 @@ export function renderGuide(main, guide, route, { icon, esc, fmt, say, art }) {
         <a class="action" href="#${last?.slug || "introduction"}">${last ? "Weiterlesen" : "Einführung lesen"} ${icon("arrow")}</a>
       </div><img class="panorama" src="${art}" alt="Zwischen Alpenbahn und Schloss wehren sich die Menschen gegen fliegende Augen und Tentakelwesen."></section>
       <section class="journey"><div class="row"><small>Mein Lesestand</small><span id="journeyStats" aria-live="polite"></span></div>
-        <div class="unit-rail"></div></section>
+        <div class="rail unit-rail"></div></section>
       <div class="tools"><h2>Inhalt</h2>${search(guide.query)}
         <label class="filter"><span>Status</span><select aria-label="Status filtern"><option value="">Alle</option><option>Ungelesen</option><option>Gelesen</option></select></label>
       </div><div id="list"></div>${credit}`;
@@ -128,14 +128,19 @@ export function renderGuide(main, guide, route, { icon, esc, fmt, say, art }) {
     const q = normalize(guide.query);
     $("#journeyStats").textContent =
       `${read.size} / ${pages.length} Abschnitte gelesen`;
-    $(".unit-rail").innerHTML = groups
+    const rail = $(".unit-rail");
+    rail.innerHTML = groups
       .filter((g) => g.unit)
       .map((g) => {
         const n = g.pages.filter((p) => read.has(p.slug)).length;
-        return `<a href="#${g.pages[0].slug}" title="${label(g)} · ${n}/${g.pages.length}" aria-label="${label(g)}"
-        style="--read:${(100 * n) / g.pages.length}%">${fmt(g.unit)}</a>`;
+        const total = g.pages.length;
+        const current = g.pages.some((p) => p.slug === progress.last);
+        return `<a href="#${g.pages[0].slug}" class="${current ? "current" : ""}" style="--progress:${(100 * n) / total}%"
+          aria-label="${label(g)}, ${n} von ${total} Abschnitten gelesen">
+          <i></i><span aria-hidden="true">${label(g)} <strong>${n}/${total}</strong></span></a>`;
       })
       .join("");
+    bindRailTips(rail);
     $("#list").innerHTML =
       groups
         .map((g) => {

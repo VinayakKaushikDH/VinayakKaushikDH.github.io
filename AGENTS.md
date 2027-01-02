@@ -186,7 +186,7 @@ Run `/remember` to curate updates at the end of a session.
 
 - Keep the Lesebuch inside Grammatik. Open it from the question mark before the workbook switch. Keep one Grammatik card on the homepage.
 - Reveal the purple Lesebuch with an upward wipe. Keep the index narrow and put credits only on the contents page. Opening a section moves the bookmark. Only the learner marks sections read or unread.
-- Use an outline for the current Grammatik chapter. Fill each dot by the fraction of exercises completed and show that fraction on hover and keyboard focus.
+- Use the same progress circles in all three Grammatik books. Outline the current chapter or unit. Fill each circle by the fraction of exercises completed or sections read. Show the title and fraction on hover and keyboard focus.
 
 - Preserve both extracted Grammatik books. Omit Impressum, Vorwort, Lösungen and Buchumschlag und Titel from the reader’s appendix. Keep exercise answers and link both registers. Never store or require the original EPUBs.
 

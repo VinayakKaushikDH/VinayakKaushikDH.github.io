@@ -32,7 +32,11 @@ try {
   await page.waitForSelector(".hero");
   await page.evaluate(() => document.fonts.ready);
   await shot("home");
-  assert.equal(await page.locator(".unit-rail a").count(), 16);
+  const units = page.locator(".unit-rail a");
+  assert.equal(await units.locator("i").count(), 16);
+  await units.first().hover();
+  await units.first().locator("span").waitFor();
+  assert.equal(await units.first().locator("span").innerText(), "Unit 01 · Basics 0/11");
   const routes = await page.locator(".chapter").evaluateAll((links) => links.map((a) => a.hash));
   assert.equal(new Set(routes).size, 122);
   await page.fill(".tools input", "Wortstellung");
@@ -79,6 +83,12 @@ try {
   await page.click(".brand");
   await page.waitForSelector(".unit-rail");
   await widthCheck();
+  await units.first().hover();
+  assert.equal(await units.first().locator("strong").innerText(), "1/11");
+  await units.last().hover();
+  const tip = units.last().locator("span");
+  assert.equal(await tip.innerText(), "Unit 16 · Finishing Touches 0/6");
+  assert.ok(await tip.evaluate((el) => el.getBoundingClientRect().right <= innerWidth));
   const report = await page.evaluate(async (routes) => {
     const broken = [],
       overflow = [];
