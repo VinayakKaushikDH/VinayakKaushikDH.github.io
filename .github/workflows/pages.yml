@@ -35,6 +35,10 @@ jobs:
         run: |
           cd site/grammatik
           sed -Ei "s#(\./[a-z0-9-]+\.(m?js|css))#\1?rev=$GITHUB_SHA#g" index.html *.js
+      - name: Download the openly licensed reading reference
+        run: curl --fail --location --retry 3 'https://wisc.pb.unizin.org/readinggerman/open/download?type=epub' --output /tmp/readinggerman.epub
+      - name: Build the reading reference
+        run: python grammatik/reading.py /tmp/readinggerman.epub
       - name: Verify the archived chapter recordings
         env:
           GH_TOKEN: ${{ github.token }}
@@ -65,7 +69,7 @@ jobs:
         run: |
           npm ci --prefix lab --ignore-scripts
           lab/node_modules/.bin/playwright install chromium --only-shell
-      - name: Check both workbooks before deployment
+      - name: Check Grammatik workbooks and reading reference before deployment
         env:
           BOOK_PASSWORD: ${{ secrets.GRAMMATIK_PASSWORD }}
         run: |
